@@ -121,6 +121,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Division 7A minimum yearly repayment, from v3.8.0 | `=oz.Div7AMinRepaymentλ(OpeningBalance, BenchmarkRate, RemainingTerm)` under ITAA 1936 s 109E(6) | [Formula, term and what is left out](docs/australian-modelling.md#division-7a-minimum-yearly-repayment) |
 | GST under the margin scheme, from v3.8.0 | `=oz.MarginSchemeGSTλ(Consideration, MarginBase)` under GST Act s 75-10 | [Margin, base and what is left out](docs/australian-modelling.md#margin-scheme-gst) |
 | FBT gross-up, from v3.8.0 | `=oz.FBTGrossUpλ(TaxableValues, Type)` under FBTAA s 5B at 47% | [Factors and what is left out](docs/australian-modelling.md#fbt-gross-up) |
+| Balancing adjustment on a depreciating asset, on `main` only | `=oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` under ITAA 1997 s 40-285, less non-taxable use under s 40-290 | [Reduction and what is left out](docs/australian-modelling.md#balancing-adjustment) |
 | Low-value and small business pools, from v3.8.0 | `=oz.LowValuePoolλ(OpeningBalance, LowCostAssets)` and `=oz.SmallBusinessPoolλ(OpeningBalance, Additions)`, a year in each column | [Rates, thresholds and what is left out](docs/australian-modelling.md#depreciation-pools) |
 
 `oz.PAYGWithholdingλ` arrived in v3.7.0. It works out the amount before tax

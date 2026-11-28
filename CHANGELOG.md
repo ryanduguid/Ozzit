@@ -7,6 +7,11 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])`
+  returns the balancing adjustment amount on a depreciating asset under ITAA 1997 s 40-285,
+  positive when assessable and negative when deductible, reduced for non-taxable use by sum
+  of reductions over total decline under s 40-290(2), unrounded. `ozzit balancing_adjustment`
+  adds it.
 - `oz.AgeDebtorsλ(Amounts, DueDates, AsAt, [Debtors], [Days])` ages amounts owed into
   Current and overdue-day buckets (1-30, 31-60, 61-90 and over 90 days unless `Days` sets
   other limits), with a row for each debtor when debtors are given and a Total row.

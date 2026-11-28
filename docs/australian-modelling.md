@@ -92,6 +92,16 @@ Both stop at 30 June 2027: the [Treasury Laws Amendment (Tax Reform No. 1) Act 2
 - `OpeningBalance` is one value. `LowCostAssets` and `Additions` are a row with a value for each year; each other row is one value for every year or one for each. A blank is 0.
 - They do not decide which assets may go in a pool, the taxable use or purpose, assets written off under section 328-180, balancing adjustments outside the pool, or roll-over relief.
 
+## Balancing adjustment
+
+`oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` returns the balancing adjustment amount when a depreciating asset is sold or another balancing adjustment event occurs, under section 40-285 of the [Income Tax Assessment Act 1997](https://www.legislation.gov.au/C2004A05138/latest/text): the termination value less the adjustable value just before the event. A positive result is included in assessable income; a negative one is deductible. The result is not rounded.
+
+- Where the asset's deductions were reduced under section 40-25 because it was used, or installed ready for use, for a purpose other than a taxable purpose, section 40-290(2) reduces the amount by amount × sum of reductions ÷ total decline. Wholly private use gives 0.
+- `SumOfReductions` is the total of those section 40-25 reductions and `TotalDecline` the asset's decline in value since it was first held, each including a roll-over transferor's or a deceased individual's amounts where section 40-290(2) counts them. Leave both out when there was no non-taxable use.
+- Each argument is one value, or a column or row of them in the termination values' shape. A blank termination value stays blank.
+- The ATO's [Guide to depreciating assets 2026](https://www.ato.gov.au/law/view/print?DocID=SAV%2FDEPRECIATING%2F00001&PiT=99991231235958) works 3 examples that the self-test reproduces: a cabinet sold for $1,300 with an adjustable value of $1,200 gives $100 assessable, the same cabinet sold for $1,000 gives $200 deductible, and a computer sold for $600 with an adjustable value of $700, a total decline of $300 and 40% private use gives a $60 deduction.
+- It is arithmetic only. It does not work out the termination value, the car rules in section 40-370, the fixed reduction a holder may choose under section 40-291A, the further reduction for split or merged assets in section 40-290(3), the reduction for second-hand residential rental assets in section 40-291, or the capital gain or loss under CGT event K7.
+
 ## AASB 16 leases
 
 Four functions cover lessee accounting. `oz.ROUScheduleλ` takes the asset's `Cost` directly: the initial liability plus prepayments net of incentives, initial direct costs and applicable restoration costs under [AASB 16 paragraph 24](https://standards.aasb.gov.au/aasb-16-nov-2022). A later index review feeds the remeasurement.

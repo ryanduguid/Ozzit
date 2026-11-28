@@ -62,6 +62,7 @@ tools/ozzit/target/release/ozzit index_factor_bullet_loan ozzit.xlsx src functio
 tools/ozzit/target/release/ozzit valuation_sensitivity ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit check_rollup ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit ageing_difference ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit balancing_adjustment ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt
@@ -190,7 +191,9 @@ blocks before the index factor pass's. The check roll-up pass is the native
 `oz.CheckRollUpUλ` to Utilities, each after the module's `IsInList` row and with its block
 before the module's `RangeToDA` block. The debtor ageing and difference check pass is the
 native `ozzit ageing_difference`: it adds `oz.AgeDebtorsλ` and `oz.DifferenceCheckλ` under a
-new CHECKS AND AGEING heading after the VALUATION rows, with their blocks before `FCFFBridgeλ`. The cover-label pass is
+new CHECKS AND AGEING heading after the VALUATION rows, with their blocks before `FCFFBridgeλ`. The balancing
+adjustment pass is the native `ozzit balancing_adjustment`: it adds `oz.BalancingAdjustmentλ` under a
+new ASSET DISPOSALS heading after the CHECKS AND AGEING rows, with its block before `AgeDebtorsλ`. The cover-label pass is
 one swap in `xl/sharedStrings.xml`:
 Cover!A3 kept reading 20 August 2026 and 130 functions after 3 cuts, and
 `ozzit verify_cover` now keeps that label equal to `functions.csv` and the
@@ -201,7 +204,7 @@ and financial-year period functions, to 150 for the level payment and rate corks
 to the v3.6.0 cut date of 14 November 2026, to 151 for PAYG withholding, to the
 v3.7.0 cut date of 18 November 2026, to 155 for the finance contract functions, to 157
 for the capital gains functions, to 158 for income tax, to 159 for the Division 7A
-minimum yearly repayment, to 160 for margin scheme GST, to 161 for the FBT gross-up, to 163 for the depreciation pools, to 165 for the index factor and bullet loan, to the v3.8.0 cut date of 24 November 2026, to 168 for the valuation and sensitivity functions, to 170 for the check roll-up, and to 172 for the debtor ageing and difference check.
+minimum yearly repayment, to 160 for margin scheme GST, to 161 for the FBT gross-up, to 163 for the depreciation pools, to 165 for the index factor and bullet loan, to the v3.8.0 cut date of 24 November 2026, to 168 for the valuation and sensitivity functions, to 170 for the check roll-up, to 172 for the debtor ageing and difference check, and to 173 for the balancing adjustment.
 
 ## What is intentionally not here
 
