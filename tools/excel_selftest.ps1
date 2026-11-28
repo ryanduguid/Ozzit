@@ -597,6 +597,13 @@ Same 'BalancingAdjustment: a blank stays blank'        "$ba(Z1, Z1)" ''
 Near 'BalancingAdjustment: an error value shows'       "--ISNA($ba(NA(), 100))" '1'
 Near 'BalancingAdjustment: an error base shows'        "--ISNA($ba(100, NA()))" '1'
 Near 'BalancingAdjustment: an error reduction shows'   "--ISNA($ba(100, 50, NA(), 10))" '1'
+Near 'BalancingAdjustment: an error decline shows'     "--ISNA($ba(100, 50, 10, NA()))" '1'
+Near 'BalancingAdjustment: an error decline shows with no reduction' "--ISNA($ba(100, 50, 0, NA()))" '1'
+Near 'BalancingAdjustment: an error decline shows with reductions omitted' "--ISNA($ba(100, 50, , NA()))" '1'
+Near 'BalancingAdjustment: an error beside a blank is ignored' "--($ba(Z1, NA(), NA(), NA()) = `"`")" '1'
+Near 'BalancingAdjustment: reductions omitted'         "$ba(1300, 1200, , 300)" '100'
+Near 'BalancingAdjustment: decline omitted'            "$ba(1300, 1200, 0, )" '100'
+Same 'BalancingAdjustment: a range with a real blank'  "LET(x, $ba(BA1:BA3, BB1:BB3, BC1:BC3, BD1:BD3), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,,-60'
 $baShape = 'AdjustableValue, SumOfReductions and TotalDecline must each have one value for each termination value, in the same shape.'
 $baEnding = "BalancingAdjustment$L needs each termination value to be a number from 0 to under 10,000,000,000,000, or blank."
 $baValue = 'AdjustableValue must be a number from 0 to under 10,000,000,000,000 beside each termination value.'
@@ -617,6 +624,8 @@ foreach ($r in @(@('{1000;2000}, 100', $baShape),
                  @('1000, 100, 1', $baUse),
                  @('1000, 100, 1, 1E13', $baUse),
                  @('1000, 100, "1", 300', $baUse),
+                 @('1000, 100, Z1, 300', $baUse),
+                 @('1000, 100, 0, Z1', $baUse),
                  @('{1000;2000}, {100;200}, {1;""}, {3;4}', $baUse))) {
     Same "BalancingAdjustment refuses ($($r[0]))" "LET(x, $ba($($r[0])), $one)" $r[1]
 }
@@ -2707,6 +2716,8 @@ try {
     Set-Block 'AW1:AW4' @(@($true), @($null), @($null), @($false))
     Invoke-Excel { $tmp.Range('AW3').Formula = '=NA()' }
     Set-Block 'AX1:AX4' @(@('Balance'), @('Blank'), @('Cash'), @('GST'))
+    # Balancing adjustment inputs down columns, with a real blank across the middle row.
+    Set-Block 'BA1:BD3' @(@(1300, 1200, 0, 0), @($null, $null, $null, $null), @(600, 700, 120, 300))
 
     $grid = New-Object 'object[,]' $checks.Count, 1
     for ($i = 0; $i -lt $checks.Count; $i++) { $grid[$i, 0] = $checks[$i].f }
