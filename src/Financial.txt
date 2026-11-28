@@ -2810,8 +2810,8 @@ BalancingAdjustmentλ = LAMBDA(
         Reductions,     IF( ISOMITTED( SumOfReductions), 0, SumOfReductions),
         Declines,       IF( ISOMITTED( TotalDecline), 0, TotalDecline),
         ValidShape?,    AND( ROWS( AdjustableValue) = ROWS( TerminationValue), COLUMNS( AdjustableValue) = COLUMNS( TerminationValue),
-                            OR( ISOMITTED( SumOfReductions), AND( ROWS( SumOfReductions) = ROWS( TerminationValue), COLUMNS( SumOfReductions) = COLUMNS( TerminationValue))),
-                            OR( ISOMITTED( TotalDecline), AND( ROWS( TotalDecline) = ROWS( TerminationValue), COLUMNS( TotalDecline) = COLUMNS( TerminationValue)))),
+                            IF( ISOMITTED( SumOfReductions), TRUE, AND( ROWS( SumOfReductions) = ROWS( TerminationValue), COLUMNS( SumOfReductions) = COLUMNS( TerminationValue))),
+                            IF( ISOMITTED( TotalDecline), TRUE, AND( ROWS( TotalDecline) = ROWS( TerminationValue), COLUMNS( TotalDecline) = COLUMNS( TerminationValue)))),
         ShapeMessage,   "AdjustableValue, SumOfReductions and TotalDecline must each have one value for each termination value, in the same shape.",
     //  A blank is nil and stays blank; an error passes so it shows
         ValidEnding?,   AND( IF( ISERROR( TerminationValue), TRUE, IF( ISNUMBER( TerminationValue), ( TerminationValue >= 0) * ( TerminationValue < 1E13), TerminationValue & "" = ""))),
