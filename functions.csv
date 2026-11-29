@@ -87,6 +87,7 @@ oz.HPJournalλ,Financial,,"HPJournalλ(HPSchedule, [Accounts])","Journal lines f
 oz.HPScheduleλ,Financial,,"HPScheduleλ(Financed, AnnualRate, Periods, [PeriodsPerYear], [InAdvance], [Balloon])","Hire purchase or chattel mortgage schedule in cents: opening, payment, interest, principal and closing for each period"
 oz.IRRλ,Financial,nabla.f.IRRλ,"IRRλ( Values, Dates)","Calculates IRR, correcting for when the first investment is not in the first period"
 oz.IncomeTaxλ,Financial,,"IncomeTaxλ(TaxableIncome, IncomeYear, [Resident])","Tax on taxable income at the general rates for a full-year resident or foreign resident individual, 2024-25 to 2026-27, before the Medicare levy and offsets"
+oz.IncomeTestλ,Financial,,"IncomeTestλ(Measure, Components, IncomeYear)","Income test measures for 2024-25 to 2026-27: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income and co-contribution total income, unrounded"
 oz.IndexFactorλ,Financial,,"IndexFactorλ(Rates, [Periods])","Cumulative index factor for each period from a row of period rates, or one rate over a number of periods, unrounded"
 oz.IntOnIntλ,Financial,nabla.f.IntOnIntλ,"IntOnIntλ( Principal, Rate)",Calculate Interest on Interest. Use to determine amount needed to cover debt plus interest on debt
 oz.InterestCoverageRatioλ,Ratios,nabla.r.InterestCoverageRatioλ,"InterestCoverageRatioλ( OperatingIncome, InterestExpenses)",Determines how easily a company can pay interest on its outstanding debt (Operating Income/Interest Expenses)

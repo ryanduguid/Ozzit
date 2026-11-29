@@ -1078,6 +1078,79 @@ fn refusal_cases() -> Vec<Case> {
 }
 
 /// Every case, in the order the committed file lists them.
+/// The income test measures (ITAA 1997 s 995-1 and s 293-20(1)(a), ITAA 1936 s 6(1), HESA
+/// s 154-5, Family Assistance Act Sch 3 cl 2 and 4, Co-contribution Act s 8) from the 16
+/// components in `oz.IncomeTestλ`'s order. Section 57A fringe benefits count at 53% (1 less the
+/// 47% FBT rate, FBTAA s 135Q(4)) in the adjusted fringe benefits total.
+fn income_test(measure: &str, c: [f64; 16]) -> f64 {
+    let taxable = (c[0] - c[1]).max(0.0);
+    let reported = c[3] + c[4];
+    let adjusted = c[3] * 0.53 + c[4];
+    let losses = c[8] + c[9];
+    let contributions = (c[5] + c[6] - c[7]).max(0.0);
+    let surcharge = taxable + c[2] + reported + contributions + losses;
+    match measure {
+        "surcharge" => surcharge,
+        "division293" => surcharge - contributions,
+        "rebate" => taxable + contributions + losses + adjusted,
+        "repayment" => taxable + losses + reported + c[12] + contributions,
+        "adjusted" => taxable + adjusted + c[11] + losses + c[10] + contributions - c[13],
+        "cocontribution" => c[14] - c[1] + reported + (c[5] - c[7]).max(0.0) - c[15],
+        _ => panic!("unknown measure {measure}"),
+    }
+}
+
+const INCOME_ALL: [f64; 16] = [
+    120_000.0, 10_000.0, 3_000.0, 5_000.0, 2_000.0, 8_000.0, 4_000.0, 1_000.0, 1_500.0, 2_500.0,
+    600.0, 900.0, 400.0, 700.0, 150_000.0, 6_000.0,
+];
+const INCOME_ONLY: [f64; 16] = [
+    60_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 65_000.0, 0.0,
+];
+/// Taxable income 5,000 below an FHSS amount of 8,000; employer contributions 2,000 below excess
+/// concessional contributions of 3,000; assessable income 9,000.
+const INCOME_FLOOR: [f64; 16] = [
+    5_000.0, 8_000.0, 0.0, 0.0, 0.0, 2_000.0, 0.0, 3_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9_000.0,
+    0.0,
+];
+/// Section 57A fringe benefits of 10,000 reported, and nothing else.
+const INCOME_57A: [f64; 16] = [
+    0.0, 0.0, 0.0, 10_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
+const INCOME_MEASURES: [&str; 6] = [
+    "surcharge",
+    "division293",
+    "rebate",
+    "repayment",
+    "adjusted",
+    "cocontribution",
+];
+
+/// Each measure on every component present and on taxable and assessable income alone, then
+/// the floors and the section 57A factor: hand-worked in docs/australian-modelling.md.
+fn income_test_cases() -> Vec<Case> {
+    let column = |c: &[f64; 16]| {
+        let cells: Vec<String> = c.iter().map(|x| x.to_string()).collect();
+        format!("{{{}}}", cells.join(";"))
+    };
+    let mut cases = Vec::new();
+    for (name, c) in [
+        ("every", INCOME_ALL),
+        ("only", INCOME_ONLY),
+        ("floor", INCOME_FLOOR),
+        ("57a", INCOME_57A),
+    ] {
+        for measure in INCOME_MEASURES {
+            cases.push(case(
+                format!("income_test_{measure}_{name}"),
+                format!("=oz.IncomeTestλ(\"{measure}\",{},2026)", column(&c)),
+                one(float(income_test(measure, c))),
+            ));
+        }
+    }
+    cases
+}
+
 fn cases() -> Vec<Case> {
     let periods = [
         variance_cases(),
@@ -1094,6 +1167,7 @@ fn cases() -> Vec<Case> {
         balancing_adjustment_cases(),
         division_296_cases(),
         lump_sum_arrears_cases(),
+        income_test_cases(),
     ]
     .concat()
 }
@@ -1157,6 +1231,53 @@ fn write_the_cases() {
 }
 
 #[test]
+fn the_income_test_measures_by_hand() {
+    // Every component present: taxable income less FHSS 110,000, contributions 11,000, losses
+    // 4,000, fringe benefits 7,000 reported and 4,650 adjusted (5,000 x 0.53 + 2,000).
+    let all: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_ALL))
+        .collect();
+    assert_eq!(
+        all,
+        [
+            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0
+        ]
+    );
+    assert!(INCOME_MEASURES.iter().all(|m| income_test(m, INCOME_ONLY)
+        == if *m == "cocontribution" {
+            65_000.0
+        } else {
+            60_000.0
+        }));
+    // Floors. Taxable income disregarding the FHSS amount is max(0, 5,000 - 8,000) = 0, as
+    // taxable income is never below nil (ITAA 1997 s 4-15). Reportable super contributions are
+    // the employer 2,000 reduced, but not below zero, by excess concessional 3,000: 0. So the
+    // first 5 measures are 0. Total income (Co-contribution Act s 8) is assessable income
+    // disregarding the FHSS amount, 9,000 - 8,000 = 1,000, plus employer contributions reduced
+    // not below zero (s 8(1A)), 0: 1,000.
+    let floor: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_FLOOR))
+        .collect();
+    assert_eq!(floor, [0.0, 0.0, 0.0, 0.0, 0.0, 1_000.0]);
+    // Section 57A: FBTAA s 135Q(4) reports the quasi amount x 1 / (1 - 47%), so the amount
+    // itself is 10,000 x 0.53 = 5,300. The adjusted fringe benefits total (ITAA 1936 s 6(1);
+    // Family Assistance Act Sch 3 cl 4) takes 5,300 in rebate and adjusted; the reportable
+    // fringe benefits total takes 10,000 in full in surcharge (s 995-1), division293 (s 293-20
+    // takes surcharge income less nil contributions), repayment (HESA s 154-5) and
+    // cocontribution (s 8).
+    let q57a: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_57A))
+        .collect();
+    assert_eq!(
+        q57a,
+        [10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0]
+    );
+}
+
+#[test]
 fn the_hand_checks_behind_the_references() {
     // 1 a year for 3 years at 6%: 1/1.06 + 1/1.06^2 + 1/1.06^3 = 2.673012
     assert!(almost_equal(annuity(0.06, 3), 2.673_011_9, 6));
@@ -1188,7 +1309,8 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(division_296(100_000.0, 3_000_000.0), 0.0);
     // Own worked case on the ATO's Anthony, 2016-17 taxable income assumed at $100,000:
     // $43,979 at 45% in 2025-26 ($19,790.55) less at 37% in 2016-17 ($16,272.23) is
-    // $3,518.32; the ATO rounds each tax to whole dollars and shows $3,518, 32 cents less.
+    // $3,518.32; the ATO drops the cents from each tax ($19,790 less $16,272) and shows
+    // $3,518, 32 cents less; rounding each to the nearest dollar would give $3,519.
     // 664 / 2,500 = 0.2656 raises to 0.266, 663.73 / 2,500 = 0.265492 stays 0.265.
     let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
     assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");

@@ -111,7 +111,8 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" &
                                            "→¶" &
                                            "TAX OFFSETS        →¶" &
-                                           "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" & 
+                                           "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
+                                           "IncomeTestλ        →Income test measures, 2024-25 to 2026-27¶" & 
     "→¶" &
     "SUBROUTINES        →Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ    →Filter an array by another array that contains specific text¶" & 
@@ -2764,13 +2765,130 @@ YearToDateλ = LAMBDA(
 
 
 
+/*  FUNCTION NAME:  IncomeTestλ
+    DESCRIPTION:*//**Income test measures for 2024-25 to 2026-27: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income and co-contribution total income, unrounded*/
+/*  SOURCE:         Federal Register of Legislation, compilations read 29 November 2026; each definition
+                    reads the same in the compilation in force on 1 July 2024, apart from one more tax
+                    free pension in Family Assistance Act Sch 3 cl 7 ((haa)).
+                    ITAA 1997 Compilation No. 268 (C2026C00471, from 1 October 2026), s 995-1: income
+                    for surcharge purposes (taxable income disregarding the assessable FHSS released
+                    amount and ITAA 1936 Sch 2F s 271-105(1), plus reportable fringe benefits total,
+                    reportable superannuation contributions and total net investment loss, less the
+                    s 301-20(3) amount, which is nil from 2024-25 as no one under 60 has reached
+                    preservation age); reportable superannuation contributions (reportable employer
+                    superannuation contributions plus Subdivision 290-C deductions, less excess
+                    concessional contributions, not below zero); total net investment loss (net
+                    financial investment loss plus net rental property loss); s 293-20(1)(a):
+                    income for surcharge purposes disregarding reportable superannuation contributions.
+                    https://www.legislation.gov.au/C2004A05138/2026-10-01/text
+                    ITAA 1936 Compilation No. 193 (C2026C00454, from 1 October 2026), s 6(1): rebate
+                    income (taxable income disregarding the FHSS amount, reportable superannuation
+                    contributions, total net investment loss, adjusted fringe benefits total).
+                    https://www.legislation.gov.au/C1936A00027/2026-10-01/text
+                    Higher Education Support Act 2003 Compilation No. 105 (C2026C00478), s 154-5:
+                    repayment income (taxable income disregarding the FHSS amount, total net
+                    investment loss, reportable fringe benefits total, exempt foreign income net of
+                    its losses and outgoings, reportable superannuation contributions).
+                    https://www.legislation.gov.au/C2004A01234/2026-10-17/text
+                    A New Tax System (Family Assistance) Act 1999 Compilation No. 124 (C2026C00331),
+                    Sch 3 cl 2(1): adjusted taxable income (taxable income disregarding the FHSS
+                    amount, adjusted fringe benefits total, target foreign income, total net
+                    investment loss, tax free pension or benefit, reportable superannuation
+                    contributions, less deductible child maintenance expenditure); cl 4: adjusted
+                    fringe benefits total (other employers' reportable amounts plus section 57A
+                    employers' individual quasi-fringe benefits amounts).
+                    https://www.legislation.gov.au/C2004A00490/2026-07-01/text
+                    Fringe Benefits Tax Assessment Act 1986 Compilation No. 97 (C2026C00332),
+                    s 135Q(4): a section 57A employer's reportable amount is the quasi amount over
+                    (1 - 47%), so the quasi amount is 0.53 of it.
+                    https://www.legislation.gov.au/C2004A03280/2026-07-01/text
+                    Superannuation (Government Co-contribution for Low Income Earners) Act 2003
+                    Compilation No. 28 (C2018C00325), s 8: total income (assessable income disregarding
+                    the FHSS amount, plus reportable fringe benefits total and reportable employer
+                    superannuation contributions less excess concessional contributions, not below
+                    zero, less business deductions).
+                    https://www.legislation.gov.au/C2004A01195/2018-07-01/text
+*/
+IncomeTestλ = LAMBDA(
+//  Parameter Declaration
+    [Measure],
+    [Components],
+    [IncomeYear],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →IncomeTestλ(Measure, Components, IncomeYear)¶" &
+                            "DESCRIPTION:   →Income test measures from taxable income and the amounts each definition adds.¶NOTES!         →Income test measures for 2024-25 to 2026-27, unrounded: surcharge is income¶               →for surcharge purposes (ITAA 1997 s 995-1); division293 is that less¶               →reportable superannuation contributions (s 293-20(1)(a)); rebate is rebate¶               →income (ITAA 1936 s 6(1)); repayment is study and training loan repayment¶               →income (HESA s 154-5); adjusted is adjusted taxable income (Family¶               →Assistance Act Sch 3 cl 2); cocontribution is total income for the super¶               →co-contribution (Co-contribution Act s 8). Section 57A fringe benefits¶               →count at 53% in rebate and adjusted (FBT rate 47%). Each component is taken¶               →as given: see the web page.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →29 Nov 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Measure        →(Required) surcharge, division293, rebate, repayment, adjusted or cocontribution.¶" &
+                            "Components     →(Required) A column or row of 16 amounts, each 0 or more, blank for nil:¶" &
+                            "→1 taxable income; 2 assessable FHSS released amount; 3 family trust distributions¶" &
+                            "→kept out of assessable income by ITAA 1936 Sch 2F s 271-105(1); 4 reportable fringe¶" &
+                            "→benefits from section 57A employers; 5 other reportable fringe benefits; 6 reportable¶" &
+                            "→employer super contributions; 7 personal super deductions (Subdivision 290-C); 8 excess¶" &
+                            "→concessional contributions; 9 net financial investment loss; 10 net rental property¶" &
+                            "→loss; 11 tax free pensions or benefits; 12 target foreign income; 13 exempt foreign¶" &
+                            "→employment income, net; 14 child maintenance paid; 15 assessable income; 16 business¶" &
+                            "→deductions.¶" &
+                            "IncomeYear     →(Required) The year the income year ends, 2025 to 2027.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.IncomeTestλ(""rebate"", {85000;0;0;0;0;0;5000;0;2000;0;0;0;0;0;0;0}, 2026)¶" &
+                            "→Result¶" &
+                            "→92000",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( Measure), ISOMITTED( Components), ISOMITTED( IncomeYear)),
+    //  An error in any input passes so it shows
+        Inputs,         VSTACK( TOCOL( Measure), TOCOL( IncomeYear), TOCOL( Components)),
+        Error?,         OR( ISERROR( Inputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
+        Which,          IFERROR( IF( AND( ROWS( Measure) = 1, COLUMNS( Measure) = 1),
+                            XMATCH( Measure & "", {"surcharge"; "division293"; "rebate"; "repayment"; "adjusted"; "cocontribution"}), 0), 0),
+        MeasureMessage, "Measure must be surcharge, division293, rebate, repayment, adjusted or cocontribution.",
+        ValidYear?,     IFERROR( AND( ROWS( IncomeYear) = 1, COLUMNS( IncomeYear) = 1, ISNUMBER( XMATCH( IncomeYear, {2025; 2026; 2027}, 0))), FALSE),
+        YearMessage,    "IncomeYear must be 2025 to 2027: the definitions are checked for 2024-25 to 2026-27.",
+        ValidShape?,    IFERROR( AND( ROWS( Components) * COLUMNS( Components) = 16, OR( ROWS( Components) = 1, COLUMNS( Components) = 1)), FALSE),
+        ShapeMessage,   "Components must be one column or row of 16 amounts.",
+        Amounts,        TOCOL( Components),
+        ValidAmounts?,  AND( IF( ISNUMBER( Amounts), ( Amounts >= 0) * ( Amounts < 1E13), Amounts & "" = "")),
+        AmountMessage,  "Each component must be a number from 0 to under 10,000,000,000,000, or blank for nil.",
+        Amount,         LAMBDA( At, LET( x, INDEX( Amounts, At), IF( ISNUMBER( x), x, 0))),
+    //  Co-contribution total income starts from assessable income, which holds both amounts
+        ValidParts?,    IF( Which = 6, AND( Amount( 2) <= Amount( 15), Amount( 8) <= Amount( 15)), TRUE),
+        PartsMessage,   "For cocontribution, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).",
+    //  Procedure - taxable income disregarding the FHSS amount, nil at least (ITAA 1997 s 4-15)
+        Taxable,        MAX( 0, Amount( 1) - Amount( 2)),
+        Reported,       Amount( 4) + Amount( 5),
+    //  Family Assistance Act Sch 3 cl 4: section 57A amounts as quasi amounts, 53% of the reported
+        Adjusted,       Amount( 4) * 0.53 + Amount( 5),
+        Losses,         Amount( 9) + Amount( 10),
+        Contributions,  MAX( 0, Amount( 6) + Amount( 7) - Amount( 8)),
+        Surcharge,      Taxable + Amount( 3) + Reported + Contributions + Losses,
+        Result,         CHOOSE( Which, Surcharge, Surcharge - Contributions, Taxable + Contributions + Losses + Adjusted,
+                            Taxable + Losses + Reported + Amount( 13) + Contributions,
+                            Taxable + Adjusted + Amount( 12) + Losses + Amount( 11) + Contributions - Amount( 14),
+                            Amount( 15) - Amount( 2) + Reported + MAX( 0, Amount( 6) - Amount( 8)) - Amount( 16)),
+    //  Return Result, Help, the first error, or the message
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( Which = 0, 4, IF( NOT( ValidYear?), 5, IF( NOT( ValidShape?), 6,
+                            IF( NOT( ValidAmounts?), 7, IF( NOT( ValidParts?), 8, 1))))))),
+        CHOOSE( Return, Result, Help, FirstError, MeasureMessage, YearMessage, ShapeMessage, AmountMessage, PartsMessage)
+    )
+);
+
+
+
 /*  FUNCTION NAME:  LumpSumArrearsOffsetλ
     DESCRIPTION:*//**Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD, for a resident individual's income year of receipt from 2012-13 to 2026-27, unrounded*/
-/*  SOURCE:         Income Tax Assessment Act 1936, Part III Division 17 Subdivision AB, as in force,
-                    read 29 November 2026 (AustLII consolidation):
-                    http://classic.austlii.edu.au/au/legis/cth/consol_act/itaa1936240/s159zr.html
+/*  SOURCE:         Income Tax Assessment Act 1936, Part III Division 17 Subdivision AB, Compilation
+                    No. 193 (C2026C00454, from 1 October 2026), Volume 3, read 29 November 2026:
+                    https://www.legislation.gov.au/C1936A00027/2026-10-01/text
                     s 159ZR(1): accrual year, annual arrears amount, total arrears amount, normal taxable
-                    income (taxable income without net capital gains and the other amounts it lists),
+                    income (taxable income without net capital gains and the other amounts it lists,
+                    so never more than taxable income),
                     gross tax (before rebates or credits), rebated tax, and recent accrual year: the
                     most recent 2 accrual years when there are 3 or more, otherwise each of them.
                     s 159ZRA(1)(b): no rebate unless the total arrears amount is at least 10% of the
@@ -2805,7 +2923,7 @@ LumpSumArrearsOffsetλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes, [NormalTaxableIncome], [AccrualNormalIncomes])¶" &
-                            "DESCRIPTION:   →Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD.¶NOTES!         →Tax offset for lump sum payments in arrears for a full-year resident¶               →individual: the tax on the arrears in the year of receipt less the notional¶               →tax on them, never below nil, and nil unless the arrears are at least 10%¶               →of normal taxable income less the arrears. Recent accrual years are taxed¶               →at their own rates, earlier years at the average of the recent years'¶               →rates, each worked to 3 decimal places (s 159ZRD). Resident rates from¶               →2012-13, with the 2014-15 to 2016-17 repair levy. Not rounded. Leaves out¶               →the Medicare levy and its offsets, and the offsets of ITAA 1997 Divisions¶               →82, 83, 301 and 302: see the web page.¶" &
+                            "DESCRIPTION:   →Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD.¶NOTES!         →Tax offset for lump sum payments in arrears for a full-year resident¶               →individual, nil unless the arrears are at least 10% of normal taxable¶               →income less the arrears. Earlier accrual years use the average of the 2¶               →latest years' rates, to 3 decimal places (s 159ZRD). Resident rates from¶               →2012-13. Not rounded. The web page lists what is left out.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →29 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -2841,10 +2959,11 @@ LumpSumArrearsOffsetλ = LAMBDA(
         FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
         Amount?,        LAMBDA( x, IF( ISNUMBER( x), ( x >= 0) * ( x < 1E13), x & "" = "")),
         ValidIncome?,   IFERROR( AND( ROWS( TaxableIncome) = 1, COLUMNS( TaxableIncome) = 1, ROWS( Normal) = 1, COLUMNS( Normal) = 1,
-                            ISNUMBER( TaxableIncome), ISNUMBER( Normal), Amount?( TaxableIncome), Amount?( Normal)), FALSE),
-        IncomeMessage,  "TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.",
-        ValidAmounts?,  IFERROR( AND( Amount?( Arrears), Amount?( AccrualIncomes), Amount?( Normals)), FALSE),
-        AmountMessage,  "Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.",
+                            ISNUMBER( TaxableIncome), ISNUMBER( Normal), Amount?( TaxableIncome), Amount?( Normal), Normal <= TaxableIncome), FALSE),
+        IncomeMessage,  "TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000, NormalTaxableIncome no more than TaxableIncome.",
+        ValidAmounts?,  IFERROR( AND( Amount?( Arrears), Amount?( AccrualIncomes), Amount?( Normals), IF( ISNUMBER( Normals) * ISNUMBER( AccrualIncomes), Normals <= AccrualIncomes, TRUE)), FALSE),
+        AmountMessage,  "Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank, AccrualNormalIncomes no more than AccrualIncomes.",
+    //  s 159ZR(1): normal taxable income only leaves amounts out, so it is never more than taxable income
     //  s 159ZR(1): an accrual year is one in which part of the total arrears amount accrued
         Ended,          TOCOL( AccrualYears),
         Owed,           TOCOL( IF( ISNUMBER( Arrears), Arrears, 0)),

@@ -353,3 +353,8 @@ fn reword_about_rows_needs_each_row_exactly_once() {
         );
     }
 }
+
+#[test]
+fn income_tests_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[20]);
+}

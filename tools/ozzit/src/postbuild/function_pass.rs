@@ -9,7 +9,8 @@
 //! yearly repayment, margin scheme GST, the FBT gross-up, the depreciation pools, the index
 //! factor and bullet loan, the valuation and sensitivity functions, the check
 //! roll-up, the debtor ageing and difference check, the balancing adjustment,
-//! the Division 296 tax and the lump sum payment in arrears tax offset.
+//! the Division 296 tax, the lump sum payment in arrears tax offset and the
+//! income test measures.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -61,7 +62,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 20] = [
+const SPECS: [Spec; 21] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -157,6 +158,11 @@ const SPECS: [Spec; 20] = [
         "lump_sum_arrears",
         "lump sum payment in arrears tax offset function",
         "lump sum payment in arrears tax offset"
+    ),
+    added!(
+        "income_tests",
+        "income test measures function",
+        "income test measures"
     ),
 ];
 
@@ -638,6 +644,9 @@ pub fn division_296(args: &[String]) -> Output {
 }
 pub fn lump_sum_arrears(args: &[String]) -> Output {
     command(&SPECS[19], args)
+}
+pub fn income_tests(args: &[String]) -> Output {
+    command(&SPECS[20], args)
 }
 
 #[cfg(test)]

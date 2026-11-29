@@ -7,6 +7,12 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.IncomeTestλ(Measure, Components, IncomeYear)` returns one of 6 income test measures for
+  2024-25 to 2026-27 from 16 components: income for surcharge purposes (ITAA 1997 s 995-1),
+  Division 293 income (s 293-20(1)(a)), rebate income (ITAA 1936 s 6(1)), repayment income
+  (HESA s 154-5), adjusted taxable income (Family Assistance Act Sch 3 cl 2) and total income
+  for the super co-contribution (Co-contribution Act s 8), unrounded. `ozzit income_tests`
+  adds it.
 - `oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes,
   [NormalTaxableIncome], [AccrualNormalIncomes])` returns the lump sum payment in arrears tax
   offset (ITAA 1936 ss 159ZR to 159ZRD) for a resident individual's income year of receipt
@@ -58,6 +64,9 @@ release; until then v3.8.0 behaves as it did.
 
 ### Fixed
 
+- `oz.LumpSumArrearsOffsetλ` refuses a `NormalTaxableIncome` above `TaxableIncome`, or an
+  `AccrualNormalIncomes` figure above that year's `AccrualIncomes`, with a message: normal
+  taxable income only leaves amounts out (ITAA 1936 s 159ZR(1)).
 - `oz.AboutFinancialλ` stored 8,133 characters and `oz.Depreciateλ` 8,180, so a few more
   words in either would have passed Excel's limit of 8,192 for a defined name and left a
   workbook Excel refuses to open. With the Debt rows moved to `oz.AboutDebtλ` and shorter
