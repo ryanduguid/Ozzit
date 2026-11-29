@@ -4,7 +4,7 @@ Ozzit's companion now combines 21 arithmetic workflows, explicit assumptions,
 input warnings and a linked contents page. Three calculators were added after
 comparing similar tools: loan offers, break-even modelling and working-capital
 cash release. The [32-product catalogue report](between-spreadsheets.md) records
-the original Between The Spreadsheets comparison and its unresolved gaps.
+the original comparison with similar workbooks and its unresolved gaps.
 
 ## Similar tools inspected
 

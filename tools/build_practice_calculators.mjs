@@ -116,7 +116,7 @@ for (const name of names) sheet(name, name === 'Read me' ? 'Ozzit practice calcu
     ['Benefit totals', 'Gross up reviewer-classified type 1 and type 2 taxable values using supplied FBT rates.'],
   ];
   s.getRange('B14:C34').values = rows;
-  note(s, 'B36', 'Sources and coverage: docs/between-spreadsheets.md and docs/practice-improvements.md.');
+  note(s, 'B36', 'Sources and coverage: docs/practice-improvements.md.');
   note(s, 'B38', 'Sample rates and capacities are modelling assumptions, not statutory rates or limits.');
   note(s, 'B40', 'Fixed ranges: extend formulas and native checks if you add rows. Inputs remain unrounded.');
   s.tabColor = '#E5E4E2';
