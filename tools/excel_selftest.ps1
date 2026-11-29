@@ -587,6 +587,8 @@ Near 'BalancingAdjustment: the ATO Bridget example, $100 assessable' "$ba(1300, 
 Near 'BalancingAdjustment: the ATO Bridget example, $200 deductible' "$ba(1000, 1200)" '-200'
 Near 'BalancingAdjustment: the ATO Andrew example, 40% private'      "$ba(600, 700, 120, 300)" '-60'
 Near 'BalancingAdjustment: a gain reduced by a third'  "$ba(9000, 6000, 1000, 3000)" '2000'
+# 3000 * (1 - 1000 / 3000) is 2000.0000000000002 in doubles; the parentheses stop Excel snapping the difference to 0
+Near 'BalancingAdjustment: a third off is exactly 2000' "($ba(9000, 6000, 1000, 3000) - 2000) * 1E15" '0' '0.5'
 Near 'BalancingAdjustment: unrounded'                  "$ba(1000, 0, 1, 3)" '666.666666666667' '0.0000001'
 Near 'BalancingAdjustment: wholly private use gives 0' "$ba(5000, 2000, 800, 800)" '0'
 Near 'BalancingAdjustment: no reduction, no decline'   "$ba(5000, 2000, 0, 0)" '3000'

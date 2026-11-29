@@ -8,7 +8,8 @@
 //! present values from the closed-form annuity factor, loan repayments from the
 //! level-payment formula, the ATO ratios and rate lookup from the mirrors in
 //! `benchmark_arithmetic`, and the variance and financial-year period functions
-//! from their definitions with calendar dates.
+//! from their definitions with calendar dates, and the balancing adjustment from
+//! ITAA 1997 s 40-285 and s 40-290(2) in the Act's own order.
 //!
 //! The lease scenarios follow the patterns of the IFRS 16 illustrative examples
 //! the AASB reproduces (Example 13, initial measurement and a change in lease
@@ -492,6 +493,68 @@ fn ato_labour_cases() -> Vec<Case> {
     ]
 }
 
+/// ITAA 1997 s 40-285 and s 40-290(2) in the Act's own order: the difference,
+/// less the difference times sum of reductions over total decline.
+fn balancing_adjustment(termination: f64, adjustable: f64, reductions: f64, decline: f64) -> f64 {
+    let amount = termination - adjustable;
+    if reductions == 0.0 {
+        amount
+    } else {
+        amount - amount * reductions / decline
+    }
+}
+
+/// The self-test's cases: the ATO guide's Bridget and Andrew examples and the edges.
+fn balancing_adjustment_cases() -> Vec<Case> {
+    let ba = |t, a, r, d| float(balancing_adjustment(t, a, r, d));
+    vec![
+        case(
+            "balancing_adjustment_assessable",
+            "=oz.BalancingAdjustmentλ(1300,1200)",
+            one(ba(1300.0, 1200.0, 0.0, 0.0)),
+        ),
+        case(
+            "balancing_adjustment_deductible",
+            "=oz.BalancingAdjustmentλ(1000,1200)",
+            one(ba(1000.0, 1200.0, 0.0, 0.0)),
+        ),
+        case(
+            "balancing_adjustment_private_use",
+            "=oz.BalancingAdjustmentλ(600,700,120,300)",
+            one(ba(600.0, 700.0, 120.0, 300.0)),
+        ),
+        case(
+            "balancing_adjustment_a_third_off",
+            "=oz.BalancingAdjustmentλ(9000,6000,1000,3000)",
+            one(ba(9000.0, 6000.0, 1000.0, 3000.0)),
+        ),
+        case(
+            "balancing_adjustment_unrounded",
+            "=oz.BalancingAdjustmentλ(1000,0,1,3)",
+            one(ba(1000.0, 0.0, 1.0, 3.0)),
+        ),
+        case(
+            "balancing_adjustment_wholly_private",
+            "=oz.BalancingAdjustmentλ(5000,2000,800,800)",
+            one(ba(5000.0, 2000.0, 800.0, 800.0)),
+        ),
+        case(
+            "balancing_adjustment_column",
+            "=oz.BalancingAdjustmentλ({1300;1000;600},{1200;1200;700},{0;0;120},{0;0;300})",
+            column([
+                ba(1300.0, 1200.0, 0.0, 0.0),
+                ba(1000.0, 1200.0, 0.0, 0.0),
+                ba(600.0, 700.0, 120.0, 300.0),
+            ]),
+        ),
+        case(
+            "balancing_adjustment_error_decline",
+            "=oz.BalancingAdjustmentλ(100,50,0,NA())",
+            one(text(NA)),
+        ),
+    ]
+}
+
 fn rate_cases() -> Vec<Case> {
     [rate_lookup_cases(), rate_refusal_cases()].concat()
 }
@@ -747,6 +810,7 @@ fn cases() -> Vec<Case> {
         ato_cases(),
         rate_cases(),
         periods.concat(),
+        balancing_adjustment_cases(),
     ]
     .concat()
 }
@@ -828,6 +892,10 @@ fn the_hand_checks_behind_the_references() {
     assert!(almost_equal(interest, 300.0 - rows[0][0], 9), "{interest}");
     assert_eq!(remeasure(30.0, 0.0, 50.0, 4.0), [30.0, -20.0, 0.0, -16.0]);
     assert_eq!(serial(2026, 1, 1), 46023);
+    // The ATO guide's Andrew: (600 - 700) less 120/300 of it is -60.
+    assert_eq!(balancing_adjustment(600.0, 700.0, 120.0, 300.0), -60.0);
+    assert_eq!(balancing_adjustment(5000.0, 2000.0, 800.0, 800.0), 0.0);
+    assert_eq!(balancing_adjustment(1300.0, 1200.0, 0.0, 0.0), 100.0);
 }
 
 #[test]

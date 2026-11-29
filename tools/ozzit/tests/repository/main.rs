@@ -25,6 +25,7 @@ mod practice_template;
 mod ratio_definitions;
 mod repository_policy;
 mod row_defaults_and_life_guards;
+mod selftest_counts;
 mod verifier_boundaries;
 mod workbook_presentation;
 mod workbook_use;

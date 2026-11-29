@@ -1049,5 +1049,83 @@
         "YearToDateλ needs Values to hold numbers or blank cells; text and TRUE or FALSE are refused."
       ]
     ]
+  },
+  {
+    "id": "balancing_adjustment_assessable",
+    "formula": "=oz.BalancingAdjustmentλ(1300,1200)",
+    "expected": [
+      [
+        100.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_deductible",
+    "formula": "=oz.BalancingAdjustmentλ(1000,1200)",
+    "expected": [
+      [
+        -200.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_private_use",
+    "formula": "=oz.BalancingAdjustmentλ(600,700,120,300)",
+    "expected": [
+      [
+        -60.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_a_third_off",
+    "formula": "=oz.BalancingAdjustmentλ(9000,6000,1000,3000)",
+    "expected": [
+      [
+        2000.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_unrounded",
+    "formula": "=oz.BalancingAdjustmentλ(1000,0,1,3)",
+    "expected": [
+      [
+        666.6666666666667
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_wholly_private",
+    "formula": "=oz.BalancingAdjustmentλ(5000,2000,800,800)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_column",
+    "formula": "=oz.BalancingAdjustmentλ({1300;1000;600},{1200;1200;700},{0;0;120},{0;0;300})",
+    "expected": [
+      [
+        100.0
+      ],
+      [
+        -200.0
+      ],
+      [
+        -60.0
+      ]
+    ]
+  },
+  {
+    "id": "balancing_adjustment_error_decline",
+    "formula": "=oz.BalancingAdjustmentλ(100,50,0,NA())",
+    "expected": [
+      [
+        "#ERR:-2146826246"
+      ]
+    ]
   }
 ]
