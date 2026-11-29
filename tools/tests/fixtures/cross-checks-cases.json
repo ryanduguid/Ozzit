@@ -1156,6 +1156,15 @@
     ]
   },
   {
+    "id": "division_296_exact_tie",
+    "formula": "=oz.Division296Taxλ(100000,3840000,2027)",
+    "expected": [
+      [
+        3282.0
+      ]
+    ]
+  },
+  {
     "id": "division_296_at_ten_million",
     "formula": "=oz.Division296Taxλ(100000,10000000,2027)",
     "expected": [

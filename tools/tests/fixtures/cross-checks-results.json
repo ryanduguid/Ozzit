@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "9de0bf0090a7d01236eac1d5950538ce5f9e40b60587c88c79032da6cd4ad5b1",
+  "workbook_sha256": "ad4a2c16f7828a2284d588734594b6082e761fcb4ac341bf49410f5549289dec",
   "results": {
     "lease_l1_liability": [
       [
@@ -830,6 +830,11 @@
         1500.45
       ]
     ],
+    "division_296_exact_tie": [
+      [
+        3282
+      ]
+    ],
     "division_296_at_ten_million": [
       [
         10500
@@ -865,8 +870,8 @@
       ]
     ]
   },
-  "cases_sha256": "1d80c7a94e574f718ffce91069f0b35154ab3d7652f1caf6f34c20268a9900a6",
+  "cases_sha256": "2484105f46870d8a33cb0569afd284807f70705848cc6dd38a1b2ce901f7bc1b",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-29T03:05:13.5795599Z"
+  "evaluated_at_utc": "2026-11-29T04:37:55.3473885Z"
 }
