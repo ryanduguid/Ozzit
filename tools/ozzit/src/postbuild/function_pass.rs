@@ -148,7 +148,11 @@ const SPECS: [Spec; 19] = [
         "balancing adjustment function",
         "balancing adjustment"
     ),
-    added!("division_296", "Division 296 tax function", "Division 296 tax"),
+    added!(
+        "division_296",
+        "Division 296 tax function",
+        "Division 296 tax"
+    ),
 ];
 
 struct Function {

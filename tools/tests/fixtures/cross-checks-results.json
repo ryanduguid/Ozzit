@@ -814,10 +814,59 @@
       [
         "#ERR:-2146826246"
       ]
+    ],
+    "division_296_large_balance": [
+      [
+        7500
+      ]
+    ],
+    "division_296_very_large_balance": [
+      [
+        67000
+      ]
+    ],
+    "division_296_rounded_percentage": [
+      [
+        1500.45
+      ]
+    ],
+    "division_296_at_ten_million": [
+      [
+        10500
+      ]
+    ],
+    "division_296_below_threshold": [
+      [
+        0
+      ]
+    ],
+    "division_296_negative_earnings": [
+      [
+        0
+      ]
+    ],
+    "division_296_unrounded": [
+      [
+        0.021435
+      ]
+    ],
+    "division_296_column": [
+      [
+        7500
+      ],
+      [
+        67000
+      ],
+      [
+        1500.45
+      ],
+      [
+        0
+      ]
     ]
   },
-  "cases_sha256": "8c9e759fd405839dbfa2bfc0c59b1e9422cfc4c2ae601fc99a612aa2dc550b48",
+  "cases_sha256": "1d80c7a94e574f718ffce91069f0b35154ab3d7652f1caf6f34c20268a9900a6",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-29T03:02:00.2089801Z"
+  "evaluated_at_utc": "2026-11-29T03:05:13.5795599Z"
 }
