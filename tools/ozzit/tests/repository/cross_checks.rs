@@ -730,8 +730,11 @@ fn lump_sum_arrears(taxable: i64, normal: i64, receipt: i64, years: &[(i64, i64,
     (on_arrears - notional).max(0.0) / 1000.0
 }
 
-/// The ATO's examples on its 'Lump sum payment in arrears' page (Anthony's 2016-17 taxable
-/// income is not given: $100,000 keeps his arrears in the 37% band), then made-up figures.
+/// The ATO's 2 examples on its 'Lump sum payment in arrears' page, then made-up figures.
+/// Anthony's case is our own worked case on the ATO's facts: the ATO gives his 2016-17 rate
+/// (37%) but not his 2016-17 taxable income, so $100,000 is assumed; any figure from $87,001
+/// to $136,021 keeps all $43,979 in the 2016-17 37% band. Sudeep's accrual year and its
+/// income are assumed too; they cannot change his nil, as he fails the 10% test.
 fn lump_sum_arrears_cases() -> Vec<Case> {
     let years = [
         (2024, 3_000, 48_000),
@@ -750,7 +753,7 @@ fn lump_sum_arrears_cases() -> Vec<Case> {
     let blanks = "\"\";\"\";\"\";\"\"";
     vec![
         case(
-            "lump_sum_arrears_ato_anthony",
+            "lump_sum_arrears_anthony_own_2017_income",
             format!("{f}(314166,2026,2017,43979,100000,202935)"),
             offset(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]),
         ),
@@ -1157,7 +1160,9 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(division_296(100_000.0, 3_840_000.0), 3_282.0);
     assert_eq!(division_296(500_000.0, 12_500_000.0), 67_000.0);
     assert_eq!(division_296(100_000.0, 3_000_000.0), 0.0);
-    // The ATO's Anthony: $43,979 at 45% in 2025-26 less at 37% in 2016-17 is $3,518.32;
+    // Own worked case on the ATO's Anthony, 2016-17 taxable income assumed at $100,000:
+    // $43,979 at 45% in 2025-26 ($19,790.55) less at 37% in 2016-17 ($16,272.23) is
+    // $3,518.32; the ATO rounds each tax to whole dollars and shows $3,518, 32 cents less.
     // 664 / 2,500 = 0.2656 raises to 0.266, 663.73 / 2,500 = 0.265492 stays 0.265.
     let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
     assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");

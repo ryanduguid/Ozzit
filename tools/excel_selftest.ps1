@@ -680,9 +680,12 @@ foreach ($r in @(@('100000, 4000000, 2026', $d296Year),
 # --- Lump sum payment in arrears tax offset (ITAA 1936 ss 159ZR to 159ZRD; the ATO's resident
 # rates and its 'Lump sum payment in arrears' page, last updated 8 June 2026; all read 29 November
 # 2026). The ATO's 2 examples, then made-up figures: the 10% boundary, recent and distant years,
-# the s 159ZRD rate rounding, the repair levy, nil cases, errors and the refusals.
+# the s 159ZRD rate rounding, the repair levy, nil cases, errors and the refusals. Anthony's
+# 2016-17 taxable income ($100,000) is our own assumption, as the ATO gives only his 37% rate:
+# 43,979 x 45% = 19,790.55 less 43,979 x 37% = 16,272.23 is 3,518.32 (the ATO shows $3,518).
+# Sudeep's accrual year and its income are assumed; he fails the 10% test whatever they are.
 $lsa = "oz.LumpSumArrearsOffset$L"
-Near 'LumpSumArrearsOffset: the ATO example, Anthony'                 "$lsa(314166, 2026, 2017, 43979, 100000, 202935)" '3518.32' '0.000001'
+Near 'LumpSumArrearsOffset: own case on the ATO Anthony facts'        "$lsa(314166, 2026, 2017, 43979, 100000, 202935)" '3518.32' '0.000001'
 Near 'LumpSumArrearsOffset: the ATO example, Sudeep fails the test'   "$lsa(53000, 2026, 2025, 3500, 50000)" '0'
 Near 'LumpSumArrearsOffset: net capital gains count in tax on arrears' "$lsa(314166, 2026, 2017, 43979, 100000)" '3518.32' '0.000001'
 Near 'LumpSumArrearsOffset: higher notional tax gives nil'            "$lsa(34000, 2026, {2023;2024}, {4000;4500}, {25000;25500})" '0'
