@@ -579,53 +579,35 @@ fn division_296(earnings: f64, balance: f64) -> f64 {
 
 fn division_296_cases() -> Vec<Case> {
     let tax = |earnings, balance| float(division_296(earnings, balance));
-    vec![
-        case(
-            "division_296_large_balance",
-            "=oz.Division296Taxλ(200000,4000000,2027)",
-            one(tax(200_000.0, 4_000_000.0)),
-        ),
-        case(
-            "division_296_very_large_balance",
-            "=oz.Division296Taxλ(500000,12500000,2027)",
-            one(tax(500_000.0, 12_500_000.0)),
-        ),
-        case(
-            "division_296_rounded_percentage",
-            "=oz.Division296Taxλ(70000,3500000,2027)",
-            one(tax(70_000.0, 3_500_000.0)),
-        ),
-        case(
-            "division_296_at_ten_million",
-            "=oz.Division296Taxλ(100000,10000000,2027)",
-            one(tax(100_000.0, 10_000_000.0)),
-        ),
-        case(
-            "division_296_below_threshold",
-            "=oz.Division296Taxλ(100000,2900000,2027)",
-            one(tax(100_000.0, 2_900_000.0)),
-        ),
-        case(
-            "division_296_negative_earnings",
-            "=oz.Division296Taxλ(-50000,5000000,2027)",
-            one(tax(-50_000.0, 5_000_000.0)),
-        ),
-        case(
-            "division_296_unrounded",
-            "=oz.Division296Taxλ(1,3500000,2027)",
-            one(tax(1.0, 3_500_000.0)),
-        ),
-        case(
-            "division_296_column",
-            "=oz.Division296Taxλ({200000;500000;70000;100000},{4000000;12500000;3500000;2900000},2027)",
-            column([
-                tax(200_000.0, 4_000_000.0),
-                tax(500_000.0, 12_500_000.0),
-                tax(70_000.0, 3_500_000.0),
-                tax(100_000.0, 2_900_000.0),
-            ]),
-        ),
+    let mut cases: Vec<Case> = [
+        ("large_balance", 200_000.0, 4_000_000.0),
+        ("very_large_balance", 500_000.0, 12_500_000.0),
+        ("rounded_percentage", 70_000.0, 3_500_000.0),
+        ("at_ten_million", 100_000.0, 10_000_000.0),
+        ("below_threshold", 100_000.0, 2_900_000.0),
+        ("negative_earnings", -50_000.0, 5_000_000.0),
+        ("unrounded", 1.0, 3_500_000.0),
     ]
+    .into_iter()
+    .map(|(id, earnings, balance)| {
+        case(
+            format!("division_296_{id}"),
+            format!("=oz.Division296Taxλ({earnings},{balance},2027)"),
+            one(tax(earnings, balance)),
+        )
+    })
+    .collect();
+    cases.push(case(
+        "division_296_column",
+        "=oz.Division296Taxλ({200000;500000;70000;100000},{4000000;12500000;3500000;2900000},2027)",
+        column([
+            tax(200_000.0, 4_000_000.0),
+            tax(500_000.0, 12_500_000.0),
+            tax(70_000.0, 3_500_000.0),
+            tax(100_000.0, 2_900_000.0),
+        ]),
+    ));
+    cases
 }
 
 fn rate_cases() -> Vec<Case> {

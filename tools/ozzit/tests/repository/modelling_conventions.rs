@@ -243,6 +243,7 @@ fn rounding_and_the_days_a_month_constant() {
             "DifferenceCheckλ",
             "DiminishingValueλ",
             "Div7AMinRepaymentλ",
+            "Division296Taxλ",
             "HPScheduleλ",
             "NetCapitalGainλ",
             "PAYGWithholdingλ",
