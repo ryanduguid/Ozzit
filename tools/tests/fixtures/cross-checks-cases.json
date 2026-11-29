@@ -1217,5 +1217,104 @@
         0.0
       ]
     ]
+  },
+  {
+    "id": "lump_sum_arrears_anthony_own_2017_income",
+    "formula": "=oz.LumpSumArrearsOffsetλ(314166,2026,2017,43979,100000,202935)",
+    "expected": [
+      [
+        3518.32
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_ato_sudeep",
+    "formula": "=oz.LumpSumArrearsOffsetλ(53000,2026,2025,3500,50000)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_notional_higher",
+    "formula": "=oz.LumpSumArrearsOffsetλ(34000,2026,{2023;2024},{4000;4500},{25000;25500})",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_ten_percent_met",
+    "formula": "=oz.LumpSumArrearsOffsetλ(55000,2026,2024,5000,40000)",
+    "expected": [
+      [
+        550.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_ten_percent_missed",
+    "formula": "=oz.LumpSumArrearsOffsetλ(55001,2026,2024,5000,40000)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_two_recent_years",
+    "formula": "=oz.LumpSumArrearsOffsetλ(60000,2026,{2024;2023},{3000;2500},{48000;43900})",
+    "expected": [
+      [
+        11.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_distant_years",
+    "formula": "=oz.LumpSumArrearsOffsetλ(60000,2026,{2024;2023;2022;2021;2020;2019},{3000;2500;1400;1700;1400;1000},{48000;43900;\"\";\"\";\"\";\"\"})",
+    "expected": [
+      [
+        35.75
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_any_order",
+    "formula": "=oz.LumpSumArrearsOffsetλ(60000,2026,{2020;2023;2019;2024;2022;2021},{1400;2500;1000;3000;1400;1700},{\"\";43900;\"\";48000;\"\";\"\"})",
+    "expected": [
+      [
+        35.75
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_rate_not_raised",
+    "formula": "=oz.LumpSumArrearsOffsetλ(60000,2026,{2024;2023;2022;2021;2020;2019},{3000;2500;1400;1700;1400;1000},{48000;43898;\"\";\"\";\"\";\"\"})",
+    "expected": [
+      [
+        38.77
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_repair_levy",
+    "formula": "=oz.LumpSumArrearsOffsetλ(400000,2017,2014,50000,200000)",
+    "expected": [
+      [
+        1000.0
+      ]
+    ]
+  },
+  {
+    "id": "lump_sum_arrears_nil_arrears",
+    "formula": "=oz.LumpSumArrearsOffsetλ(50000,2026,2024,0,40000)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
   }
 ]

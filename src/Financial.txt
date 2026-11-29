@@ -16,10 +16,10 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "IRRλ               →Calculates IRR, correcting for when the first investment is not in the first period¶" & 
     "Movementλ          →Create a row of differences from column to column¶" & 
     "Reversalλ          →Create a row that reverses input values in the next period.¶" & 
-    "RollingAvgλ        →Creates averages for preceding values of a set size moving from beginning to end over a row of values.¶" &
-    "RollingMaxλ        →Finds the maximum value the n preceding values in a set moving from beginning to end over a row of values.¶" &
-    "RollingMinλ        →Finds the minimum value the n preceding values in a set moving from beginning to end over a row of values.¶" &
-    "RollingSumλ        →Creates totals for preceding values of a set size moving from beginning to end over a row of values.¶" &
+    "RollingAvgλ        →Creates averages for preceding values of a set size along a row.¶" &
+    "RollingMaxλ        →Finds the maximum of the n preceding values along a row.¶" &
+    "RollingMinλ        →Finds the minimum of the n preceding values along a row.¶" &
+    "RollingSumλ        →Creates totals for preceding values of a set size along a row.¶" &
     "SumContainsλ       →Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶" & 
     "SumPeriodsλ        →Groups and totals all columns in a Values array by period resulting in one column for each period.¶" & 
     "→¶" &
@@ -108,7 +108,10 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "BalancingAdjustmentλ→Balancing adjustment on a depreciating asset, less non-taxable use¶" &
                                            "→¶" &
                                            "SUPERANNUATION     →¶" &
-                                           "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" & 
+                                           "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" &
+                                           "→¶" &
+                                           "TAX OFFSETS        →¶" &
+                                           "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" & 
     "→¶" &
     "SUBROUTINES        →Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ    →Filter an array by another array that contains specific text¶" & 
@@ -2756,6 +2759,132 @@ YearToDateλ = LAMBDA(
     //  Return Result, Help or the message
         Return,         IF(Help?, 2, IF(NOT(ValidStart?), 3, IF(NOT(Shaped?), 4, IF(NOT(OneDate?), 5, IF(NOT(Numbers?), 6, 1))))),
         CHOOSE( Return, Result, Help, StartMessage, ShapeMessage, AsAtMessage, ValuesMessage)
+    )
+);
+
+
+
+/*  FUNCTION NAME:  LumpSumArrearsOffsetλ
+    DESCRIPTION:*//**Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD, for a resident individual's income year of receipt from 2012-13 to 2026-27, unrounded*/
+/*  SOURCE:         Income Tax Assessment Act 1936, Part III Division 17 Subdivision AB, as in force,
+                    read 29 November 2026 (AustLII consolidation):
+                    http://classic.austlii.edu.au/au/legis/cth/consol_act/itaa1936240/s159zr.html
+                    s 159ZR(1): accrual year, annual arrears amount, total arrears amount, normal taxable
+                    income (taxable income without net capital gains and the other amounts it lists),
+                    gross tax (before rebates or credits), rebated tax, and recent accrual year: the
+                    most recent 2 accrual years when there are 3 or more, otherwise each of them.
+                    s 159ZRA(1)(b): no rebate unless the total arrears amount is at least 10% of the
+                    amount, if any, left after deducting it from normal taxable income.
+                    s 159ZRB: rebate = tax on arrears (the rebated tax on taxable income less that on
+                    taxable income reduced by the total arrears amount) less notional tax on arrears
+                    (the total of the accrual years' notional tax amounts), the amount if any.
+                    s 159ZRC: a recent accrual year's notional tax amount is the rebated tax on its
+                    taxable income with its annual arrears amount added, less that on its taxable income.
+                    s 159ZRD: a distant accrual year's is its annual arrears amount times the average of
+                    the recent accrual years' rates, each (increased normal tax - normal tax) / arrears,
+                    the gross tax on normal taxable income, worked to 3 decimal places and increased by
+                    0.001 when the fourth decimal place would be more than 4.
+                    ATO, 'Tax rates - Australian residents', last updated 13 August 2026, read
+                    29 November 2026: the resident rates for 2012-13 to 2026-27, and the Temporary
+                    Budget Repair Levy of 2% on taxable income over $180,000 for 2014-15 to 2016-17:
+                    https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents
+                    ATO, 'Lump sum payment in arrears', last updated 8 June 2026, read 29 November 2026,
+                    works the 10% test (Sudeep, not met) and the offset (Anthony, $3,518):
+                    https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-you-must-declare/lump-sum-payment-in-arrears
+*/
+LumpSumArrearsOffsetλ = LAMBDA(
+//  Parameter Declaration
+    [TaxableIncome],
+    [IncomeYear],
+    [AccrualYears],
+    [Arrears],
+    [AccrualIncomes],
+    [NormalTaxableIncome],
+    [AccrualNormalIncomes],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes, [NormalTaxableIncome], [AccrualNormalIncomes])¶" &
+                            "DESCRIPTION:   →Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD.¶NOTES!         →Tax offset for lump sum payments in arrears for a full-year resident¶               →individual: the tax on the arrears in the year of receipt less the notional¶               →tax on them, never below nil, and nil unless the arrears are at least 10%¶               →of normal taxable income less the arrears. Recent accrual years are taxed¶               →at their own rates, earlier years at the average of the recent years'¶               →rates, each worked to 3 decimal places (s 159ZRD). Resident rates from¶               →2012-13, with the 2014-15 to 2016-17 repair levy. Not rounded. Leaves out¶               →the Medicare levy and its offsets, and the offsets of ITAA 1997 Divisions¶               →82, 83, 301 and 302: see the web page.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →29 Nov 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "TaxableIncome  →(Required) Taxable income in the year of receipt, arrears included, 0 or more.¶" &
+                            "IncomeYear     →(Required) The year the income year of receipt ends, 2013 to 2027.¶" &
+                            "AccrualYears   →(Required) A column or row of the years ending each income year the arrears accrued in, before IncomeYear, each once.¶" &
+                            "Arrears        →(Required) The arrears that accrued in each year, 0 or more; nil or blank is not an accrual year.¶" &
+                            "AccrualIncomes →(Required) Each year's taxable income without the arrears; needed for the 2 latest years, which must end from 2013.¶" &
+                            "NormalTaxableIncome→(Optional: Default = TaxableIncome) Taxable income less net capital gains and other s 159ZR(1) exclusions, for the 10% test.¶" &
+                            "AccrualNormalIncomes→(Optional: Default = AccrualIncomes) The recent years' normal taxable incomes, for the earlier years' rate.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.LumpSumArrearsOffsetλ(314166, 2026, 2017, 43979, 100000, 202935)¶" &
+                            "→Result¶" &
+                            "→3518.32",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( TaxableIncome), ISOMITTED( IncomeYear), ISOMITTED( AccrualYears), ISOMITTED( Arrears), ISOMITTED( AccrualIncomes)),
+        ValidYear?,     IFERROR( AND( ROWS( IncomeYear) = 1, COLUMNS( IncomeYear) = 1, ISNUMBER( XMATCH( IncomeYear, SEQUENCE( 15, 1, 2013), 0))), FALSE),
+        YearMessage,    "IncomeYear must be 2013 to 2027, the year the income year of receipt ends.",
+    //  A blank optional argument is not an omitted one, so test for both
+        Normal,         IF( ISOMITTED( NormalTaxableIncome), TaxableIncome, IF( NormalTaxableIncome & "" = "", TaxableIncome, NormalTaxableIncome)),
+        Normals,        IF( ISOMITTED( AccrualNormalIncomes), AccrualIncomes, AccrualNormalIncomes),
+        ValidShape?,    AND( OR( ROWS( AccrualYears) = 1, COLUMNS( AccrualYears) = 1),
+                            ROWS( Arrears) = ROWS( AccrualYears), COLUMNS( Arrears) = COLUMNS( AccrualYears),
+                            ROWS( AccrualIncomes) = ROWS( AccrualYears), COLUMNS( AccrualIncomes) = COLUMNS( AccrualYears),
+                            ROWS( Normals) = ROWS( AccrualYears), COLUMNS( Normals) = COLUMNS( AccrualYears)),
+        ShapeMessage,   "AccrualYears must be a column or row, with Arrears, AccrualIncomes and AccrualNormalIncomes the same shape.",
+    //  An error in any input passes so it shows
+        Inputs,         VSTACK( TOCOL( TaxableIncome), TOCOL( Normal), TOCOL( AccrualYears), TOCOL( Arrears), TOCOL( AccrualIncomes), TOCOL( Normals)),
+        Error?,         OR( ISERROR( Inputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
+        Amount?,        LAMBDA( x, IF( ISNUMBER( x), ( x >= 0) * ( x < 1E13), x & "" = "")),
+        ValidIncome?,   IFERROR( AND( ROWS( TaxableIncome) = 1, COLUMNS( TaxableIncome) = 1, ROWS( Normal) = 1, COLUMNS( Normal) = 1,
+                            ISNUMBER( TaxableIncome), ISNUMBER( Normal), Amount?( TaxableIncome), Amount?( Normal)), FALSE),
+        IncomeMessage,  "TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.",
+        ValidAmounts?,  IFERROR( AND( Amount?( Arrears), Amount?( AccrualIncomes), Amount?( Normals)), FALSE),
+        AmountMessage,  "Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.",
+    //  s 159ZR(1): an accrual year is one in which part of the total arrears amount accrued
+        Ended,          TOCOL( AccrualYears),
+        Owed,           TOCOL( IF( ISNUMBER( Arrears), Arrears, 0)),
+        Live?,          Owed > 0,
+        ValidAccrual?,  IFERROR( AND( IF( Live?, ISNUMBER( Ended) * ( Ended = INT( Ended)) * ( Ended < IncomeYear), TRUE),
+                            LET( Used, FILTER( Ended, Live?, ""), ROWS( UNIQUE( Used)) = ROWS( Used))), FALSE),
+        AccrualMessage, "Each year with arrears in AccrualYears must be a whole year before IncomeYear, given once.",
+    //  The accrual years, most recent first: year, arrears, taxable income, normal taxable income
+        Accruals,       SORT( FILTER( HSTACK( Ended, Owed,
+                            TOCOL( IF( ISNUMBER( AccrualIncomes), AccrualIncomes, "")),
+                            TOCOL( IF( ISNUMBER( Normals), Normals, IF( ISNUMBER( AccrualIncomes), AccrualIncomes, "")))), Live?, ""), 1, -1),
+        Total,          SUM( Owed),
+        Many,           ROWS( Accruals),
+        Recent,         TAKE( Accruals, MIN( Many, 2)),
+        ValidRecent?,   IFERROR( IF( Total = 0, TRUE, AND( TAKE( Recent, , 1) >= 2013, ISNUMBER( INDEX( Recent, , 3)))), FALSE),
+        RecentMessage,  "The 2 latest accrual years need a year from 2013 and a taxable income in AccrualIncomes.",
+    //  Procedure - resident general rates by the year an income year ends: the tops of the
+    //  first 2 bands, where 45% starts, the first 2 rates and the repair levy, per mille
+        Scales,         {2013, 37000, 80000, 180000, 190, 325, 0; 2015, 37000, 80000, 180000, 190, 325, 20; 2017, 37000, 87000, 180000, 190, 325, 20; 2018, 37000, 87000, 180000, 190, 325, 0; 2019, 37000, 90000, 180000, 190, 325, 0; 2021, 45000, 120000, 180000, 190, 325, 0; 2025, 45000, 135000, 190000, 160, 300, 0; 2027, 45000, 135000, 190000, 150, 300, 0},
+        Tax,            LAMBDA( Income, Y, LET(
+                            Scale,  XLOOKUP( Y, TAKE( Scales, , 1), Scales, , -1),
+                            Slice,  LAMBDA( From, To, MAX( 0, MIN( Income, To) - From)),
+                            ( Slice( 18200, INDEX( Scale, 2)) * INDEX( Scale, 5) + Slice( INDEX( Scale, 2), INDEX( Scale, 3)) * INDEX( Scale, 6) +
+                              Slice( INDEX( Scale, 3), INDEX( Scale, 4)) * 370 + MAX( 0, Income - INDEX( Scale, 4)) * 450 +
+                              MAX( 0, Income - 180000) * INDEX( Scale, 7)) / 1000)),
+        Increase,       LAMBDA( Income, Added, Y, Tax( Income + Added, Y) - Tax( Income, Y)),
+    //  s 159ZRA(1)(b): the 10% test on normal taxable income less the total arrears amount
+        Met?,           AND( Total > 0, Total * 10 >= MAX( 0, Normal - Total)),
+    //  s 159ZRB: tax on arrears; s 159ZRC: each recent accrual year's notional tax
+        TaxOnArrears,   Increase( TaxableIncome - Total, Total, IncomeYear),
+        RecentTax,      SUM( MAP( INDEX( Recent, , 3), INDEX( Recent, , 2), INDEX( Recent, , 1), Increase)),
+    //  s 159ZRD: the distant years' arrears at the average of the recent years' rates, each
+    //  cut to 4 places and rounded to 3, so it rises by 0.001 when the fourth is more than 4
+        YearRate,       LAMBDA( At, ROUND( ROUNDDOWN( Increase( INDEX( Accruals, At, 4), INDEX( Accruals, At, 2), INDEX( Accruals, At, 1)) / INDEX( Accruals, At, 2), 4), 3)),
+        DistantTax,     IF( Many > 2, SUM( DROP( INDEX( Accruals, , 2), 2)) * ( YearRate( 1) + YearRate( 2)) / 2, 0),
+        Result,         IF( Met?, MAX( 0, TaxOnArrears - RecentTax - DistantTax), 0),
+    //  Return Result, Help, the first error, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidYear?), 3, IF( NOT( ValidShape?), 4, IF( Error?, 5, IF( NOT( ValidIncome?), 6,
+                            IF( NOT( ValidAmounts?), 7, IF( NOT( ValidAccrual?), 8, IF( NOT( ValidRecent?), 9, 1)))))))),
+        CHOOSE( Return, Result, Help, YearMessage, ShapeMessage, FirstError, IncomeMessage, AmountMessage, AccrualMessage, RecentMessage)
     )
 );
 
