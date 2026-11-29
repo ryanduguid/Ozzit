@@ -1096,6 +1096,7 @@ fn income_test(measure: &str, c: [f64; 16]) -> f64 {
         "repayment" => taxable + losses + reported + c[12] + contributions,
         "adjusted" => taxable + adjusted + c[11] + losses + c[10] + contributions - c[13],
         "cocontribution" => c[14] - c[1] + reported + (c[5] - c[7]).max(0.0) - c[15],
+        "spouse" => c[14] - c[1] + reported + (c[5] - c[7]).max(0.0),
         _ => panic!("unknown measure {measure}"),
     }
 }
@@ -1117,13 +1118,14 @@ const INCOME_FLOOR: [f64; 16] = [
 const INCOME_57A: [f64; 16] = [
     0.0, 0.0, 0.0, 10_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 ];
-const INCOME_MEASURES: [&str; 6] = [
+const INCOME_MEASURES: [&str; 7] = [
     "surcharge",
     "division293",
     "rebate",
     "repayment",
     "adjusted",
     "cocontribution",
+    "spouse",
 ];
 
 /// Each measure on every component present and on taxable and assessable income alone, then
@@ -1232,6 +1234,9 @@ fn write_the_cases() {
 
 #[test]
 fn the_income_test_measures_by_hand() {
+    // Spouse income (ITAA 1997 s 290-230(2)(c) and (5)) is co-contribution total income before
+    // business deductions: 150,000 - 10,000 + 7,000 + (8,000 - 1,000) = 154,000 with every
+    // component, 65,000 on assessable income alone, 1,000 at the floor, 10,000 for section 57A.
     // Every component present: taxable income less FHSS 110,000, contributions 11,000, losses
     // 4,000, fringe benefits 7,000 reported and 4,650 adjusted (5,000 x 0.53 + 2,000).
     let all: Vec<f64> = INCOME_MEASURES
@@ -1241,11 +1246,11 @@ fn the_income_test_measures_by_hand() {
     assert_eq!(
         all,
         [
-            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0
+            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0, 154_000.0
         ]
     );
     assert!(INCOME_MEASURES.iter().all(|m| income_test(m, INCOME_ONLY)
-        == if *m == "cocontribution" {
+        == if matches!(*m, "cocontribution" | "spouse") {
             65_000.0
         } else {
             60_000.0
@@ -1260,7 +1265,7 @@ fn the_income_test_measures_by_hand() {
         .iter()
         .map(|m| income_test(m, INCOME_FLOOR))
         .collect();
-    assert_eq!(floor, [0.0, 0.0, 0.0, 0.0, 0.0, 1_000.0]);
+    assert_eq!(floor, [0.0, 0.0, 0.0, 0.0, 0.0, 1_000.0, 1_000.0]);
     // Section 57A: FBTAA s 135Q(4) reports the quasi amount x 1 / (1 - 47%), so the amount
     // itself is 10,000 x 0.53 = 5,300. The adjusted fringe benefits total (ITAA 1936 s 6(1);
     // Family Assistance Act Sch 3 cl 4) takes 5,300 in rebate and adjusted; the reportable
@@ -1273,7 +1278,9 @@ fn the_income_test_measures_by_hand() {
         .collect();
     assert_eq!(
         q57a,
-        [10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0]
+        [
+            10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0, 10_000.0
+        ]
     );
 }
 
