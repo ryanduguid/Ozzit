@@ -60,6 +60,12 @@ fn readme_and_releasing_state_the_same_self_test_run() {
         generated, generated_lines,
         "RELEASING.md's generated count differs from tools/selftest_examples.ps1"
     );
+}
+
+#[test]
+fn releasing_counts_the_randomised_checks_and_the_readme_s_formulas() {
+    let readme = read("README.md");
+    let releasing = read("RELEASING.md");
     let randomised = read("tools/excel_selftest.ps1")
         .lines()
         .filter(|line| line.trim_start().starts_with("Fuzz '"))
