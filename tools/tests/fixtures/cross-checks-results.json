@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "82908523664ccd9e0dc5bee01b750fbf822c374c623a0a8563a047de1d9537f2",
+  "workbook_sha256": "f291717ff02b13a8652d590d136c1f163152eac0ebad05bdc16c9769738eafb0",
   "results": {
     "lease_l1_liability": [
       [
@@ -158,7 +158,7 @@
         7128.595531291436,
         4764.238508947892,
         2388.0597014926307,
-        9.367795428261161E-11
+        9.367795428261161e-11
       ]
     ],
     "lease_l2_liability_in_advance": [
@@ -217,7 +217,7 @@
         21753.645469821524,
         14624.730574949015,
         7374.206907106538,
-        -5.4569682106375694E-11
+        -5.4569682106375694e-11
       ]
     ],
     "lease_l2_rou": [
@@ -415,7 +415,7 @@
         8289.933311025,
         5526.62220735001,
         2763.311103675005,
-        1.4551915228366852E-11
+        1.4551915228366852e-11
       ]
     ],
     "lease_l5_asset_exhausted": [
@@ -768,10 +768,56 @@
       [
         "YearToDateλ needs Values to hold numbers or blank cells; text and TRUE or FALSE are refused."
       ]
+    ],
+    "balancing_adjustment_assessable": [
+      [
+        100
+      ]
+    ],
+    "balancing_adjustment_deductible": [
+      [
+        -200
+      ]
+    ],
+    "balancing_adjustment_private_use": [
+      [
+        -60
+      ]
+    ],
+    "balancing_adjustment_a_third_off": [
+      [
+        2000
+      ]
+    ],
+    "balancing_adjustment_unrounded": [
+      [
+        666.6666666666666
+      ]
+    ],
+    "balancing_adjustment_wholly_private": [
+      [
+        0
+      ]
+    ],
+    "balancing_adjustment_column": [
+      [
+        100
+      ],
+      [
+        -200
+      ],
+      [
+        -60
+      ]
+    ],
+    "balancing_adjustment_error_decline": [
+      [
+        "#ERR:-2146826246"
+      ]
     ]
   },
-  "cases_sha256": "94aeedb585759b93703c51dca3c9fcf3b0d3355a20ad870bd985e9f39428fa76",
+  "cases_sha256": "8c9e759fd405839dbfa2bfc0c59b1e9422cfc4c2ae601fc99a612aa2dc550b48",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-29T00:58:04.3199790Z"
+  "evaluated_at_utc": "2026-11-29T02:37:10.6862116Z"
 }
