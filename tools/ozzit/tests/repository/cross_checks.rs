@@ -9,7 +9,8 @@
 //! level-payment formula, the ATO ratios and rate lookup from the mirrors in
 //! `benchmark_arithmetic`, and the variance and financial-year period functions
 //! from their definitions with calendar dates, and the balancing adjustment from
-//! ITAA 1997 s 40-285 and s 40-290(2) in the Act's own order.
+//! ITAA 1997 s 40-285 and s 40-290(2) in the Act's own order, and Division 296 tax
+//! from ITAA 1997 ss 296-40 and 296-45 and the Imposition Act's rates.
 //!
 //! The lease scenarios follow the patterns of the IFRS 16 illustrative examples
 //! the AASB reproduces (Example 13, initial measurement and a change in lease
@@ -555,6 +556,78 @@ fn balancing_adjustment_cases() -> Vec<Case> {
     ]
 }
 
+/// ITAA 1997 s 296-40 and s 296-45: the share of the balance above a threshold, as a
+/// percentage rounded to 2 places (up from 5 in the third), and nil at or below it.
+fn division_296_percentage(balance: f64, threshold: f64) -> f64 {
+    if balance <= threshold {
+        return 0.0;
+    }
+    ((balance - threshold) / balance * 10_000.0).round() / 100.0
+}
+
+/// 2026-27 Division 296 tax: Imposition Act s 5 charges 15% of taxable superannuation
+/// earnings ($3m threshold) and 10% of the very large component ($10m), each the
+/// earnings times its percentage, and nothing when the earnings are not above nil.
+fn division_296(earnings: f64, balance: f64) -> f64 {
+    if earnings <= 0.0 {
+        return 0.0;
+    }
+    let large = earnings * division_296_percentage(balance, 3_000_000.0) / 100.0;
+    let very_large = earnings * division_296_percentage(balance, 10_000_000.0) / 100.0;
+    0.15 * large + 0.10 * very_large
+}
+
+fn division_296_cases() -> Vec<Case> {
+    let tax = |earnings, balance| float(division_296(earnings, balance));
+    vec![
+        case(
+            "division_296_large_balance",
+            "=oz.Division296Taxλ(200000,4000000,2027)",
+            one(tax(200_000.0, 4_000_000.0)),
+        ),
+        case(
+            "division_296_very_large_balance",
+            "=oz.Division296Taxλ(500000,12500000,2027)",
+            one(tax(500_000.0, 12_500_000.0)),
+        ),
+        case(
+            "division_296_rounded_percentage",
+            "=oz.Division296Taxλ(70000,3500000,2027)",
+            one(tax(70_000.0, 3_500_000.0)),
+        ),
+        case(
+            "division_296_at_ten_million",
+            "=oz.Division296Taxλ(100000,10000000,2027)",
+            one(tax(100_000.0, 10_000_000.0)),
+        ),
+        case(
+            "division_296_below_threshold",
+            "=oz.Division296Taxλ(100000,2900000,2027)",
+            one(tax(100_000.0, 2_900_000.0)),
+        ),
+        case(
+            "division_296_negative_earnings",
+            "=oz.Division296Taxλ(-50000,5000000,2027)",
+            one(tax(-50_000.0, 5_000_000.0)),
+        ),
+        case(
+            "division_296_unrounded",
+            "=oz.Division296Taxλ(1,3500000,2027)",
+            one(tax(1.0, 3_500_000.0)),
+        ),
+        case(
+            "division_296_column",
+            "=oz.Division296Taxλ({200000;500000;70000;100000},{4000000;12500000;3500000;2900000},2027)",
+            column([
+                tax(200_000.0, 4_000_000.0),
+                tax(500_000.0, 12_500_000.0),
+                tax(70_000.0, 3_500_000.0),
+                tax(100_000.0, 2_900_000.0),
+            ]),
+        ),
+    ]
+}
+
 fn rate_cases() -> Vec<Case> {
     [rate_lookup_cases(), rate_refusal_cases()].concat()
 }
@@ -811,6 +884,7 @@ fn cases() -> Vec<Case> {
         rate_cases(),
         periods.concat(),
         balancing_adjustment_cases(),
+        division_296_cases(),
     ]
     .concat()
 }
@@ -896,6 +970,10 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(balancing_adjustment(600.0, 700.0, 120.0, 300.0), -60.0);
     assert_eq!(balancing_adjustment(5000.0, 2000.0, 800.0, 800.0), 0.0);
     assert_eq!(balancing_adjustment(1300.0, 1200.0, 0.0, 0.0), 100.0);
+    // 500,000 / 3,500,000 = 14.2857% rounds to 14.29%; at 12.5m the shares are 76% and 20%.
+    assert_eq!(division_296_percentage(3_500_000.0, 3_000_000.0), 14.29);
+    assert_eq!(division_296(500_000.0, 12_500_000.0), 67_000.0);
+    assert_eq!(division_296(100_000.0, 3_000_000.0), 0.0);
 }
 
 #[test]
