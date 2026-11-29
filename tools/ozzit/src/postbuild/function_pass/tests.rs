@@ -332,3 +332,8 @@ fn balancing_adjustment_pass_reproduces_the_published_financial_module() {
 fn division_296_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[18]);
 }
+
+#[test]
+fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[19]);
+}

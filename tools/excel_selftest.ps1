@@ -676,6 +676,63 @@ foreach ($r in @(@('100000, 4000000, 2026', $d296Year),
     Same "Division296Tax refuses ($($r[0]))" "LET(x, $d296($($r[0])), $one)" $r[1]
 }
 
+# --- Lump sum payment in arrears tax offset (ITAA 1936 ss 159ZR to 159ZRD; the ATO's resident
+# rates and its 'Lump sum payment in arrears' page, last updated 8 June 2026; all read 29 November
+# 2026). The ATO's 2 examples, then made-up figures: the 10% boundary, recent and distant years,
+# the s 159ZRD rate rounding, the repair levy, nil cases, errors and the refusals.
+$lsa = "oz.LumpSumArrearsOffset$L"
+Near 'LumpSumArrearsOffset: the ATO example, Anthony'                 "$lsa(314166, 2026, 2017, 43979, 100000, 202935)" '3518.32' '0.000001'
+Near 'LumpSumArrearsOffset: the ATO example, Sudeep fails the test'   "$lsa(53000, 2026, 2025, 3500, 50000)" '0'
+Near 'LumpSumArrearsOffset: net capital gains count in tax on arrears' "$lsa(314166, 2026, 2017, 43979, 100000)" '3518.32' '0.000001'
+Near 'LumpSumArrearsOffset: higher notional tax gives nil'            "$lsa(34000, 2026, {2023;2024}, {4000;4500}, {25000;25500})" '0'
+Near 'LumpSumArrearsOffset: exactly 10% meets the test'               "$lsa(55000, 2026, 2024, 5000, 40000)" '550' '0.000001'
+Near 'LumpSumArrearsOffset: just under 10% fails it'                  "$lsa(55001, 2026, 2024, 5000, 40000)" '0'
+Near 'LumpSumArrearsOffset: normal taxable income sets the test'      "$lsa(55001, 2026, 2024, 5000, 40000, 55000)" '550' '0.000001'
+Near 'LumpSumArrearsOffset: 2 accrual years are both recent'          "$lsa(60000, 2026, {2024;2023}, {3000;2500}, {48000;43900})" '11' '0.000001'
+Near 'LumpSumArrearsOffset: a row works as a column'                  "$lsa(60000, 2026, {2024,2023}, {3000,2500}, {48000,43900})" '11' '0.000001'
+Near 'LumpSumArrearsOffset: earlier years at the average rate'        "$lsa(60000, 2026, {2024;2023;2022;2021;2020;2019}, {3000;2500;1400;1700;1400;1000}, {48000;43900;`"`";`"`";`"`";`"`"})" '35.75' '0.000001'
+Near 'LumpSumArrearsOffset: the order of the years does not matter'   "$lsa(60000, 2026, {2020;2023;2019;2024;2022;2021}, {1400;2500;1000;3000;1400;1700}, {`"`";43900;`"`";48000;`"`";`"`"})" '35.75' '0.000001'
+Near 'LumpSumArrearsOffset: a fourth place over 4 raises the rate'    "$lsa(60000, 2026, {2024;2023;2010}, {3000;2500;5500}, {48000;43900;`"`"})" '35.75' '0.000001'
+Near 'LumpSumArrearsOffset: a fourth place of 4 does not'             "$lsa(60000, 2026, {2024;2023;2022}, {3000;2500;5500}, {48000;43898;`"`"})" '38.77' '0.000001'
+Near 'LumpSumArrearsOffset: normal income sets the recent rates'      "$lsa(60000, 2026, {2024;2023;2022}, {3000;2500;5500}, {48000;43898;0}, , {`"`";30000;`"`"})" '245.02' '0.000001'
+Near 'LumpSumArrearsOffset: the repair levy in the year of receipt'   "$lsa(400000, 2017, 2014, 50000, 200000)" '1000' '0.000001'
+Near 'LumpSumArrearsOffset: nil arrears give nil'                     "$lsa(50000, 2026, 2024, 0, 40000)" '0'
+Near 'LumpSumArrearsOffset: a nil year is not an accrual year'        "$lsa(55000, 2026, {2024;2025;2011}, {5000;0;`"`"}, {40000;`"`";`"`"})" '550' '0.000001'
+Near 'LumpSumArrearsOffset: an error in income shows'                 "--ISNA($lsa(NA(), 2026, 2024, 5000, 40000))" '1'
+Near 'LumpSumArrearsOffset: an error in arrears shows'                "--ISNA($lsa(55000, 2026, 2024, NA(), 40000))" '1'
+$lsaYear = 'IncomeYear must be a year from 2013 to 2027, the year the income year of receipt ends.'
+$lsaShape = 'AccrualYears must be one column or row, with Arrears, AccrualIncomes and AccrualNormalIncomes in the same shape.'
+$lsaIncome = 'TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.'
+$lsaAmount = 'Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.'
+$lsaAccrual = 'Each year with arrears in AccrualYears must be a whole year before IncomeYear, given once.'
+$lsaRecent = 'The 2 most recent accrual years, or each one when there are fewer, need a year from 2013 and a taxable income in AccrualIncomes.'
+foreach ($r in @(@('55000, 2012, 2011, 5000, 40000', $lsaYear),
+                 @('55000, 2028, 2024, 5000, 40000', $lsaYear),
+                 @('55000, 2026.5, 2024, 5000, 40000', $lsaYear),
+                 @('55000, "2026", 2024, 5000, 40000', $lsaYear),
+                 @('55000, {2026,2026}, 2024, 5000, 40000', $lsaYear),
+                 @('55000, 2026, {2024;2023}, 5000, 40000', $lsaShape),
+                 @('55000, 2026, {2024,2023;2022,2021}, {1,1;1,1}, {1,1;1,1}', $lsaShape),
+                 @('55000, 2026, {2024;2023}, {1;1}, {1;1}, , {1,1}', $lsaShape),
+                 @('-1, 2026, 2024, 5000, 40000', $lsaIncome),
+                 @('1E13, 2026, 2024, 5000, 40000', $lsaIncome),
+                 @('"55000", 2026, 2024, 5000, 40000', $lsaIncome),
+                 @('{55000;1}, 2026, 2024, 5000, 40000', $lsaIncome),
+                 @('55000, 2026, 2024, 5000, 40000, -1', $lsaIncome),
+                 @('55000, 2026, 2024, -5000, 40000', $lsaAmount),
+                 @('55000, 2026, 2024, "5000", 40000', $lsaAmount),
+                 @('55000, 2026, 2024, 5000, -40000', $lsaAmount),
+                 @('55000, 2026, 2024, 5000, 40000, , TRUE', $lsaAmount),
+                 @('55000, 2026, 2026, 5000, 40000', $lsaAccrual),
+                 @('55000, 2026, 2024.5, 5000, 40000', $lsaAccrual),
+                 @('55000, 2026, "2024", 5000, 40000', $lsaAccrual),
+                 @('55000, 2026, {2024;2024}, {5000;1}, {40000;40000}', $lsaAccrual),
+                 @('55000, 2026, 2012, 5000, 40000', $lsaRecent),
+                 @('55000, 2026, 2024, 5000, Z1', $lsaRecent),
+                 @('55000, 2026, {2024;2023;2022}, {1;1;1}, {1;"";1}', $lsaRecent))) {
+    Same "LumpSumArrearsOffset refuses ($($r[0]))" "LET(x, $lsa($($r[0])), $one)" $r[1]
+}
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
