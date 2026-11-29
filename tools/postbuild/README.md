@@ -196,7 +196,7 @@ new CHECKS AND AGEING heading after the VALUATION rows, with their blocks before
 adjustment pass is the native `ozzit balancing_adjustment`: it adds `oz.BalancingAdjustmentλ` under a
 new ASSET DISPOSALS heading after the CHECKS AND AGEING rows, with its block before `AgeDebtorsλ`. The
 Division 296 pass is the native `ozzit division_296`: it adds `oz.Division296Taxλ` under a new
-SUPERANNUATION heading after the ASSET DISPOSALS row, with its block before `AgeDebtorsλ`. The cover-label pass is
+SUPERANNUATION heading after the ASSET DISPOSALS row, with its block before `BalancingAdjustmentλ`. The cover-label pass is
 one swap in `xl/sharedStrings.xml`:
 Cover!A3 kept reading 20 August 2026 and 130 functions after 3 cuts, and
 `ozzit verify_cover` now keeps that label equal to `functions.csv` and the
