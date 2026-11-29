@@ -7,7 +7,7 @@ it, departs from it and why, or finds that it does not apply; a few rules turn o
 how a model calls the functions, or have no settled position, and the table says
 so. It is a reading of
 the rules against the source at the commit that adds this page, not a claim that
-Ozzit complies with either guide, and neither body has reviewed it.
+Ozzit complies with either guide.
 
 Both guides were written for models: workbooks with inputs, a time axis,
 calculations and outputs. Ozzit is a library of 173 LAMBDA functions and 6 help
