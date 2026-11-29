@@ -327,3 +327,8 @@ fn ageing_difference_pass_reproduces_the_published_financial_module() {
 fn balancing_adjustment_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[17]);
 }
+
+#[test]
+fn division_296_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[18]);
+}

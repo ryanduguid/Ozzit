@@ -8,7 +8,8 @@
 //! the CGT parcels and net capital gain, income tax, the Division 7A minimum
 //! yearly repayment, margin scheme GST, the FBT gross-up, the depreciation pools, the index
 //! factor and bullet loan, the valuation and sensitivity functions, the check
-//! roll-up, the debtor ageing and difference check, and the balancing adjustment.
+//! roll-up, the debtor ageing and difference check, the balancing adjustment and
+//! the Division 296 tax.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -60,7 +61,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 18] = [
+const SPECS: [Spec; 19] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -147,6 +148,7 @@ const SPECS: [Spec; 18] = [
         "balancing adjustment function",
         "balancing adjustment"
     ),
+    added!("division_296", "Division 296 tax function", "Division 296 tax"),
 ];
 
 struct Function {
@@ -587,6 +589,9 @@ pub fn ageing_difference(args: &[String]) -> Output {
 }
 pub fn balancing_adjustment(args: &[String]) -> Output {
     command(&SPECS[17], args)
+}
+pub fn division_296(args: &[String]) -> Output {
+    command(&SPECS[18], args)
 }
 
 #[cfg(test)]

@@ -122,6 +122,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | GST under the margin scheme, from v3.8.0 | `=oz.MarginSchemeGSTλ(Consideration, MarginBase)` under GST Act s 75-10 | [Margin, base and what is left out](docs/australian-modelling.md#margin-scheme-gst) |
 | FBT gross-up, from v3.8.0 | `=oz.FBTGrossUpλ(TaxableValues, Type)` under FBTAA s 5B at 47% | [Factors and what is left out](docs/australian-modelling.md#fbt-gross-up) |
 | Balancing adjustment on a depreciating asset, on `main` only | `=oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` under ITAA 1997 s 40-285, less non-taxable use under s 40-290 | [Reduction and what is left out](docs/australian-modelling.md#balancing-adjustment) |
+| Division 296 tax on superannuation earnings, 2026-27, on `main` only | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
 | Low-value and small business pools, from v3.8.0 | `=oz.LowValuePoolλ(OpeningBalance, LowCostAssets)` and `=oz.SmallBusinessPoolλ(OpeningBalance, Additions)`, a year in each column | [Rates, thresholds and what is left out](docs/australian-modelling.md#depreciation-pools) |
 
 `oz.PAYGWithholdingλ` arrived in v3.7.0. It works out the amount before tax

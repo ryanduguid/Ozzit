@@ -7,6 +7,11 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` returns Division 296
+  tax for 2026-27: 15% of taxable superannuation earnings and 10% of the very large
+  superannuation balance earnings component (ITAA 1997 ss 296-30 to 296-45, as the Treasury
+  Laws Amendment (Building a Stronger and Fairer Super System) Act 2026 inserts them, and the
+  Imposition Act 2026, s 5), unrounded. `ozzit division_296` adds it.
 - `oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])`
   returns the balancing adjustment amount on a depreciating asset under ITAA 1997 s 40-285,
   positive when assessable and negative when deductible, reduced for non-taxable use by sum
