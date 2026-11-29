@@ -1127,5 +1127,95 @@
         "#ERR:-2146826246"
       ]
     ]
+  },
+  {
+    "id": "division_296_large_balance",
+    "formula": "=oz.Division296Taxλ(200000,4000000,2027)",
+    "expected": [
+      [
+        7500.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_very_large_balance",
+    "formula": "=oz.Division296Taxλ(500000,12500000,2027)",
+    "expected": [
+      [
+        67000.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_rounded_percentage",
+    "formula": "=oz.Division296Taxλ(70000,3500000,2027)",
+    "expected": [
+      [
+        1500.4499999999996
+      ]
+    ]
+  },
+  {
+    "id": "division_296_exact_tie",
+    "formula": "=oz.Division296Taxλ(100000,3840000,2027)",
+    "expected": [
+      [
+        3282.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_at_ten_million",
+    "formula": "=oz.Division296Taxλ(100000,10000000,2027)",
+    "expected": [
+      [
+        10500.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_below_threshold",
+    "formula": "=oz.Division296Taxλ(100000,2900000,2027)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_negative_earnings",
+    "formula": "=oz.Division296Taxλ(-50000,5000000,2027)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_unrounded",
+    "formula": "=oz.Division296Taxλ(1,3500000,2027)",
+    "expected": [
+      [
+        0.021435
+      ]
+    ]
+  },
+  {
+    "id": "division_296_column",
+    "formula": "=oz.Division296Taxλ({200000;500000;70000;100000},{4000000;12500000;3500000;2900000},2027)",
+    "expected": [
+      [
+        7500.0
+      ],
+      [
+        67000.0
+      ],
+      [
+        1500.4499999999996
+      ],
+      [
+        0.0
+      ]
+    ]
   }
 ]

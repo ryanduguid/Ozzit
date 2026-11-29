@@ -632,6 +632,51 @@ foreach ($r in @(@('{1000;2000}, 100', $baShape),
     Same "BalancingAdjustment refuses ($($r[0]))" "LET(x, $ba($($r[0])), $one)" $r[1]
 }
 
+# --- Division 296 tax (ITAA 1997 ss 296-30 to 296-45 as Act No. 8, 2026 inserts them; the
+# Imposition Act 2026, No. 9, s 5; IT(TP)A 1997 s 296-1(2); read 29 November 2026). Made-up
+# figures: the thresholds, the 2-place percentage rounding, nil cases and the refusals.
+$d296 = "oz.Division296Tax$L"
+Near 'Division296Tax: 25% above $3m at 15%'             "$d296(200000, 4000000, 2027)" '7500'
+Near 'Division296Tax: above $10m adds 10%'              "$d296(500000, 12500000, 2027)" '67000'
+Near 'Division296Tax: 14.2857% rounds to 14.29%'        "$d296(70000, 3500000, 2027)" '1500.45' '0.000001'
+Near 'Division296Tax: exactly 21.875% rounds up to 21.88%'  "$d296(100000, 3840000, 2027)" '3282' '0.000001'
+Near 'Division296Tax: 0.0000333% rounds to 0%'          "$d296(1000000, 3000001, 2027)" '0'
+Near 'Division296Tax: exactly $3m is nil'               "$d296(100000, 3000000, 2027)" '0'
+Near 'Division296Tax: exactly $10m has no 10% part'     "$d296(100000, 10000000, 2027)" '10500' '0.000001'
+Near 'Division296Tax: below $3m is nil'                 "$d296(100000, 2900000, 2027)" '0'
+Near 'Division296Tax: negative earnings are nil'        "$d296(-50000, 5000000, 2027)" '0'
+Near 'Division296Tax: nil earnings are nil'             "$d296(0, 5000000, 2027)" '0'
+Near 'Division296Tax: a nil balance after death'        "$d296(100000, 0, 2027)" '0'
+Near 'Division296Tax: unrounded'                        "$d296(1, 3500000, 2027)" '0.0214350' '0.0000001'
+Same 'Division296Tax: a column with a blank'            "LET(x, $d296({200000;`"`";70000}, {4000000;`"`";3500000}, 2027), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '7500,,1500.45'
+Same 'Division296Tax: a row keeps its shape'            "COLUMNS($d296({200000,500000}, {4000000,12500000}, 2027)) & `"|`" & INDEX($d296({200000,500000}, {4000000,12500000}, 2027), 1, 2)" '2|67000'
+Same 'Division296Tax: a blank stays blank'              "$d296(Z1, Z1, 2027)" ''
+Near 'Division296Tax: an error in earnings shows'       "--ISNA($d296(NA(), 4000000, 2027))" '1'
+Near 'Division296Tax: an error balance shows'           "--ISNA($d296(100000, NA(), 2027))" '1'
+Near 'Division296Tax: an error balance shows with nil earnings' "--ISNA($d296(0, NA(), 2027))" '1'
+Same 'Division296Tax: an error beside a blank is ignored' "LET(x, $d296({200000;`"`"}, {4000000;#N/A}, 2027), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '7500,'
+$d296Year = 'IncomeYear must be 2027, the year 2026-27 ends; later thresholds are indexed and not supported.'
+$d296Shape = 'TotalSuperBalance must have one value for each total superannuation earnings amount, in the same shape.'
+$d296Earnings = "Division296Tax$L needs each total superannuation earnings amount to be a number over -10,000,000,000,000 and under 10,000,000,000,000, or blank."
+$d296Balance = 'TotalSuperBalance must be a number from 0 to under 10,000,000,000,000 beside each earnings amount.'
+foreach ($r in @(@('100000, 4000000, 2026', $d296Year),
+                 @('100000, 4000000, 2028', $d296Year),
+                 @('100000, 4000000, "2027"', $d296Year),
+                 @('100000, 4000000, {2027,2027}', $d296Year),
+                 @('100000, 4000000, Z1', $d296Year),
+                 @('{1;2}, 4000000, 2027', $d296Shape),
+                 @('{1;2}, {4000000,4000000}, 2027', $d296Shape),
+                 @('1E13, 4000000, 2027', $d296Earnings),
+                 @('-1E13, 4000000, 2027', $d296Earnings),
+                 @('"100000", 4000000, 2027', $d296Earnings),
+                 @('TRUE, 4000000, 2027', $d296Earnings),
+                 @('100000, -1, 2027', $d296Balance),
+                 @('100000, 1E13, 2027', $d296Balance),
+                 @('100000, "4000000", 2027', $d296Balance),
+                 @('100000, Z1, 2027', $d296Balance))) {
+    Same "Division296Tax refuses ($($r[0]))" "LET(x, $d296($($r[0])), $one)" $r[1]
+}
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses

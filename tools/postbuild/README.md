@@ -63,6 +63,7 @@ tools/ozzit/target/release/ozzit valuation_sensitivity ozzit.xlsx src functions.
 tools/ozzit/target/release/ozzit check_rollup ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit ageing_difference ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit balancing_adjustment ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit division_296 ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt
@@ -193,7 +194,9 @@ before the module's `RangeToDA` block. The debtor ageing and difference check pa
 native `ozzit ageing_difference`: it adds `oz.AgeDebtorsλ` and `oz.DifferenceCheckλ` under a
 new CHECKS AND AGEING heading after the VALUATION rows, with their blocks before `FCFFBridgeλ`. The balancing
 adjustment pass is the native `ozzit balancing_adjustment`: it adds `oz.BalancingAdjustmentλ` under a
-new ASSET DISPOSALS heading after the CHECKS AND AGEING rows, with its block before `AgeDebtorsλ`. The cover-label pass is
+new ASSET DISPOSALS heading after the CHECKS AND AGEING rows, with its block before `AgeDebtorsλ`. The
+Division 296 pass is the native `ozzit division_296`: it adds `oz.Division296Taxλ` under a new
+SUPERANNUATION heading after the ASSET DISPOSALS row, with its block before `BalancingAdjustmentλ`. The cover-label pass is
 one swap in `xl/sharedStrings.xml`:
 Cover!A3 kept reading 20 August 2026 and 130 functions after 3 cuts, and
 `ozzit verify_cover` now keeps that label equal to `functions.csv` and the

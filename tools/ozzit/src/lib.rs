@@ -135,6 +135,7 @@ const COMMANDS: &[(&str, Handler)] = &[
         "balancing_adjustment",
         postbuild::function_pass::balancing_adjustment,
     ),
+    ("division_296", postbuild::function_pass::division_296),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);
