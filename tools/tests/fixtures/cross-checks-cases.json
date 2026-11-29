@@ -1316,5 +1316,221 @@
         0.0
       ]
     ]
+  },
+  {
+    "id": "income_test_surcharge_every",
+    "formula": "=oz.IncomeTestλ(\"surcharge\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        135000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_division293_every",
+    "formula": "=oz.IncomeTestλ(\"division293\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        124000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_rebate_every",
+    "formula": "=oz.IncomeTestλ(\"rebate\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        129650.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_repayment_every",
+    "formula": "=oz.IncomeTestλ(\"repayment\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        132400.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_adjusted_every",
+    "formula": "=oz.IncomeTestλ(\"adjusted\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        130450.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_cocontribution_every",
+    "formula": "=oz.IncomeTestλ(\"cocontribution\",{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000},2026)",
+    "expected": [
+      [
+        148000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_surcharge_only",
+    "formula": "=oz.IncomeTestλ(\"surcharge\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_division293_only",
+    "formula": "=oz.IncomeTestλ(\"division293\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_rebate_only",
+    "formula": "=oz.IncomeTestλ(\"rebate\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_repayment_only",
+    "formula": "=oz.IncomeTestλ(\"repayment\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_adjusted_only",
+    "formula": "=oz.IncomeTestλ(\"adjusted\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        60000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_cocontribution_only",
+    "formula": "=oz.IncomeTestλ(\"cocontribution\",{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0},2026)",
+    "expected": [
+      [
+        65000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_surcharge_floor",
+    "formula": "=oz.IncomeTestλ(\"surcharge\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_division293_floor",
+    "formula": "=oz.IncomeTestλ(\"division293\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_rebate_floor",
+    "formula": "=oz.IncomeTestλ(\"rebate\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_repayment_floor",
+    "formula": "=oz.IncomeTestλ(\"repayment\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_adjusted_floor",
+    "formula": "=oz.IncomeTestλ(\"adjusted\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_cocontribution_floor",
+    "formula": "=oz.IncomeTestλ(\"cocontribution\",{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0},2026)",
+    "expected": [
+      [
+        1000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_surcharge_57a",
+    "formula": "=oz.IncomeTestλ(\"surcharge\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        10000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_division293_57a",
+    "formula": "=oz.IncomeTestλ(\"division293\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        10000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_rebate_57a",
+    "formula": "=oz.IncomeTestλ(\"rebate\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        5300.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_repayment_57a",
+    "formula": "=oz.IncomeTestλ(\"repayment\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        10000.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_adjusted_57a",
+    "formula": "=oz.IncomeTestλ(\"adjusted\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        5300.0
+      ]
+    ]
+  },
+  {
+    "id": "income_test_cocontribution_57a",
+    "formula": "=oz.IncomeTestλ(\"cocontribution\",{0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0},2026)",
+    "expected": [
+      [
+        10000.0
+      ]
+    ]
   }
 ]
