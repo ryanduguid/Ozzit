@@ -83,6 +83,7 @@ Same 'help: ROUSchedule${L}' "INDEX(oz.ROUSchedule${L}(),1,1)" 'FUNCTION:'
 Same 'help: Variance${L}' "INDEX(oz.Variance${L}(),1,1)" 'FUNCTION:'
 Same 'help: VariancePct${L}' "INDEX(oz.VariancePct${L}(),1,1)" 'FUNCTION:'
 Same 'help: YearToDate${L}' "INDEX(oz.YearToDate${L}(),1,1)" 'FUNCTION:'
+Same 'help: IncomeTest${L}' "INDEX(oz.IncomeTest${L}(),1,1)" 'FUNCTION:'
 Same 'help: LumpSumArrearsOffset${L}' "INDEX(oz.LumpSumArrearsOffset${L}(),1,1)" 'FUNCTION:'
 Same 'help: Division296Tax${L}' "INDEX(oz.Division296Tax${L}(),1,1)" 'FUNCTION:'
 Same 'help: BalancingAdjustment${L}' "INDEX(oz.BalancingAdjustment${L}(),1,1)" 'FUNCTION:'
@@ -184,7 +185,7 @@ Same 'help: DebtSculptVariableLRV${L}' "INDEX(oz.DebtSculptVariableLRV${L}(),1,1
 Same 'help: DebtSculptVariable${L}' "INDEX(oz.DebtSculptVariable${L}(),1,1)" 'FUNCTION:'
 Same 'help: InterestLRV${L}' "INDEX(oz.InterestLRV${L}(),1,1)" 'FUNCTION:'
 
-# --- 188 worked examples that stand on their own, as the help prints them
+# --- 189 worked examples that stand on their own, as the help prints them
 Near 'example: CountDOW${L} #1' "oz.CountDOW${L}(`"23/7/2026`", `"11/8/2026`",  1)" '3.0' '0.5'
 Near 'example: IsBetween${L} #1' "N(oz.IsBetween${L}(1, 2, 4))" '0'
 Near 'example: IsBetween${L} #2' "N(oz.IsBetween${L}(Today(), Today(), Today()+1))" '1'
@@ -293,6 +294,7 @@ Near 'example: Variance${L} #1' "SUM(oz.Variance${L}({120;90}, {100;100}, {1;-1}
 Near 'example: VariancePct${L} #1' "oz.VariancePct${L}(-30, -20)" '-0.5' '0.005'
 Near 'example: YearToDate${L} #1' "COUNT(oz.YearToDate${L}({10,20,30,40;1,2,3,4}, DATE(2026,{5,6,7,8},1), DATE(2026,8,31)))" '2'
 Near 'example: YearToDate${L} #1' "SUM(oz.YearToDate${L}({10,20,30,40;1,2,3,4}, DATE(2026,{5,6,7,8},1), DATE(2026,8,31)))" '77.0' '1.0'
+Near 'example: IncomeTest${L} #1' "oz.IncomeTest${L}(`"rebate`", {85000;0;0;0;0;0;5000;0;2000;0;0;0;0;0;0;0}, 2026)" '92000.0' '0.5'
 Near 'example: LumpSumArrearsOffset${L} #1' "oz.LumpSumArrearsOffset${L}(314166, 2026, 2017, 43979, 100000, 202935)" '3518.32' '0.005'
 Near 'example: Division296Tax${L} #1' "COUNT(oz.Division296Tax${L}({200000;500000;70000;100000}, {4000000;12500000;3500000;2900000}, 2027))" '4'
 Near 'example: Division296Tax${L} #1' "SUM(oz.Division296Tax${L}({200000;500000;70000;100000}, {4000000;12500000;3500000;2900000}, 2027))" '76000.45' '1.505'

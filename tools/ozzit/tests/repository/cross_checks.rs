@@ -1100,8 +1100,13 @@ fn income_test(measure: &str, c: [f64; 16]) -> f64 {
     }
 }
 
-const INCOME_ALL: [f64; 16] = [120_000.0, 10_000.0, 3_000.0, 5_000.0, 2_000.0, 8_000.0, 4_000.0, 1_000.0, 1_500.0, 2_500.0, 600.0, 900.0, 400.0, 700.0, 150_000.0, 6_000.0];
-const INCOME_ONLY: [f64; 16] = [60_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 65_000.0, 0.0];
+const INCOME_ALL: [f64; 16] = [
+    120_000.0, 10_000.0, 3_000.0, 5_000.0, 2_000.0, 8_000.0, 4_000.0, 1_000.0, 1_500.0, 2_500.0,
+    600.0, 900.0, 400.0, 700.0, 150_000.0, 6_000.0,
+];
+const INCOME_ONLY: [f64; 16] = [
+    60_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 65_000.0, 0.0,
+];
 const INCOME_MEASURES: [&str; 6] = [
     "surcharge",
     "division293",
@@ -1120,9 +1125,17 @@ fn income_test_cases() -> Vec<Case> {
     };
     let mut q57a = [0.0; 16];
     q57a[3] = 10_000.0;
-    let floor = [5_000.0, 8_000.0, 0.0, 0.0, 0.0, 2_000.0, 0.0, 3_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9_000.0, 0.0];
+    let floor = [
+        5_000.0, 8_000.0, 0.0, 0.0, 0.0, 2_000.0, 0.0, 3_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+        9_000.0, 0.0,
+    ];
     let mut cases = Vec::new();
-    for (name, c) in [("every", INCOME_ALL), ("only", INCOME_ONLY), ("floor", floor), ("57a", q57a)] {
+    for (name, c) in [
+        ("every", INCOME_ALL),
+        ("only", INCOME_ONLY),
+        ("floor", floor),
+        ("57a", q57a),
+    ] {
         for measure in INCOME_MEASURES {
             cases.push(case(
                 format!("income_test_{measure}_{name}"),
@@ -1256,10 +1269,16 @@ fn the_hand_checks_behind_the_references() {
         .collect();
     assert_eq!(
         all,
-        [135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0]
+        [
+            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0
+        ]
     );
     assert!(INCOME_MEASURES.iter().all(|m| income_test(m, INCOME_ONLY)
-        == if *m == "cocontribution" { 65_000.0 } else { 60_000.0 }));
+        == if *m == "cocontribution" {
+            65_000.0
+        } else {
+            60_000.0
+        }));
     let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
     assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");
     assert_eq!(
