@@ -104,6 +104,13 @@ updates:
       rust-dependencies:
         patterns:
           - "*"
+
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
 "#;
 
 /// The number of leading characters `str.lstrip()` removes.

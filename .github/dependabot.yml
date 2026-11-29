@@ -62,6 +62,7 @@ updates:
       rust-dependencies:
         patterns:
           - "*"
+
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
