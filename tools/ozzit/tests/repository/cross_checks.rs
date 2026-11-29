@@ -1271,7 +1271,10 @@ fn the_income_test_measures_by_hand() {
         .iter()
         .map(|m| income_test(m, INCOME_57A))
         .collect();
-    assert_eq!(q57a, [10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0]);
+    assert_eq!(
+        q57a,
+        [10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0]
+    );
 }
 
 #[test]
