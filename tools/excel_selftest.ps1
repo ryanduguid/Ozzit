@@ -752,14 +752,18 @@ Near 'IncomeTest: rebate, every component' "$it(`"rebate`", $itAll, 2026)" '1296
 Near 'IncomeTest: repayment, every component' "$it(`"repayment`", $itAll, 2026)" '132400'
 Near 'IncomeTest: adjusted, every component' "$it(`"adjusted`", $itAll, 2026)" '130450'
 Near 'IncomeTest: cocontribution, every component' "$it(`"cocontribution`", $itAll, 2026)" '148000'
+Near 'IncomeTest: spouse, every component' "$it(`"spouse`", $itAll, 2026)" '154000'
 Near 'IncomeTest: surcharge, taxable income only' "$it(`"surcharge`", $itOnly, 2026)" '60000'
 Near 'IncomeTest: division293, taxable income only' "$it(`"division293`", $itOnly, 2026)" '60000'
 Near 'IncomeTest: rebate, taxable income only' "$it(`"rebate`", $itOnly, 2026)" '60000'
 Near 'IncomeTest: repayment, taxable income only' "$it(`"repayment`", $itOnly, 2026)" '60000'
 Near 'IncomeTest: adjusted, taxable income only' "$it(`"adjusted`", $itOnly, 2026)" '60000'
 Near 'IncomeTest: cocontribution, assessable income only' "$it(`"cocontribution`", $itOnly, 2026)" '65000'
+Near 'IncomeTest: spouse, assessable income only' "$it(`"spouse`", $itOnly, 2026)" '65000'
 Near 'IncomeTest: FHSS above taxable income and excess above contributions floor at nil' "$it(`"surcharge`", $itFloor, 2026)" '0'
 Near 'IncomeTest: co-contribution employer amount floors at nil' "$it(`"cocontribution`", $itFloor, 2026)" '1000'
+Near 'IncomeTest: spouse employer amount floors at nil' "$it(`"spouse`", $itFloor, 2026)" '1000'
+Near 'IncomeTest: spouse keeps business deductions in' "$it(`"spouse`", {0;0;0;0;0;0;0;0;0;0;0;0;0;0;10000;20000}, 2026)" '10000'
 Near 'IncomeTest: adjusted has no floor' "$it(`"adjusted`", {10000;0;0;0;0;0;0;0;0;0;0;0;0;12000;0;0}, 2026)" '-2000'
 Near 'IncomeTest: cocontribution has no floor' "$it(`"cocontribution`", {0;0;0;0;0;0;0;0;0;0;0;0;0;0;10000;20000}, 2026)" '-10000'
 Near 'IncomeTest: section 57A benefits at 53% in rebate' "$it(`"rebate`", {0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0}, 2026)" '5300'
@@ -774,17 +778,20 @@ Near 'IncomeTest: blank components are nil' "$it(`"rebate`", {60000;`"`";`"`";`"
 Near 'IncomeTest: an error in components shows' "--ISNA($it(`"rebate`", NA(), 2026))" '1'
 Near 'IncomeTest: an error in the measure shows' "--ISNA($it(NA(), $itAll, 2026))" '1'
 Near 'IncomeTest: an error in the year shows' "--ISNA($it(`"rebate`", $itAll, NA()))" '1'
-$itMeasure = 'Measure must be surcharge, division293, rebate, repayment, adjusted or cocontribution.'
+Near 'IncomeTest: an error in spouse components shows' "--ISNA($it(`"spouse`", NA(), 2026))" '1'
+$itMeasure = 'Measure must be surcharge, division293, rebate, repayment, adjusted, cocontribution or spouse.'
 $itYear = 'IncomeYear must be 2025 to 2027: the definitions are checked for 2024-25 to 2026-27.'
 $itShape = 'Components must be one column or row of 16 amounts.'
 $itAmount = 'Each component must be a number from 0 to under 10,000,000,000,000, or blank for nil.'
-$itParts = 'For cocontribution, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).'
+$itParts = 'For cocontribution and spouse, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).'
 foreach ($r in @(@("`"income`", $itAll, 2026", $itMeasure),
                  @("`"`", $itAll, 2026", $itMeasure),
                  @("5, $itAll, 2026", $itMeasure),
                  @("{`"rebate`",`"adjusted`"}, $itAll, 2026", $itMeasure),
                  @("`"rebate`", $itAll, 2024", $itYear),
                  @("`"rebate`", $itAll, 2028", $itYear),
+                 @("`"spouse`", $itAll, 2024", $itYear),
+                 @("`"spouse`", $itAll, 2028", $itYear),
                  @("`"rebate`", $itAll, `"2026`"", $itYear),
                  @("`"rebate`", $itAll, 2026.5", $itYear),
                  @("`"rebate`", $itAll, `"`"", $itYear),
@@ -796,7 +803,8 @@ foreach ($r in @(@("`"income`", $itAll, 2026", $itMeasure),
                  @("`"rebate`", {120000;10000;3000;TRUE;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itAmount),
                  @("`"rebate`", {120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;1E13;6000}, 2026", $itAmount),
                  @("`"cocontribution`", {120000;150001;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts),
-                 @("`"cocontribution`", {120000;10000;3000;5000;2000;8000;4000;150001;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts))) {
+                 @("`"cocontribution`", {120000;10000;3000;5000;2000;8000;4000;150001;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts),
+                 @("`"spouse`", {120000;150001;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts))) {
     Same "IncomeTest refuses ($($r[0]))" "LET(x, $it($($r[0])), $one)" $r[1]
 }
 

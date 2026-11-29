@@ -7,11 +7,12 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
-- `oz.IncomeTestλ(Measure, Components, IncomeYear)` returns one of 6 income test measures for
+- `oz.IncomeTestλ(Measure, Components, IncomeYear)` returns one of 7 income test measures for
   2024-25 to 2026-27 from 16 components: income for surcharge purposes (ITAA 1997 s 995-1),
   Division 293 income (s 293-20(1)(a)), rebate income (ITAA 1936 s 6(1)), repayment income
-  (HESA s 154-5), adjusted taxable income (Family Assistance Act Sch 3 cl 2) and total income
-  for the super co-contribution (Co-contribution Act s 8), unrounded. `ozzit income_tests`
+  (HESA s 154-5), adjusted taxable income (Family Assistance Act Sch 3 cl 2), total income
+  for the super co-contribution (Co-contribution Act s 8) and the spouse's income for the
+  spouse contribution offset (ITAA 1997 s 290-230(2)(c)), unrounded. `ozzit income_tests`
   adds it.
 - `oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes,
   [NormalTaxableIncome], [AccrualNormalIncomes])` returns the lump sum payment in arrears tax
