@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "ad4a2c16f7828a2284d588734594b6082e761fcb4ac341bf49410f5549289dec",
+  "workbook_sha256": "5650574e8e08aadac8035ce67448907cb89efd7a253e886a127f898f3afd36a7",
   "results": {
     "lease_l1_liability": [
       [
@@ -868,10 +868,65 @@
       [
         0
       ]
+    ],
+    "lump_sum_arrears_anthony_own_2017_income": [
+      [
+        3518.3199999999997
+      ]
+    ],
+    "lump_sum_arrears_ato_sudeep": [
+      [
+        0
+      ]
+    ],
+    "lump_sum_arrears_notional_higher": [
+      [
+        0
+      ]
+    ],
+    "lump_sum_arrears_ten_percent_met": [
+      [
+        550
+      ]
+    ],
+    "lump_sum_arrears_ten_percent_missed": [
+      [
+        0
+      ]
+    ],
+    "lump_sum_arrears_two_recent_years": [
+      [
+        11
+      ]
+    ],
+    "lump_sum_arrears_distant_years": [
+      [
+        35.75
+      ]
+    ],
+    "lump_sum_arrears_any_order": [
+      [
+        35.75
+      ]
+    ],
+    "lump_sum_arrears_rate_not_raised": [
+      [
+        38.7699999999993
+      ]
+    ],
+    "lump_sum_arrears_repair_levy": [
+      [
+        1000
+      ]
+    ],
+    "lump_sum_arrears_nil_arrears": [
+      [
+        0
+      ]
     ]
   },
-  "cases_sha256": "2484105f46870d8a33cb0569afd284807f70705848cc6dd38a1b2ce901f7bc1b",
+  "cases_sha256": "1880eab11b12f82394b08fb19a8e62a37a1395a2a847b8d7c68635e54b829960",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-29T04:37:55.3473885Z"
+  "evaluated_at_utc": "2026-11-29T06:03:25.0112586Z"
 }

@@ -611,6 +611,231 @@ fn division_296_cases() -> Vec<Case> {
     cases
 }
 
+/// The ATO's resident tax tables ('Tax rates - Australian residents'), each from the year
+/// its income year ends: each row's threshold, the tax at it in dollars and the rate above
+/// it in tenths of a cent a dollar; then the Temporary Budget Repair Levy above $180,000.
+type ResidentTable = (i64, [(i64, i64, i64); 4], i64);
+
+const RESIDENT_TABLES: [ResidentTable; 8] = {
+    const OLD: [(i64, i64, i64); 4] = [
+        (18_200, 0, 190),
+        (37_000, 3_572, 325),
+        (80_000, 17_547, 370),
+        (180_000, 54_547, 450),
+    ];
+    const MID: [(i64, i64, i64); 4] = [
+        (18_200, 0, 190),
+        (37_000, 3_572, 325),
+        (87_000, 19_822, 370),
+        (180_000, 54_232, 450),
+    ];
+    [
+        (2013, OLD, 0),
+        (2015, OLD, 20),
+        (2017, MID, 20),
+        (2018, MID, 0),
+        (
+            2019,
+            [
+                (18_200, 0, 190),
+                (37_000, 3_572, 325),
+                (90_000, 20_797, 370),
+                (180_000, 54_097, 450),
+            ],
+            0,
+        ),
+        (
+            2021,
+            [
+                (18_200, 0, 190),
+                (45_000, 5_092, 325),
+                (120_000, 29_467, 370),
+                (180_000, 51_667, 450),
+            ],
+            0,
+        ),
+        (
+            2025,
+            [
+                (18_200, 0, 160),
+                (45_000, 4_288, 300),
+                (135_000, 31_288, 370),
+                (190_000, 51_638, 450),
+            ],
+            0,
+        ),
+        (
+            2027,
+            [
+                (18_200, 0, 150),
+                (45_000, 4_020, 300),
+                (135_000, 31_020, 370),
+                (190_000, 51_370, 450),
+            ],
+            0,
+        ),
+    ]
+};
+
+/// Resident tax in tenths of a cent on whole-dollar `income` for the income year ending in
+/// `year`, as the ATO's table reads: the tax at the highest threshold passed plus the rate on
+/// the excess, and the repair levy.
+fn resident_tax(income: i64, year: i64) -> i64 {
+    let (_, rows, levy) = RESIDENT_TABLES
+        .iter()
+        .rev()
+        .find(|table| table.0 <= year)
+        .expect("a table");
+    let tax = rows
+        .iter()
+        .rev()
+        .find(|row| income > row.0)
+        .map_or(0, |&(threshold, base, rate)| {
+            base * 1000 + (income - threshold) * rate
+        });
+    tax + (income - 180_000).max(0) * levy
+}
+
+/// ITAA 1936 s 159ZRD(2) and (3): a recent accrual year's rate in thousandths, its extra
+/// tax (tenths of a cent) over its arrears cut to 3 places, plus 0.001 when the fourth is over 4.
+fn arrears_rate(extra: i64, arrears: i64) -> i64 {
+    let ten_thousandths = extra * 10 / arrears;
+    ten_thousandths / 10 + i64::from(ten_thousandths % 10 > 4)
+}
+
+/// The lump sum payment in arrears tax offset, ITAA 1936 ss 159ZRA to 159ZRD, in dollars.
+/// Each accrual year is (year, arrears, taxable income), its taxable income also its normal
+/// taxable income.
+fn lump_sum_arrears(taxable: i64, normal: i64, receipt: i64, years: &[(i64, i64, i64)]) -> f64 {
+    let total: i64 = years.iter().map(|year| year.1).sum();
+    if total == 0 || total * 10 < (normal - total).max(0) {
+        return 0.0;
+    }
+    let extra = |income: i64, arrears: i64, year: i64| {
+        resident_tax(income + arrears, year) - resident_tax(income, year)
+    };
+    let mut sorted = years.to_vec();
+    sorted.sort_by_key(|year| std::cmp::Reverse(year.0));
+    let (recent, distant) = sorted.split_at(sorted.len().min(2));
+    let mut notional = recent.iter().map(|&(y, a, i)| extra(i, a, y)).sum::<i64>() as f64;
+    if !distant.is_empty() {
+        let rates: i64 = recent
+            .iter()
+            .map(|&(y, a, i)| arrears_rate(extra(i, a, y), a))
+            .sum();
+        let owed: i64 = distant.iter().map(|year| year.1).sum();
+        notional += (owed * rates) as f64 / 2.0;
+    }
+    let on_arrears = extra(taxable - total, total, receipt) as f64;
+    (on_arrears - notional).max(0.0) / 1000.0
+}
+
+/// The ATO's 2 examples on its 'Lump sum payment in arrears' page, then made-up figures.
+/// Anthony's case is our own worked case on the ATO's facts: the ATO gives his 2016-17 rate
+/// (37%) but not his 2016-17 taxable income, so $100,000 is assumed; any figure from $87,001
+/// to $136,021 keeps all $43,979 in the 2016-17 37% band. Sudeep's accrual year and its
+/// income are assumed too; they cannot change his nil, as he fails the 10% test.
+fn lump_sum_arrears_cases() -> Vec<Case> {
+    [
+        lump_sum_arrears_example_cases(),
+        lump_sum_arrears_year_cases(),
+    ]
+    .concat()
+}
+
+fn arrears_offset(taxable: i64, normal: i64, receipt: i64, years: &[(i64, i64, i64)]) -> Json {
+    one(float(lump_sum_arrears(taxable, normal, receipt, years)))
+}
+
+fn lump_sum_arrears_example_cases() -> Vec<Case> {
+    let f = "=oz.LumpSumArrearsOffsetλ";
+    vec![
+        case(
+            "lump_sum_arrears_anthony_own_2017_income",
+            format!("{f}(314166,2026,2017,43979,100000,202935)"),
+            arrears_offset(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]),
+        ),
+        case(
+            "lump_sum_arrears_ato_sudeep",
+            format!("{f}(53000,2026,2025,3500,50000)"),
+            arrears_offset(53_000, 53_000, 2026, &[(2025, 3_500, 50_000)]),
+        ),
+        case(
+            "lump_sum_arrears_notional_higher",
+            format!("{f}(34000,2026,{{2023;2024}},{{4000;4500}},{{25000;25500}})"),
+            arrears_offset(
+                34_000,
+                34_000,
+                2026,
+                &[(2023, 4_000, 25_000), (2024, 4_500, 25_500)],
+            ),
+        ),
+        case(
+            "lump_sum_arrears_ten_percent_met",
+            format!("{f}(55000,2026,2024,5000,40000)"),
+            arrears_offset(55_000, 55_000, 2026, &[(2024, 5_000, 40_000)]),
+        ),
+        case(
+            "lump_sum_arrears_ten_percent_missed",
+            format!("{f}(55001,2026,2024,5000,40000)"),
+            arrears_offset(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
+        ),
+    ]
+}
+
+fn lump_sum_arrears_year_cases() -> Vec<Case> {
+    let years = [
+        (2024, 3_000, 48_000),
+        (2023, 2_500, 43_900),
+        (2022, 1_400, 0),
+        (2021, 1_700, 0),
+        (2020, 1_400, 0),
+        (2019, 1_000, 0),
+    ];
+    let mut not_raised = years;
+    not_raised[1].2 = 43_898;
+    let f = "=oz.LumpSumArrearsOffsetλ";
+    let blanks = "\"\";\"\";\"\";\"\"";
+    vec![
+        case(
+            "lump_sum_arrears_two_recent_years",
+            format!("{f}(60000,2026,{{2024;2023}},{{3000;2500}},{{48000;43900}})"),
+            arrears_offset(60_000, 60_000, 2026, &years[..2]),
+        ),
+        case(
+            "lump_sum_arrears_distant_years",
+            format!(
+                "{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43900;{blanks}}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &years),
+        ),
+        case(
+            "lump_sum_arrears_any_order",
+            format!(
+                "{f}(60000,2026,{{2020;2023;2019;2024;2022;2021}},{{1400;2500;1000;3000;1400;1700}},{{\"\";43900;\"\";48000;\"\";\"\"}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &years),
+        ),
+        case(
+            "lump_sum_arrears_rate_not_raised",
+            format!(
+                "{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43898;{blanks}}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &not_raised),
+        ),
+        case(
+            "lump_sum_arrears_repair_levy",
+            format!("{f}(400000,2017,2014,50000,200000)"),
+            arrears_offset(400_000, 400_000, 2017, &[(2014, 50_000, 200_000)]),
+        ),
+        case(
+            "lump_sum_arrears_nil_arrears",
+            format!("{f}(50000,2026,2024,0,40000)"),
+            arrears_offset(50_000, 50_000, 2026, &[(2024, 0, 40_000)]),
+        ),
+    ]
+}
+
 fn rate_cases() -> Vec<Case> {
     [rate_lookup_cases(), rate_refusal_cases()].concat()
 }
@@ -868,6 +1093,7 @@ fn cases() -> Vec<Case> {
         periods.concat(),
         balancing_adjustment_cases(),
         division_296_cases(),
+        lump_sum_arrears_cases(),
     ]
     .concat()
 }
@@ -960,6 +1186,25 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(division_296(100_000.0, 3_840_000.0), 3_282.0);
     assert_eq!(division_296(500_000.0, 12_500_000.0), 67_000.0);
     assert_eq!(division_296(100_000.0, 3_000_000.0), 0.0);
+    // Own worked case on the ATO's Anthony, 2016-17 taxable income assumed at $100,000:
+    // $43,979 at 45% in 2025-26 ($19,790.55) less at 37% in 2016-17 ($16,272.23) is
+    // $3,518.32; the ATO rounds each tax to whole dollars and shows $3,518, 32 cents less.
+    // 664 / 2,500 = 0.2656 raises to 0.266, 663.73 / 2,500 = 0.265492 stays 0.265.
+    let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
+    assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");
+    assert_eq!(
+        (arrears_rate(664_000, 2_500), arrears_rate(663_730, 2_500)),
+        (266, 265)
+    );
+    assert_eq!(resident_tax(190_000, 2026), 51_638_000);
+    assert_eq!(
+        resident_tax(250_000, 2016) - resident_tax(200_000, 2016),
+        23_500_000
+    );
+    assert_eq!(
+        lump_sum_arrears(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
+        0.0
+    );
 }
 
 #[test]

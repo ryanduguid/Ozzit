@@ -8,8 +8,8 @@
 //! the CGT parcels and net capital gain, income tax, the Division 7A minimum
 //! yearly repayment, margin scheme GST, the FBT gross-up, the depreciation pools, the index
 //! factor and bullet loan, the valuation and sensitivity functions, the check
-//! roll-up, the debtor ageing and difference check, the balancing adjustment and
-//! the Division 296 tax.
+//! roll-up, the debtor ageing and difference check, the balancing adjustment,
+//! the Division 296 tax and the lump sum payment in arrears tax offset.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -61,7 +61,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 19] = [
+const SPECS: [Spec; 20] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -153,6 +153,11 @@ const SPECS: [Spec; 19] = [
         "Division 296 tax function",
         "Division 296 tax"
     ),
+    added!(
+        "lump_sum_arrears",
+        "lump sum payment in arrears tax offset function",
+        "lump sum payment in arrears tax offset"
+    ),
 ];
 
 struct Function {
@@ -167,6 +172,8 @@ struct About {
     heading: Option<String>,
     width: usize,
     follower: Option<String>,
+    /// About rows the pass rewords to keep the table under the name limit: (old, new).
+    swaps: Vec<(String, String)>,
 }
 
 struct Tables {
@@ -231,6 +238,18 @@ fn tables(spec: &Spec) -> Tables {
                     heading: v[1].as_str().map(String::from),
                     width: v[2].as_u64().expect("width") as usize,
                     follower: v[3].as_str().map(String::from),
+                    swaps: v.get(4).and_then(serde_json::Value::as_array).map_or_else(
+                        Vec::new,
+                        |pairs| {
+                            pairs
+                                .iter()
+                                .map(|pair| {
+                                    let pair = strings(pair);
+                                    (pair[0].clone(), pair[1].clone())
+                                })
+                                .collect()
+                        },
+                    ),
                 },
             )
         })
@@ -261,6 +280,19 @@ fn lookup_about<'a>(about: &'a [(String, About)], module: &str) -> &'a About {
     &about.iter().find(|(m, _)| m == module).expect("module").1
 }
 
+/// Applies the About-row swaps, each of which must be found exactly once.
+fn reword_about_rows(text: &str, place: &str, swaps: &[(String, String)]) -> Result<String> {
+    for (old, _) in swaps {
+        let hits = count(text, old);
+        if hits != 1 {
+            return Err(format!(
+                "{place}: About row to reword found {hits} times, expected 1"
+            ));
+        }
+    }
+    Ok(apply_swaps(text, swaps))
+}
+
 fn add_to_src(spec: &Spec, t: &Tables, module: &str, text: &str) -> Result<String> {
     let about = lookup_about(&t.about, module);
     let functions = t.of(module);
@@ -269,7 +301,14 @@ fn add_to_src(spec: &Spec, t: &Tables, module: &str, text: &str) -> Result<Strin
         .map(|f| t.about_row(module, f))
         .collect::<Vec<_>>();
     let place = format!("src/{module}.txt");
-    let text = insert_about_rows(text, &place, &about.anchor, &rows, about.heading.as_deref())?;
+    let text = reword_about_rows(text, &place, &about.swaps)?;
+    let text = insert_about_rows(
+        &text,
+        &place,
+        &about.anchor,
+        &rows,
+        about.heading.as_deref(),
+    )?;
     let joined = functions
         .iter()
         .map(|f| f.block.as_str())
@@ -596,6 +635,9 @@ pub fn balancing_adjustment(args: &[String]) -> Output {
 }
 pub fn division_296(args: &[String]) -> Output {
     command(&SPECS[18], args)
+}
+pub fn lump_sum_arrears(args: &[String]) -> Output {
+    command(&SPECS[19], args)
 }
 
 #[cfg(test)]

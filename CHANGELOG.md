@@ -7,6 +7,12 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes,
+  [NormalTaxableIncome], [AccrualNormalIncomes])` returns the lump sum payment in arrears tax
+  offset (ITAA 1936 ss 159ZR to 159ZRD) for a resident individual's income year of receipt
+  from 2012-13 to 2026-27, at each year's resident rates, unrounded. On the facts of the ATO's
+  worked example, with an assumed 2016-17 taxable income the ATO does not give, it returns
+  $3,518.32, which the ATO rounds to $3,518. `ozzit lump_sum_arrears` adds it.
 - `oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` returns Division 296
   tax for 2026-27: 15% of taxable superannuation earnings and 10% of the very large
   superannuation balance earnings component (ITAA 1997 ss 296-30 to 296-45, as the Treasury

@@ -171,7 +171,7 @@ fn utilities_repeats_the_essentials_functions() {
 #[test]
 fn if_and_nested_if() {
     let page = page();
-    assert_eq!(calling(r"\bIF\(").len(), 105);
+    assert_eq!(calling(r"\bIF\(").len(), 106);
     let nested_if = bounded(r"\bIF\(");
     let nested = function_bodies()
         .into_values()
@@ -182,7 +182,7 @@ fn if_and_nested_if() {
         })
         .count();
     assert!(nested >= 22, "{nested} functions nest IF");
-    page_says(&page, "105 functions call `IF`");
+    page_says(&page, "106 functions call `IF`");
     page_says(&page, "At least 22 functions nest one `IF` inside another");
 }
 
@@ -217,8 +217,8 @@ fn help_tables_and_the_closing_choose() {
             }
         }
     }
-    assert_eq!(calling(r"\bINDEX\(").len(), 27);
-    page_says(&page(), "use `INDEX` (27 functions)");
+    assert_eq!(calling(r"\bINDEX\(").len(), 28);
+    page_says(&page(), "use `INDEX` (28 functions)");
 }
 
 #[test]
@@ -245,6 +245,7 @@ fn rounding_and_the_days_a_month_constant() {
             "Div7AMinRepaymentλ",
             "Division296Taxλ",
             "HPScheduleλ",
+            "LumpSumArrearsOffsetλ",
             "NetCapitalGainλ",
             "PAYGWithholdingλ",
             "PrimeCostλ",

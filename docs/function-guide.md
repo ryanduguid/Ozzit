@@ -8,7 +8,7 @@ part of the name.
 |---|---|---|
 | Dates | 17 | Dates and timelines: periods, schedules, overlaps, occurrence tests, financial-year labels, dated rate lookup |
 | Essentials | 18 | Array essentials: row and column totals, averages, counts, range conversion, check roll-up |
-| Financial | 73 | Financial building blocks: amortisation, depreciation and pools, corkscrews, IRR, rolling sums, GST, AASB 16 leases, hire purchase, income tax, CGT, Division 7A, FBT, PAYG withholding, valuation and sensitivity |
+| Financial | 74 | Financial building blocks: amortisation, depreciation and pools, corkscrews, IRR, rolling sums, GST, AASB 16 leases, hire purchase, income tax, CGT, Division 7A, FBT, PAYG withholding, valuation and sensitivity |
 | Ratios | 48 | Financial ratios: liquidity, leverage, margins, returns, market multiples, working-capital days, ATO benchmark ratios |
 | Utilities | 18 | Standalone copies of the Essentials functions, each carrying a `U` suffix |
 | Debt | 6 | Debt sculpting: amortisation schedule, fixed and variable DSCR sculpting, sculpting interest |
@@ -48,7 +48,7 @@ utilities copies. The 6 About tables take words instead: `oz.AboutFinancialλ`,
 | `oz.IRRλ` | Calculates IRR, correcting for when the first investment is not in the first period |
 | `oz.Reversalλ` | Create a row that reverses input values in the next period. |
 | `oz.Movementλ` | Create a row of differences from column to column |
-| `oz.RollingSumλ` | Creates totals for preceding values of a set size moving from beginning to end over a row of values. |
+| `oz.RollingSumλ` | Creates totals for preceding values of a set size along a row. |
 | `oz.SumPeriodsλ` | Groups and totals all columns in a Values array by period resulting in one column for each period. |
 | `oz.TimelineOffsetλ` | Determines how many columns a date is offset from a timeline's first date |
 | `oz.TimelinePositionλ` | Places an array or value appropriately within a model's timeline. |
@@ -70,11 +70,11 @@ utilities copies. The 6 About tables take words instead: `oz.AboutFinancialλ`,
 | `oz.RangeToDAEλ` | Convert a static range into a dynamic array |
 | `oz.FinancialRatios` | Three dozen financial Ratios |
 
-The other 136 named formulas have no dedicated worksheet: 131 LAMBDA functions
+The other 137 named formulas have no dedicated worksheet: 132 LAMBDA functions
 and 5 About tables. They include all of Ratios, Utilities, Debt, the AASB 16
 lease helpers and the journal and hire purchase helpers. Call a LAMBDA with no arguments for inline help; reference an About
 table by name without parentheses. `oz.FinancialRatios` demonstrates the ratio
-suite on one worksheet, and [functions.csv](../functions.csv) indexes all 180 names.
+suite on one worksheet, and [functions.csv](../functions.csv) indexes all 181 names.
 
 ## Dynamic-array formula walkthrough
 

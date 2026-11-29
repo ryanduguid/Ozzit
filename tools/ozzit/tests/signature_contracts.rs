@@ -149,7 +149,12 @@ fn the_first_coming_soon_webpage_is_rejected() {
 #[test]
 fn copied_about_descriptions_are_rejected() {
     let f = Fixture::published();
-    f.edit("Financial", "\"RollingAvgλ        →Creates averages for preceding values of a set size moving from beginning to end over a row of values.¶\" &", "\"RollingAvgλ        →Finds the maximum value the n preceding values in a set moving from beginning to end over a row of values.¶\" &", 1);
+    f.edit(
+        "Financial",
+        "\"RollingAvgλ        →Creates averages for preceding values of a set size along a row.¶\" &",
+        "\"RollingAvgλ        →Finds the maximum of the n preceding values along a row.¶\" &",
+        1,
+    );
     f.refuses("share the same About-table description");
 }
 
