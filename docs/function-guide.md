@@ -48,7 +48,7 @@ utilities copies. The 6 About tables take words instead: `oz.AboutFinancialλ`,
 | `oz.IRRλ` | Calculates IRR, correcting for when the first investment is not in the first period |
 | `oz.Reversalλ` | Create a row that reverses input values in the next period. |
 | `oz.Movementλ` | Create a row of differences from column to column |
-| `oz.RollingSumλ` | Creates totals for preceding values of a set size moving from beginning to end over a row of values. |
+| `oz.RollingSumλ` | Creates totals for preceding values of a set size along a row. |
 | `oz.SumPeriodsλ` | Groups and totals all columns in a Values array by period resulting in one column for each period. |
 | `oz.TimelineOffsetλ` | Determines how many columns a date is offset from a timeline's first date |
 | `oz.TimelinePositionλ` | Places an array or value appropriately within a model's timeline. |
