@@ -1227,6 +1227,28 @@ fn write_the_cases() {
 }
 
 #[test]
+fn the_income_test_measures_by_hand() {
+    // Every component present: taxable income less FHSS 110,000, contributions 11,000, losses
+    // 4,000, fringe benefits 7,000 reported and 4,650 adjusted (5,000 x 0.53 + 2,000).
+    let all: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_ALL))
+        .collect();
+    assert_eq!(
+        all,
+        [
+            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0
+        ]
+    );
+    assert!(INCOME_MEASURES.iter().all(|m| income_test(m, INCOME_ONLY)
+        == if *m == "cocontribution" {
+            65_000.0
+        } else {
+            60_000.0
+        }));
+}
+
+#[test]
 fn the_hand_checks_behind_the_references() {
     // 1 a year for 3 years at 6%: 1/1.06 + 1/1.06^2 + 1/1.06^3 = 2.673012
     assert!(almost_equal(annuity(0.06, 3), 2.673_011_9, 6));
@@ -1261,24 +1283,6 @@ fn the_hand_checks_behind_the_references() {
     // $3,518.32; the ATO drops the cents from each tax ($19,790 less $16,272) and shows
     // $3,518, 32 cents less; rounding each to the nearest dollar would give $3,519.
     // 664 / 2,500 = 0.2656 raises to 0.266, 663.73 / 2,500 = 0.265492 stays 0.265.
-    // Every component present: taxable income less FHSS 110,000, contributions 11,000, losses
-    // 4,000, fringe benefits 7,000 reported and 4,650 adjusted (5,000 x 0.53 + 2,000).
-    let all: Vec<f64> = INCOME_MEASURES
-        .iter()
-        .map(|m| income_test(m, INCOME_ALL))
-        .collect();
-    assert_eq!(
-        all,
-        [
-            135_000.0, 124_000.0, 129_650.0, 132_400.0, 130_450.0, 148_000.0
-        ]
-    );
-    assert!(INCOME_MEASURES.iter().all(|m| income_test(m, INCOME_ONLY)
-        == if *m == "cocontribution" {
-            65_000.0
-        } else {
-            60_000.0
-        }));
     let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
     assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");
     assert_eq!(
