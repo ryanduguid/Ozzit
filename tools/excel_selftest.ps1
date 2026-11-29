@@ -600,7 +600,7 @@ Near 'BalancingAdjustment: an error reduction shows'   "--ISNA($ba(100, 50, NA()
 Near 'BalancingAdjustment: an error decline shows'     "--ISNA($ba(100, 50, 10, NA()))" '1'
 Near 'BalancingAdjustment: an error decline shows with no reduction' "--ISNA($ba(100, 50, 0, NA()))" '1'
 Near 'BalancingAdjustment: an error decline shows with reductions omitted' "--ISNA($ba(100, 50, , NA()))" '1'
-Near 'BalancingAdjustment: an error beside a blank is ignored' "--($ba(Z1, NA(), NA(), NA()) = `"`")" '1'
+Same 'BalancingAdjustment: an error beside a blank is ignored' "LET(x, $ba({1300;`"`"}, {1200;#N/A}, {0;#N/A}, {0;#N/A}), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,'
 Near 'BalancingAdjustment: reductions omitted'         "$ba(1300, 1200, , 300)" '100'
 Near 'BalancingAdjustment: decline omitted'            "$ba(1300, 1200, 0, )" '100'
 Same 'BalancingAdjustment: a range with a real blank'  "LET(x, $ba(BA1:BA3, BB1:BB3, BC1:BC3, BD1:BD3), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,,-60'

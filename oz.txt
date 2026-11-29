@@ -4367,7 +4367,7 @@ BalancingAdjustmentλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])¶" &
-                            "DESCRIPTION:   →Balancing adjustment on a depreciating asset, ITAA 1997 s 40-285 and s 40-290.¶NOTES!         →The termination value less the adjustable value just before the balancing¶               →adjustment event (ITAA 1997 s 40-285): a positive result is assessable, a¶               →negative one deductible. Where deductions were reduced for non-taxable use¶               →under s 40-25, the amount is reduced by sum of reductions / total decline (s¶               →40-290(2)); wholly private use gives 0. The result is not rounded.¶               →Arithmetic only: it does not decide the termination value, the car rules in¶               →s 40-370, the fixed reduction in s 40-291A, split or merged assets (s¶               →40-290(3)) or the capital gain or loss under CGT event K7.¶" &
+                            "DESCRIPTION:   →Balancing adjustment on a depreciating asset, ITAA 1997 s 40-285 and s 40-290.¶NOTES!         →The termination value less the adjustable value just before the balancing¶               →adjustment event (ITAA 1997 s 40-285): a positive result is assessable, a¶               →negative one deductible. Where deductions were reduced for non-taxable use¶               →under s 40-25, the amount is reduced by sum of reductions / total decline¶               →(s 40-290(2)); it is 0 only when the sum of reductions equals the total¶               →decline. Omitting both assumes no non-taxable use. An empty cell is not an¶               →omitted argument: use 0 or leave it out. An error in any argument beside a¶               →termination value shows. The result is not rounded. Arithmetic only, for an¶               →asset whose decline is worked out under Subdivision 40-B: it does not¶               →decide the termination value, the different car expense methods in s¶               →40-370, the fixed reduction in s 40-291A, second-hand residential assets in¶               →s 40-291, split or merged assets (s 40-290(3)), R&D assets (ss 40-292 and¶               →40-293, Division 355), misappropriation (s 25-47), pooled assets (s 40-445,¶               →Subdivision 328-D), roll-over relief (s 40-340) or CGT event K7.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →29 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -4405,11 +4405,12 @@ BalancingAdjustmentλ = LAMBDA(
         UseMessage,     "SumOfReductions must be a number from 0 to TotalDecline, and TotalDecline under 10,000,000,000,000, beside each termination value.",
     //  Procedure - s 40-285(1) and (2): the difference; s 40-290(2): less its non-taxable share
     //  MAP needs an array: single values alone give #VALUE!
+    //  An error in TotalDecline shows even with no reductions, so it is tested before the 0 shortcut
         Values,         IF( Shape, AdjustableValue),
         Reduced,        IF( Shape, Reductions),
         Decline,        IF( Shape, Declines),
         Result,         MAP( TerminationValue, Values, Reduced, Decline, LAMBDA( Ending, Written, Reduction, Total,
-                            IF( Ending & "" = "", "", ( Ending - Written) * IF( Reduction = 0, 1, 1 - Reduction / Total))
+                            IF( Ending & "" = "", "", ( Ending - Written) * IF( ISERROR( Total), Total, IF( Reduction = 0, 1, 1 - Reduction / Total)))
                         )),
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidShape?), 3, IF( NOT( ValidEnding?), 4, IF( NOT( ValidValue?), 5, IF( NOT( ValidUse?), 6, 1))))),
