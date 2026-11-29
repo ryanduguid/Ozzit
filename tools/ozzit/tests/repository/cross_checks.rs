@@ -1107,6 +1107,16 @@ const INCOME_ALL: [f64; 16] = [
 const INCOME_ONLY: [f64; 16] = [
     60_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 65_000.0, 0.0,
 ];
+/// Taxable income 5,000 below an FHSS amount of 8,000; employer contributions 2,000 below excess
+/// concessional contributions of 3,000; assessable income 9,000.
+const INCOME_FLOOR: [f64; 16] = [
+    5_000.0, 8_000.0, 0.0, 0.0, 0.0, 2_000.0, 0.0, 3_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9_000.0,
+    0.0,
+];
+/// Section 57A fringe benefits of 10,000 reported, and nothing else.
+const INCOME_57A: [f64; 16] = [
+    0.0, 0.0, 0.0, 10_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
 const INCOME_MEASURES: [&str; 6] = [
     "surcharge",
     "division293",
@@ -1123,18 +1133,12 @@ fn income_test_cases() -> Vec<Case> {
         let cells: Vec<String> = c.iter().map(|x| x.to_string()).collect();
         format!("{{{}}}", cells.join(";"))
     };
-    let mut q57a = [0.0; 16];
-    q57a[3] = 10_000.0;
-    let floor = [
-        5_000.0, 8_000.0, 0.0, 0.0, 0.0, 2_000.0, 0.0, 3_000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        9_000.0, 0.0,
-    ];
     let mut cases = Vec::new();
     for (name, c) in [
         ("every", INCOME_ALL),
         ("only", INCOME_ONLY),
-        ("floor", floor),
-        ("57a", q57a),
+        ("floor", INCOME_FLOOR),
+        ("57a", INCOME_57A),
     ] {
         for measure in INCOME_MEASURES {
             cases.push(case(
@@ -1246,6 +1250,28 @@ fn the_income_test_measures_by_hand() {
         } else {
             60_000.0
         }));
+    // Floors. Taxable income disregarding the FHSS amount is max(0, 5,000 - 8,000) = 0, as
+    // taxable income is never below nil (ITAA 1997 s 4-15). Reportable super contributions are
+    // the employer 2,000 reduced, but not below zero, by excess concessional 3,000: 0. So the
+    // first 5 measures are 0. Total income (Co-contribution Act s 8) is assessable income
+    // disregarding the FHSS amount, 9,000 - 8,000 = 1,000, plus employer contributions reduced
+    // not below zero (s 8(1A)), 0: 1,000.
+    let floor: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_FLOOR))
+        .collect();
+    assert_eq!(floor, [0.0, 0.0, 0.0, 0.0, 0.0, 1_000.0]);
+    // Section 57A: FBTAA s 135Q(4) reports the quasi amount x 1 / (1 - 47%), so the amount
+    // itself is 10,000 x 0.53 = 5,300. The adjusted fringe benefits total (ITAA 1936 s 6(1);
+    // Family Assistance Act Sch 3 cl 4) takes 5,300 in rebate and adjusted; the reportable
+    // fringe benefits total takes 10,000 in full in surcharge (s 995-1), division293 (s 293-20
+    // takes surcharge income less nil contributions), repayment (HESA s 154-5) and
+    // cocontribution (s 8).
+    let q57a: Vec<f64> = INCOME_MEASURES
+        .iter()
+        .map(|m| income_test(m, INCOME_57A))
+        .collect();
+    assert_eq!(q57a, [10_000.0, 10_000.0, 5_300.0, 10_000.0, 5_300.0, 10_000.0]);
 }
 
 #[test]

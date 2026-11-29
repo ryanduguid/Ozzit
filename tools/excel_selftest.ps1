@@ -773,6 +773,7 @@ Near 'IncomeTest: a row of components' "$it(`"rebate`", {120000,10000,3000,5000,
 Near 'IncomeTest: blank components are nil' "$it(`"rebate`", {60000;`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`"}, 2026)" '60000'
 Near 'IncomeTest: an error in components shows' "--ISNA($it(`"rebate`", NA(), 2026))" '1'
 Near 'IncomeTest: an error in the measure shows' "--ISNA($it(NA(), $itAll, 2026))" '1'
+Near 'IncomeTest: an error in the year shows' "--ISNA($it(`"rebate`", $itAll, NA()))" '1'
 $itMeasure = 'Measure must be surcharge, division293, rebate, repayment, adjusted or cocontribution.'
 $itYear = 'IncomeYear must be 2025 to 2027: the definitions are checked for 2024-25 to 2026-27.'
 $itShape = 'Components must be one column or row of 16 amounts.'
