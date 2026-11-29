@@ -238,10 +238,9 @@ fn tables(spec: &Spec) -> Tables {
                     heading: v[1].as_str().map(String::from),
                     width: v[2].as_u64().expect("width") as usize,
                     follower: v[3].as_str().map(String::from),
-                    swaps: v
-                        .get(4)
-                        .and_then(serde_json::Value::as_array)
-                        .map_or_else(Vec::new, |pairs| {
+                    swaps: v.get(4).and_then(serde_json::Value::as_array).map_or_else(
+                        Vec::new,
+                        |pairs| {
                             pairs
                                 .iter()
                                 .map(|pair| {
@@ -249,7 +248,8 @@ fn tables(spec: &Spec) -> Tables {
                                     (pair[0].clone(), pair[1].clone())
                                 })
                                 .collect()
-                        }),
+                        },
+                    ),
                 },
             )
         })
@@ -280,6 +280,19 @@ fn lookup_about<'a>(about: &'a [(String, About)], module: &str) -> &'a About {
     &about.iter().find(|(m, _)| m == module).expect("module").1
 }
 
+/// Applies the About-row swaps, each of which must be found exactly once.
+fn reword_about_rows(text: &str, place: &str, swaps: &[(String, String)]) -> Result<String> {
+    for (old, _) in swaps {
+        let hits = count(text, old);
+        if hits != 1 {
+            return Err(format!(
+                "{place}: About row to reword found {hits} times, expected 1"
+            ));
+        }
+    }
+    Ok(apply_swaps(text, swaps))
+}
+
 fn add_to_src(spec: &Spec, t: &Tables, module: &str, text: &str) -> Result<String> {
     let about = lookup_about(&t.about, module);
     let functions = t.of(module);
@@ -288,16 +301,14 @@ fn add_to_src(spec: &Spec, t: &Tables, module: &str, text: &str) -> Result<Strin
         .map(|f| t.about_row(module, f))
         .collect::<Vec<_>>();
     let place = format!("src/{module}.txt");
-    for (old, _) in &about.swaps {
-        let hits = count(text, old);
-        if hits != 1 {
-            return Err(format!(
-                "{place}: About row to reword found {hits} times, expected 1"
-            ));
-        }
-    }
-    let text = apply_swaps(text, &about.swaps);
-    let text = insert_about_rows(&text, &place, &about.anchor, &rows, about.heading.as_deref())?;
+    let text = reword_about_rows(text, &place, &about.swaps)?;
+    let text = insert_about_rows(
+        &text,
+        &place,
+        &about.anchor,
+        &rows,
+        about.heading.as_deref(),
+    )?;
     let joined = functions
         .iter()
         .map(|f| f.block.as_str())

@@ -340,3 +340,16 @@ fn division_296_pass_reproduces_the_published_financial_module() {
 fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[19]);
 }
+
+#[test]
+fn reword_about_rows_needs_each_row_exactly_once() {
+    let swaps = [("a".to_string(), "b".to_string())];
+    assert_eq!(reword_about_rows("xa", "src/M.txt", &swaps).unwrap(), "xb");
+    for text in ["x", "aa"] {
+        let hits = text.matches('a').count();
+        assert_eq!(
+            reword_about_rows(text, "src/M.txt", &swaps).unwrap_err(),
+            format!("src/M.txt: About row to reword found {hits} times, expected 1")
+        );
+    }
+}
