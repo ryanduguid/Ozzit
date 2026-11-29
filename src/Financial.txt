@@ -2766,11 +2766,12 @@ YearToDateλ = LAMBDA(
 
 /*  FUNCTION NAME:  LumpSumArrearsOffsetλ
     DESCRIPTION:*//**Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD, for a resident individual's income year of receipt from 2012-13 to 2026-27, unrounded*/
-/*  SOURCE:         Income Tax Assessment Act 1936, Part III Division 17 Subdivision AB, as in force,
-                    read 29 November 2026 (AustLII consolidation):
-                    http://classic.austlii.edu.au/au/legis/cth/consol_act/itaa1936240/s159zr.html
+/*  SOURCE:         Income Tax Assessment Act 1936, Part III Division 17 Subdivision AB, Compilation
+                    No. 193 (C2026C00454, from 1 October 2026), Volume 3, read 29 November 2026:
+                    https://www.legislation.gov.au/C1936A00027/2026-10-01/text
                     s 159ZR(1): accrual year, annual arrears amount, total arrears amount, normal taxable
-                    income (taxable income without net capital gains and the other amounts it lists),
+                    income (taxable income without net capital gains and the other amounts it lists,
+                    so never more than taxable income),
                     gross tax (before rebates or credits), rebated tax, and recent accrual year: the
                     most recent 2 accrual years when there are 3 or more, otherwise each of them.
                     s 159ZRA(1)(b): no rebate unless the total arrears amount is at least 10% of the
@@ -2805,7 +2806,7 @@ LumpSumArrearsOffsetλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes, [NormalTaxableIncome], [AccrualNormalIncomes])¶" &
-                            "DESCRIPTION:   →Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD.¶NOTES!         →Tax offset for lump sum payments in arrears for a full-year resident¶               →individual: the tax on the arrears in the year of receipt less the notional¶               →tax on them, never below nil, and nil unless the arrears are at least 10%¶               →of normal taxable income less the arrears. Recent accrual years are taxed¶               →at their own rates, earlier years at the average of the recent years'¶               →rates, each worked to 3 decimal places (s 159ZRD). Resident rates from¶               →2012-13, with the 2014-15 to 2016-17 repair levy. Not rounded. Leaves out¶               →the Medicare levy and its offsets, and the offsets of ITAA 1997 Divisions¶               →82, 83, 301 and 302: see the web page.¶" &
+                            "DESCRIPTION:   →Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD.¶NOTES!         →Tax offset for lump sum payments in arrears for a full-year resident¶               →individual, nil unless the arrears are at least 10% of normal taxable¶               →income less the arrears. Earlier accrual years use the average of the 2¶               →latest years' rates, to 3 decimal places (s 159ZRD). Resident rates from¶               →2012-13. Not rounded. The web page lists what is left out.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →29 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -2841,10 +2842,11 @@ LumpSumArrearsOffsetλ = LAMBDA(
         FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
         Amount?,        LAMBDA( x, IF( ISNUMBER( x), ( x >= 0) * ( x < 1E13), x & "" = "")),
         ValidIncome?,   IFERROR( AND( ROWS( TaxableIncome) = 1, COLUMNS( TaxableIncome) = 1, ROWS( Normal) = 1, COLUMNS( Normal) = 1,
-                            ISNUMBER( TaxableIncome), ISNUMBER( Normal), Amount?( TaxableIncome), Amount?( Normal)), FALSE),
-        IncomeMessage,  "TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.",
-        ValidAmounts?,  IFERROR( AND( Amount?( Arrears), Amount?( AccrualIncomes), Amount?( Normals)), FALSE),
-        AmountMessage,  "Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.",
+                            ISNUMBER( TaxableIncome), ISNUMBER( Normal), Amount?( TaxableIncome), Amount?( Normal), Normal <= TaxableIncome), FALSE),
+        IncomeMessage,  "TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000, NormalTaxableIncome no more than TaxableIncome.",
+        ValidAmounts?,  IFERROR( AND( Amount?( Arrears), Amount?( AccrualIncomes), Amount?( Normals), IF( ISNUMBER( Normals) * ISNUMBER( AccrualIncomes), Normals <= AccrualIncomes, TRUE)), FALSE),
+        AmountMessage,  "Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank, AccrualNormalIncomes no more than AccrualIncomes.",
+    //  s 159ZR(1): normal taxable income only leaves amounts out, so it is never more than taxable income
     //  s 159ZR(1): an accrual year is one in which part of the total arrears amount accrued
         Ended,          TOCOL( AccrualYears),
         Owed,           TOCOL( IF( ISNUMBER( Arrears), Arrears, 0)),

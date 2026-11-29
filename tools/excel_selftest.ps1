@@ -706,8 +706,8 @@ Near 'LumpSumArrearsOffset: an error in income shows'                 "--ISNA($l
 Near 'LumpSumArrearsOffset: an error in arrears shows'                "--ISNA($lsa(55000, 2026, 2024, NA(), 40000))" '1'
 $lsaYear = 'IncomeYear must be 2013 to 2027, the year the income year of receipt ends.'
 $lsaShape = 'AccrualYears must be a column or row, with Arrears, AccrualIncomes and AccrualNormalIncomes the same shape.'
-$lsaIncome = 'TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.'
-$lsaAmount = 'Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.'
+$lsaIncome = 'TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000, NormalTaxableIncome no more than TaxableIncome.'
+$lsaAmount = 'Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank, AccrualNormalIncomes no more than AccrualIncomes.'
 $lsaAccrual = 'Each year with arrears in AccrualYears must be a whole year before IncomeYear, given once.'
 $lsaRecent = 'The 2 latest accrual years need a year from 2013 and a taxable income in AccrualIncomes.'
 foreach ($r in @(@('55000, 2012, 2011, 5000, 40000', $lsaYear),
@@ -723,10 +723,12 @@ foreach ($r in @(@('55000, 2012, 2011, 5000, 40000', $lsaYear),
                  @('"55000", 2026, 2024, 5000, 40000', $lsaIncome),
                  @('{55000;1}, 2026, 2024, 5000, 40000', $lsaIncome),
                  @('55000, 2026, 2024, 5000, 40000, -1', $lsaIncome),
+                 @('55000, 2026, 2024, 5000, 40000, 90000', $lsaIncome),
                  @('55000, 2026, 2024, -5000, 40000', $lsaAmount),
                  @('55000, 2026, 2024, "5000", 40000', $lsaAmount),
                  @('55000, 2026, 2024, 5000, -40000', $lsaAmount),
                  @('55000, 2026, 2024, 5000, 40000, , TRUE', $lsaAmount),
+                 @('55000, 2026, {2024;2023}, {1;1}, {40000;40000}, , {40001;1}', $lsaAmount),
                  @('55000, 2026, 2026, 5000, 40000', $lsaAccrual),
                  @('55000, 2026, 2024.5, 5000, 40000', $lsaAccrual),
                  @('55000, 2026, "2024", 5000, 40000', $lsaAccrual),
@@ -735,6 +737,66 @@ foreach ($r in @(@('55000, 2012, 2011, 5000, 40000', $lsaYear),
                  @('55000, 2026, 2024, 5000, Z1', $lsaRecent),
                  @('55000, 2026, {2024;2023;2022}, {1;1;1}, {1;"";1}', $lsaRecent))) {
     Same "LumpSumArrearsOffset refuses ($($r[0]))" "LET(x, $lsa($($r[0])), $one)" $r[1]
+}
+
+# --- Income test measures (ITAA 1997 s 995-1 and s 293-20(1)(a), ITAA 1936 s 6(1), HESA s 154-5,
+# Family Assistance Act Sch 3 cl 2 and 4, Co-contribution Act s 8). Hand-worked: every component
+# present gives 135,000, 124,000, 129,650, 132,400, 130,450 and 148,000 (docs/australian-modelling.md).
+$it = "oz.IncomeTest$L"
+$itAll = '{120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}'
+$itOnly = '{60000;0;0;0;0;0;0;0;0;0;0;0;0;0;65000;0}'
+$itFloor = '{5000;8000;0;0;0;2000;0;3000;0;0;0;0;0;0;9000;0}'
+Near 'IncomeTest: surcharge, every component' "$it(`"surcharge`", $itAll, 2026)" '135000'
+Near 'IncomeTest: division293, every component' "$it(`"division293`", $itAll, 2026)" '124000'
+Near 'IncomeTest: rebate, every component' "$it(`"rebate`", $itAll, 2026)" '129650'
+Near 'IncomeTest: repayment, every component' "$it(`"repayment`", $itAll, 2026)" '132400'
+Near 'IncomeTest: adjusted, every component' "$it(`"adjusted`", $itAll, 2026)" '130450'
+Near 'IncomeTest: cocontribution, every component' "$it(`"cocontribution`", $itAll, 2026)" '148000'
+Near 'IncomeTest: surcharge, taxable income only' "$it(`"surcharge`", $itOnly, 2026)" '60000'
+Near 'IncomeTest: division293, taxable income only' "$it(`"division293`", $itOnly, 2026)" '60000'
+Near 'IncomeTest: rebate, taxable income only' "$it(`"rebate`", $itOnly, 2026)" '60000'
+Near 'IncomeTest: repayment, taxable income only' "$it(`"repayment`", $itOnly, 2026)" '60000'
+Near 'IncomeTest: adjusted, taxable income only' "$it(`"adjusted`", $itOnly, 2026)" '60000'
+Near 'IncomeTest: cocontribution, assessable income only' "$it(`"cocontribution`", $itOnly, 2026)" '65000'
+Near 'IncomeTest: FHSS above taxable income and excess above contributions floor at nil' "$it(`"surcharge`", $itFloor, 2026)" '0'
+Near 'IncomeTest: co-contribution employer amount floors at nil' "$it(`"cocontribution`", $itFloor, 2026)" '1000'
+Near 'IncomeTest: adjusted has no floor' "$it(`"adjusted`", {10000;0;0;0;0;0;0;0;0;0;0;0;0;12000;0;0}, 2026)" '-2000'
+Near 'IncomeTest: cocontribution has no floor' "$it(`"cocontribution`", {0;0;0;0;0;0;0;0;0;0;0;0;0;0;10000;20000}, 2026)" '-10000'
+Near 'IncomeTest: section 57A benefits at 53% in rebate' "$it(`"rebate`", {0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0}, 2026)" '5300'
+Near 'IncomeTest: section 57A benefits in full in surcharge' "$it(`"surcharge`", {0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0}, 2026)" '10000'
+Near 'IncomeTest: section 57A benefits at 53% in adjusted' "$it(`"adjusted`", {0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0}, 2026)" '5300'
+Near 'IncomeTest: section 57A benefits in full in repayment' "$it(`"repayment`", {0;0;0;10000;0;0;0;0;0;0;0;0;0;0;0;0}, 2026)" '10000'
+Near 'IncomeTest: measure in capitals' "$it(`"REBATE`", $itAll, 2026)" '129650'
+Near 'IncomeTest: 2024-25' "$it(`"rebate`", $itAll, 2025)" '129650'
+Near 'IncomeTest: 2026-27' "$it(`"rebate`", $itAll, 2027)" '129650'
+Near 'IncomeTest: a row of components' "$it(`"rebate`", {120000,10000,3000,5000,2000,8000,4000,1000,1500,2500,600,900,400,700,150000,6000}, 2026)" '129650'
+Near 'IncomeTest: blank components are nil' "$it(`"rebate`", {60000;`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`";`"`"}, 2026)" '60000'
+Near 'IncomeTest: an error in components shows' "--ISNA($it(`"rebate`", NA(), 2026))" '1'
+Near 'IncomeTest: an error in the measure shows' "--ISNA($it(NA(), $itAll, 2026))" '1'
+$itMeasure = 'Measure must be surcharge, division293, rebate, repayment, adjusted or cocontribution.'
+$itYear = 'IncomeYear must be 2025 to 2027: the definitions are checked for 2024-25 to 2026-27.'
+$itShape = 'Components must be one column or row of 16 amounts.'
+$itAmount = 'Each component must be a number from 0 to under 10,000,000,000,000, or blank for nil.'
+$itParts = 'For cocontribution, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).'
+foreach ($r in @(@("`"income`", $itAll, 2026", $itMeasure),
+                 @("`"`", $itAll, 2026", $itMeasure),
+                 @("5, $itAll, 2026", $itMeasure),
+                 @("{`"rebate`",`"adjusted`"}, $itAll, 2026", $itMeasure),
+                 @("`"rebate`", $itAll, 2024", $itYear),
+                 @("`"rebate`", $itAll, 2028", $itYear),
+                 @("`"rebate`", $itAll, `"2026`"", $itYear),
+                 @("`"rebate`", $itAll, 2026.5", $itYear),
+                 @("`"rebate`", $itAll, `"`"", $itYear),
+                 @("`"rebate`", {1;2;3}, 2026", $itShape),
+                 @("`"rebate`", {120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000}, 2026", $itShape),
+                 @("`"rebate`", {1,2,3,4;5,6,7,8;9,10,11,12;13,14,15,16}, 2026", $itShape),
+                 @("`"rebate`", {120000;10000;3000;5000;2000;8000;4000;1000;1500;-1;600;900;400;700;150000;6000}, 2026", $itAmount),
+                 @("`"rebate`", {`"120000`";10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itAmount),
+                 @("`"rebate`", {120000;10000;3000;TRUE;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itAmount),
+                 @("`"rebate`", {120000;10000;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;1E13;6000}, 2026", $itAmount),
+                 @("`"cocontribution`", {120000;150001;3000;5000;2000;8000;4000;1000;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts),
+                 @("`"cocontribution`", {120000;10000;3000;5000;2000;8000;4000;150001;1500;2500;600;900;400;700;150000;6000}, 2026", $itParts))) {
+    Same "IncomeTest refuses ($($r[0]))" "LET(x, $it($($r[0])), $one)" $r[1]
 }
 
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;

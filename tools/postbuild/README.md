@@ -65,6 +65,7 @@ tools/ozzit/target/release/ozzit ageing_difference ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit balancing_adjustment ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit division_296 ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit lump_sum_arrears ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit income_tests ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt
@@ -199,7 +200,9 @@ new ASSET DISPOSALS heading after the CHECKS AND AGEING rows, with its block bef
 Division 296 pass is the native `ozzit division_296`: it adds `oz.Division296Taxλ` under a new
 SUPERANNUATION heading after the ASSET DISPOSALS row, with its block before `BalancingAdjustmentλ`. The
 lump sum arrears pass is the native `ozzit lump_sum_arrears`: it adds `oz.LumpSumArrearsOffsetλ`
-under a new TAX OFFSETS heading after the SUPERANNUATION row, with its block before `Division296Taxλ`. The cover-label pass is
+under a new TAX OFFSETS heading after the SUPERANNUATION row, with its block before `Division296Taxλ`. The
+income tests pass is the native `ozzit income_tests`: it adds `oz.IncomeTestλ` after the
+`LumpSumArrearsOffsetλ` row, with its block before `Division296Taxλ`. The cover-label pass is
 one swap in `xl/sharedStrings.xml`:
 Cover!A3 kept reading 20 August 2026 and 130 functions after 3 cuts, and
 `ozzit verify_cover` now keeps that label equal to `functions.csv` and the
