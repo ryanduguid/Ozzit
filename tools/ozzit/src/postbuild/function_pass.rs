@@ -172,6 +172,8 @@ struct About {
     heading: Option<String>,
     width: usize,
     follower: Option<String>,
+    /// About rows the pass rewords to keep the table under the name limit: (old, new).
+    swaps: Vec<(String, String)>,
 }
 
 struct Tables {
@@ -236,6 +238,18 @@ fn tables(spec: &Spec) -> Tables {
                     heading: v[1].as_str().map(String::from),
                     width: v[2].as_u64().expect("width") as usize,
                     follower: v[3].as_str().map(String::from),
+                    swaps: v
+                        .get(4)
+                        .and_then(serde_json::Value::as_array)
+                        .map_or_else(Vec::new, |pairs| {
+                            pairs
+                                .iter()
+                                .map(|pair| {
+                                    let pair = strings(pair);
+                                    (pair[0].clone(), pair[1].clone())
+                                })
+                                .collect()
+                        }),
                 },
             )
         })
@@ -274,7 +288,16 @@ fn add_to_src(spec: &Spec, t: &Tables, module: &str, text: &str) -> Result<Strin
         .map(|f| t.about_row(module, f))
         .collect::<Vec<_>>();
     let place = format!("src/{module}.txt");
-    let text = insert_about_rows(text, &place, &about.anchor, &rows, about.heading.as_deref())?;
+    for (old, _) in &about.swaps {
+        let hits = count(text, old);
+        if hits != 1 {
+            return Err(format!(
+                "{place}: About row to reword found {hits} times, expected 1"
+            ));
+        }
+    }
+    let text = apply_swaps(text, &about.swaps);
+    let text = insert_about_rows(&text, &place, &about.anchor, &rows, about.heading.as_deref())?;
     let joined = functions
         .iter()
         .map(|f| f.block.as_str())

@@ -264,6 +264,9 @@ fn reproduces_the_module(spec: &Spec, module: &str) {
             f.name
         );
     }
+    for (old, new) in &about.swaps {
+        absent = absent.replacen(new, old, 1);
+    }
     assert_eq!(add_to_src(spec, &t, module, &absent).unwrap(), current);
 }
 

@@ -12,7 +12,25 @@
    "\"Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶\"",
    "TAX OFFSETS        →",
    19,
-   "/*  FUNCTION NAME:  Division296Taxλ"
+   "/*  FUNCTION NAME:  Division296Taxλ",
+   [
+    [
+     "\"RollingAvgλ        →Creates averages for preceding values of a set size moving from beginning to end over a row of values.¶\"",
+     "\"RollingAvgλ        →Creates averages for preceding values of a set size along a row.¶\""
+    ],
+    [
+     "\"RollingMaxλ        →Finds the maximum value the n preceding values in a set moving from beginning to end over a row of values.¶\"",
+     "\"RollingMaxλ        →Finds the maximum of the n preceding values along a row.¶\""
+    ],
+    [
+     "\"RollingMinλ        →Finds the minimum value the n preceding values in a set moving from beginning to end over a row of values.¶\"",
+     "\"RollingMinλ        →Finds the minimum of the n preceding values along a row.¶\""
+    ],
+    [
+     "\"RollingSumλ        →Creates totals for preceding values of a set size moving from beginning to end over a row of values.¶\"",
+     "\"RollingSumλ        →Creates totals for preceding values of a set size along a row.¶\""
+    ]
+   ]
   ]
  }
 }
