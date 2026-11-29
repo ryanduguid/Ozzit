@@ -701,12 +701,12 @@ Near 'LumpSumArrearsOffset: nil arrears give nil'                     "$lsa(5000
 Near 'LumpSumArrearsOffset: a nil year is not an accrual year'        "$lsa(55000, 2026, {2024;2025;2011}, {5000;0;`"`"}, {40000;`"`";`"`"})" '550' '0.000001'
 Near 'LumpSumArrearsOffset: an error in income shows'                 "--ISNA($lsa(NA(), 2026, 2024, 5000, 40000))" '1'
 Near 'LumpSumArrearsOffset: an error in arrears shows'                "--ISNA($lsa(55000, 2026, 2024, NA(), 40000))" '1'
-$lsaYear = 'IncomeYear must be a year from 2013 to 2027, the year the income year of receipt ends.'
-$lsaShape = 'AccrualYears must be one column or row, with Arrears, AccrualIncomes and AccrualNormalIncomes in the same shape.'
+$lsaYear = 'IncomeYear must be 2013 to 2027, the year the income year of receipt ends.'
+$lsaShape = 'AccrualYears must be a column or row, with Arrears, AccrualIncomes and AccrualNormalIncomes the same shape.'
 $lsaIncome = 'TaxableIncome and NormalTaxableIncome must each be one number from 0 to under 10,000,000,000,000.'
 $lsaAmount = 'Arrears, AccrualIncomes and AccrualNormalIncomes must be numbers from 0 to under 10,000,000,000,000, or blank.'
 $lsaAccrual = 'Each year with arrears in AccrualYears must be a whole year before IncomeYear, given once.'
-$lsaRecent = 'The 2 most recent accrual years, or each one when there are fewer, need a year from 2013 and a taxable income in AccrualIncomes.'
+$lsaRecent = 'The 2 latest accrual years need a year from 2013 and a taxable income in AccrualIncomes.'
 foreach ($r in @(@('55000, 2012, 2011, 5000, 40000', $lsaYear),
                  @('55000, 2028, 2024, 5000, 40000', $lsaYear),
                  @('55000, 2026.5, 2024, 5000, 40000', $lsaYear),
