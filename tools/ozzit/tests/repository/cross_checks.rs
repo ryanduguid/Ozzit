@@ -583,6 +583,7 @@ fn division_296_cases() -> Vec<Case> {
         ("large_balance", 200_000.0, 4_000_000.0),
         ("very_large_balance", 500_000.0, 12_500_000.0),
         ("rounded_percentage", 70_000.0, 3_500_000.0),
+        ("exact_tie", 100_000.0, 3_840_000.0),
         ("at_ten_million", 100_000.0, 10_000_000.0),
         ("below_threshold", 100_000.0, 2_900_000.0),
         ("negative_earnings", -50_000.0, 5_000_000.0),
@@ -954,6 +955,9 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(balancing_adjustment(1300.0, 1200.0, 0.0, 0.0), 100.0);
     // 500,000 / 3,500,000 = 14.2857% rounds to 14.29%; at 12.5m the shares are 76% and 20%.
     assert_eq!(division_296_percentage(3_500_000.0, 3_000_000.0), 14.29);
+    // 840,000 / 3,840,000 = 21.875% exactly: up from 5 in the third gives 21.88%.
+    assert_eq!(division_296_percentage(3_840_000.0, 3_000_000.0), 21.88);
+    assert_eq!(division_296(100_000.0, 3_840_000.0), 3_282.0);
     assert_eq!(division_296(500_000.0, 12_500_000.0), 67_000.0);
     assert_eq!(division_296(100_000.0, 3_000_000.0), 0.0);
 }

@@ -639,6 +639,7 @@ $d296 = "oz.Division296Tax$L"
 Near 'Division296Tax: 25% above $3m at 15%'             "$d296(200000, 4000000, 2027)" '7500'
 Near 'Division296Tax: above $10m adds 10%'              "$d296(500000, 12500000, 2027)" '67000'
 Near 'Division296Tax: 14.2857% rounds to 14.29%'        "$d296(70000, 3500000, 2027)" '1500.45' '0.000001'
+Near 'Division296Tax: exactly 21.875% rounds up to 21.88%'  "$d296(100000, 3840000, 2027)" '3282' '0.000001'
 Near 'Division296Tax: 0.0000333% rounds to 0%'          "$d296(1000000, 3000001, 2027)" '0'
 Near 'Division296Tax: exactly $3m is nil'               "$d296(100000, 3000000, 2027)" '0'
 Near 'Division296Tax: exactly $10m has no 10% part'     "$d296(100000, 10000000, 2027)" '10500' '0.000001'
