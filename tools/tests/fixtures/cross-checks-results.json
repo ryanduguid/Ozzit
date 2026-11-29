@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "0a8dc70f0c93f51e7d96491c44a567d16ddbcbc52457db2323213e896a1b3115",
+  "workbook_sha256": "d8d2b9c3068afe8d598cb9468fcb49f81e99334a1c9c7346d3ca477f2c8eacb2",
   "results": {
     "lease_l1_liability": [
       [
@@ -954,6 +954,11 @@
         148000
       ]
     ],
+    "income_test_spouse_every": [
+      [
+        154000
+      ]
+    ],
     "income_test_surcharge_only": [
       [
         60000
@@ -980,6 +985,11 @@
       ]
     ],
     "income_test_cocontribution_only": [
+      [
+        65000
+      ]
+    ],
+    "income_test_spouse_only": [
       [
         65000
       ]
@@ -1014,6 +1024,11 @@
         1000
       ]
     ],
+    "income_test_spouse_floor": [
+      [
+        1000
+      ]
+    ],
     "income_test_surcharge_57a": [
       [
         10000
@@ -1043,10 +1058,15 @@
       [
         10000
       ]
+    ],
+    "income_test_spouse_57a": [
+      [
+        10000
+      ]
     ]
   },
-  "cases_sha256": "f6d8904f83e0394b58f75e2c743eb80c580af897fa99733f314181a8a40a9912",
+  "cases_sha256": "c3f3401515d210a1fb8527f7334132832da1d9c90e90bc61b99e341c458b98f9",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-29T08:31:28.5924083Z"
+  "evaluated_at_utc": "2026-11-29T11:18:31.5716650Z"
 }

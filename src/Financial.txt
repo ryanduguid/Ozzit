@@ -2766,7 +2766,7 @@ YearToDateλ = LAMBDA(
 
 
 /*  FUNCTION NAME:  IncomeTestλ
-    DESCRIPTION:*//**Income test measures for 2024-25 to 2026-27: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income and co-contribution total income, unrounded*/
+    DESCRIPTION:*//**Income test measures for 2024-25 to 2026-27: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income and spouse income, unrounded*/
 /*  SOURCE:         Federal Register of Legislation, compilations read 29 November 2026; each definition
                     reads the same in the compilation in force on 1 July 2024, apart from one more tax
                     free pension in Family Assistance Act Sch 3 cl 7 ((haa)).
@@ -2780,6 +2780,9 @@ YearToDateλ = LAMBDA(
                     concessional contributions, not below zero); total net investment loss (net
                     financial investment loss plus net rental property loss); s 293-20(1)(a):
                     income for surcharge purposes disregarding reportable superannuation contributions.
+                    s 290-230(2)(c) and (5): spouse income (assessable income disregarding the FHSS
+                    amount, plus reportable fringe benefits total and reportable employer superannuation
+                    contributions less excess concessional contributions, not below zero).
                     https://www.legislation.gov.au/C2004A05138/2026-10-01/text
                     ITAA 1936 Compilation No. 193 (C2026C00454, from 1 October 2026), s 6(1): rebate
                     income (taxable income disregarding the FHSS amount, reportable superannuation
@@ -2818,11 +2821,11 @@ IncomeTestλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →IncomeTestλ(Measure, Components, IncomeYear)¶" &
-                            "DESCRIPTION:   →Income test measures from taxable income and the amounts each definition adds.¶NOTES!         →Income test measures for 2024-25 to 2026-27, unrounded: surcharge is income¶               →for surcharge purposes (ITAA 1997 s 995-1); division293 is that less¶               →reportable superannuation contributions (s 293-20(1)(a)); rebate is rebate¶               →income (ITAA 1936 s 6(1)); repayment is study and training loan repayment¶               →income (HESA s 154-5); adjusted is adjusted taxable income (Family¶               →Assistance Act Sch 3 cl 2); cocontribution is total income for the super¶               →co-contribution (Co-contribution Act s 8). Section 57A fringe benefits¶               →count at 53% in rebate and adjusted (FBT rate 47%). Each component is taken¶               →as given: see the web page.¶" &
+                            "DESCRIPTION:   →Income test measures from taxable income and the amounts each definition adds.¶NOTES!         →Income test measures for 2024-25 to 2026-27, unrounded: surcharge is income¶               →for surcharge purposes (ITAA 1997 s 995-1); division293 is that less¶               →reportable superannuation contributions (s 293-20(1)(a)); rebate is rebate¶               →income (ITAA 1936 s 6(1)); repayment is study and training loan repayment¶               →income (HESA s 154-5); adjusted is adjusted taxable income (Family¶               →Assistance Act Sch 3 cl 2); cocontribution is total income for the super¶               →co-contribution (Co-contribution Act s 8); spouse is the spouse's income¶               →for the spouse contribution offset (ITAA 1997 s 290-230(2)(c)). Section 57A¶               →fringe benefits count at 53% in rebate and adjusted (FBT rate 47%). Each¶               →component is taken as given: see the web page.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →29 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "Measure        →(Required) surcharge, division293, rebate, repayment, adjusted or cocontribution.¶" &
+                            "Measure        →(Required) surcharge, division293, rebate, repayment, adjusted, cocontribution or spouse.¶" &
                             "Components     →(Required) A column or row of 16 amounts, each 0 or more, blank for nil:¶" &
                             "→1 taxable income; 2 assessable FHSS released amount; 3 family trust distributions¶" &
                             "→kept out of assessable income by ITAA 1936 Sch 2F s 271-105(1); 4 reportable fringe¶" &
@@ -2847,8 +2850,8 @@ IncomeTestλ = LAMBDA(
         Error?,         OR( ISERROR( Inputs)),
         FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
         Which,          IFERROR( IF( AND( ROWS( Measure) = 1, COLUMNS( Measure) = 1),
-                            XMATCH( Measure & "", {"surcharge"; "division293"; "rebate"; "repayment"; "adjusted"; "cocontribution"}), 0), 0),
-        MeasureMessage, "Measure must be surcharge, division293, rebate, repayment, adjusted or cocontribution.",
+                            XMATCH( Measure & "", {"surcharge"; "division293"; "rebate"; "repayment"; "adjusted"; "cocontribution"; "spouse"}), 0), 0),
+        MeasureMessage, "Measure must be surcharge, division293, rebate, repayment, adjusted, cocontribution or spouse.",
         ValidYear?,     IFERROR( AND( ROWS( IncomeYear) = 1, COLUMNS( IncomeYear) = 1, ISNUMBER( XMATCH( IncomeYear, {2025; 2026; 2027}, 0))), FALSE),
         YearMessage,    "IncomeYear must be 2025 to 2027: the definitions are checked for 2024-25 to 2026-27.",
         ValidShape?,    IFERROR( AND( ROWS( Components) * COLUMNS( Components) = 16, OR( ROWS( Components) = 1, COLUMNS( Components) = 1)), FALSE),
@@ -2857,9 +2860,9 @@ IncomeTestλ = LAMBDA(
         ValidAmounts?,  AND( IF( ISNUMBER( Amounts), ( Amounts >= 0) * ( Amounts < 1E13), Amounts & "" = "")),
         AmountMessage,  "Each component must be a number from 0 to under 10,000,000,000,000, or blank for nil.",
         Amount,         LAMBDA( At, LET( x, INDEX( Amounts, At), IF( ISNUMBER( x), x, 0))),
-    //  Co-contribution total income starts from assessable income, which holds both amounts
-        ValidParts?,    IF( Which = 6, AND( Amount( 2) <= Amount( 15), Amount( 8) <= Amount( 15)), TRUE),
-        PartsMessage,   "For cocontribution, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).",
+    //  Co-contribution and spouse income start from assessable income, which holds both amounts
+        ValidParts?,    IF( Which >= 6, AND( Amount( 2) <= Amount( 15), Amount( 8) <= Amount( 15)), TRUE),
+        PartsMessage,   "For cocontribution and spouse, assessable income (15) must include the FHSS amount (2) and excess concessional contributions (8).",
     //  Procedure - taxable income disregarding the FHSS amount, nil at least (ITAA 1997 s 4-15)
         Taxable,        MAX( 0, Amount( 1) - Amount( 2)),
         Reported,       Amount( 4) + Amount( 5),
@@ -2868,10 +2871,12 @@ IncomeTestλ = LAMBDA(
         Losses,         Amount( 9) + Amount( 10),
         Contributions,  MAX( 0, Amount( 6) + Amount( 7) - Amount( 8)),
         Surcharge,      Taxable + Amount( 3) + Reported + Contributions + Losses,
+    //  ITAA 1997 s 290-230(2)(c) and (5); Co-contribution Act s 8 takes business deductions off it
+        Spouse,         Amount( 15) - Amount( 2) + Reported + MAX( 0, Amount( 6) - Amount( 8)),
         Result,         CHOOSE( Which, Surcharge, Surcharge - Contributions, Taxable + Contributions + Losses + Adjusted,
                             Taxable + Losses + Reported + Amount( 13) + Contributions,
                             Taxable + Adjusted + Amount( 12) + Losses + Amount( 11) + Contributions - Amount( 14),
-                            Amount( 15) - Amount( 2) + Reported + MAX( 0, Amount( 6) - Amount( 8)) - Amount( 16)),
+                            Spouse - Amount( 16), Spouse),
     //  Return Result, Help, the first error, or the message
         Return,         IF( Help?, 2, IF( Error?, 3, IF( Which = 0, 4, IF( NOT( ValidYear?), 5, IF( NOT( ValidShape?), 6,
                             IF( NOT( ValidAmounts?), 7, IF( NOT( ValidParts?), 8, 1))))))),
