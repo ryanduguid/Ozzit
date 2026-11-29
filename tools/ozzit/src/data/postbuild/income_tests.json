@@ -12,7 +12,165 @@
    "\"LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶\"",
    null,
    19,
-   "/*  FUNCTION NAME:  LumpSumArrearsOffsetλ"
+   "/*  FUNCTION NAME:  LumpSumArrearsOffsetλ",
+   [
+      [
+         "\"ABOUT:             →Ozzit's Financial Models module. Suggested module name: oz¶\"",
+         "\"ABOUT:→Ozzit's Financial Models module. Suggested module name: oz¶\""
+      ],
+      [
+         "\"VERSION:           →6 Sep 2026¶\"",
+         "\"VERSION:→6 Sep 2026¶\""
+      ],
+      [
+         "\"REPOSITORY:          →https://github.com/ryanduguid/Ozzit ¶\"",
+         "\"REPOSITORY:→https://github.com/ryanduguid/Ozzit ¶\""
+      ],
+      [
+         "\"WEBSITE:           →https://github.com/ryanduguid/Ozzit ¶\"",
+         "\"WEBSITE:→https://github.com/ryanduguid/Ozzit ¶\""
+      ],
+      [
+         "\"FUNCTION           →DESCRIPTION¶\"",
+         "\"FUNCTION→DESCRIPTION¶\""
+      ],
+      [
+         "\"AboutFinancialλ             →Produces this table¶\"",
+         "\"AboutFinancialλ→Produces this table¶\""
+      ],
+      [
+         "\"Corkscrewλ         →Creates a simple corkscrew where the closing balance is the sum of independent flows plus opening balance¶\"",
+         "\"Corkscrewλ→Simple corkscrew: the closing balance is the opening balance plus independent flows¶\""
+      ],
+      [
+         "\"CorkScrewReversalλ →Create a corkscrew where the opening balance is reversed in the next period based on a timing row¶\"",
+         "\"CorkScrewReversalλ→Corkscrew whose opening balance reverses in the next period, timed by a timing row¶\""
+      ],
+      [
+         "\"Cumulativeλ        →Creates a row or column of cumulative totals from a total row or column¶\"",
+         "\"Cumulativeλ→Creates a row or column of cumulative totals from a total row or column¶\""
+      ],
+      [
+         "\"IntOnIntλ          →Calculate Interest on Interest. Use to determine amount needed to cover debt plus interest on debt¶\"",
+         "\"IntOnIntλ→Interest on interest: the amount needed to cover a debt plus the interest on it¶\""
+      ],
+      [
+         "\"IRRλ               →Calculates IRR, correcting for when the first investment is not in the first period¶\"",
+         "\"IRRλ→IRR, corrected for a first investment that is not in the first period¶\""
+      ],
+      [
+         "\"Movementλ          →Create a row of differences from column to column¶\"",
+         "\"Movementλ→Create a row of differences from column to column¶\""
+      ],
+      [
+         "\"Reversalλ          →Create a row that reverses input values in the next period.¶\"",
+         "\"Reversalλ→Create a row that reverses input values in the next period.¶\""
+      ],
+      [
+         "\"SumContainsλ       →Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶\"",
+         "\"SumContainsλ→Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶\""
+      ],
+      [
+         "\"SumPeriodsλ        →Groups and totals all columns in a Values array by period resulting in one column for each period.¶\"",
+         "\"SumPeriodsλ→Groups a Values array's columns by period and totals them, one column for each period¶\""
+      ],
+      [
+         "\"Amortiseλ          →Creates a corkscrew amortisation schedule.¶\"",
+         "\"Amortiseλ→Creates a corkscrew amortisation schedule.¶\""
+      ],
+      [
+         "\"LabelAmortiseλ     →Create row labels for Amortiseλ result¶\"",
+         "\"LabelAmortiseλ→Create row labels for Amortiseλ result¶\""
+      ],
+      [
+         "\"SumAmortiseλ       →Create row totals for payments, interest, and principal portion in Amortiseλ results¶\"",
+         "\"SumAmortiseλ→Create row totals for payments, interest, and principal portion in Amortiseλ results¶\""
+      ],
+      [
+         "\"Depreciateλ        →Create a block of CAPEX, Opening Balance, Depreciation Values, and Book Value for each asset¶\"",
+         "\"Depreciateλ→Create a block of CAPEX, Opening Balance, Depreciation Values, and Book Value for each asset¶\""
+      ],
+      [
+         "\"LabelDepreciateλ   →Create row labels for Depreciateλ result¶\"",
+         "\"LabelDepreciateλ→Create row labels for Depreciateλ result¶\""
+      ],
+      [
+         "\"Allocateλ          →Divide one or more amounts equally across smaller periods¶\"",
+         "\"Allocateλ→Divide one or more amounts equally across smaller periods¶\""
+      ],
+      [
+         "\"SLNλ               →Straight Line depreciation method for one asset or asset class.¶\"",
+         "\"SLNλ→Straight line depreciation for one asset or asset class¶\""
+      ],
+      [
+         "\"SYDλ               →Sum-of-years' digits depreciation method for one asset or asset class.¶\"",
+         "\"SYDλ→Sum-of-years' digits depreciation for one asset or asset class¶\""
+      ],
+      [
+         "\"DBλ                →Fixed declining balance depreciation method for one asset or asset class.¶\"",
+         "\"DBλ→Fixed declining balance depreciation for one asset or asset class¶\""
+      ],
+      [
+         "\"DDBλ               →Double-declining balance depreciation method for one asset or asset class.¶\"",
+         "\"DDBλ→Double-declining balance depreciation for one asset or asset class¶\""
+      ],
+      [
+         "\"VDBλ               →Variable declining balance depreciation method for one asset or asset class.¶\"",
+         "\"VDBλ→Variable declining balance depreciation for one asset or asset class¶\""
+      ],
+      [
+         "\"DiminishingValueλ  →Diminishing-balance depreciation schedule at 200% of the straight-line rate, writing the residual off in the final period. A modelling schedule, not a tax calculation.¶\"",
+         "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate, writing the residual off in the final period. A modelling schedule, not a tax calculation.¶\""
+      ],
+      [
+         "\"PrimeCostλ         →Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶\"",
+         "\"PrimeCostλ→Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶\""
+      ],
+      [
+         "\"AUSTRALIAN TAX     →¶\"",
+         "\"AUSTRALIAN TAX→¶\""
+      ],
+      [
+         "\"LEASES (AASB 16)   →¶\"",
+         "\"LEASES (AASB 16)→¶\""
+      ],
+      [
+         "\"LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing rows¶\"",
+         "\"LeaseScheduleλ→Unwinds a lease liability into opening, payment, interest and closing rows¶\""
+      ],
+      [
+         "\"LeaseRemeasureλ    →Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶\"",
+         "\"LeaseRemeasureλ→Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶\""
+      ],
+      [
+         "\"SUBROUTINES        →Functions used by other functions or general purpose functions.¶\"",
+         "\"SUBROUTINES→Functions used by other functions or general purpose functions.¶\""
+      ],
+      [
+         "\"FilterContainsλ    →Filter an array by another array that contains specific text¶\"",
+         "\"FilterContainsλ→Filter an array by another array that contains specific text¶\""
+      ],
+      [
+         "\"RangeToDAλ         →Create a dynamic array from a static range¶\"",
+         "\"RangeToDAλ→Create a dynamic array from a static range¶\""
+      ],
+      [
+         "\"TimelineOffsetλ    →Determines how many columns a date is offset from a timeline's first date¶\"",
+         "\"TimelineOffsetλ→Determines how many columns a date is offset from a timeline's first date¶\""
+      ],
+      [
+         "\"TimelinePositionλ  →Places an array or value appropriately within a model's timeline.¶\"",
+         "\"TimelinePositionλ→Places an array or value appropriately within a model's timeline.¶\""
+      ],
+      [
+         "\"PeriodStartλ       →Determine when a period containing a date of interest starts.¶\"",
+         "\"PeriodStartλ→Determine when a period containing a date of interest starts.¶\""
+      ],
+      [
+         "\"PeriodDiffλ        →Determine the number of periods between two dates.\"",
+         "\"PeriodDiffλ→Determine the number of periods between two dates.\""
+      ]
+   ]
   ]
  }
 }
