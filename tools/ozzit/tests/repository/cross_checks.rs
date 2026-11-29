@@ -736,6 +736,54 @@ fn lump_sum_arrears(taxable: i64, normal: i64, receipt: i64, years: &[(i64, i64,
 /// to $136,021 keeps all $43,979 in the 2016-17 37% band. Sudeep's accrual year and its
 /// income are assumed too; they cannot change his nil, as he fails the 10% test.
 fn lump_sum_arrears_cases() -> Vec<Case> {
+    [
+        lump_sum_arrears_example_cases(),
+        lump_sum_arrears_year_cases(),
+    ]
+    .concat()
+}
+
+fn arrears_offset(taxable: i64, normal: i64, receipt: i64, years: &[(i64, i64, i64)]) -> Json {
+    one(float(lump_sum_arrears(taxable, normal, receipt, years)))
+}
+
+fn lump_sum_arrears_example_cases() -> Vec<Case> {
+    let f = "=oz.LumpSumArrearsOffsetλ";
+    vec![
+        case(
+            "lump_sum_arrears_anthony_own_2017_income",
+            format!("{f}(314166,2026,2017,43979,100000,202935)"),
+            arrears_offset(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]),
+        ),
+        case(
+            "lump_sum_arrears_ato_sudeep",
+            format!("{f}(53000,2026,2025,3500,50000)"),
+            arrears_offset(53_000, 53_000, 2026, &[(2025, 3_500, 50_000)]),
+        ),
+        case(
+            "lump_sum_arrears_notional_higher",
+            format!("{f}(34000,2026,{{2023;2024}},{{4000;4500}},{{25000;25500}})"),
+            arrears_offset(
+                34_000,
+                34_000,
+                2026,
+                &[(2023, 4_000, 25_000), (2024, 4_500, 25_500)],
+            ),
+        ),
+        case(
+            "lump_sum_arrears_ten_percent_met",
+            format!("{f}(55000,2026,2024,5000,40000)"),
+            arrears_offset(55_000, 55_000, 2026, &[(2024, 5_000, 40_000)]),
+        ),
+        case(
+            "lump_sum_arrears_ten_percent_missed",
+            format!("{f}(55001,2026,2024,5000,40000)"),
+            arrears_offset(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
+        ),
+    ]
+}
+
+fn lump_sum_arrears_year_cases() -> Vec<Case> {
     let years = [
         (2024, 3_000, 48_000),
         (2023, 2_500, 43_900),
@@ -746,66 +794,44 @@ fn lump_sum_arrears_cases() -> Vec<Case> {
     ];
     let mut not_raised = years;
     not_raised[1].2 = 43_898;
-    let offset = |taxable, normal, receipt, years: &[(i64, i64, i64)]| {
-        one(float(lump_sum_arrears(taxable, normal, receipt, years)))
-    };
     let f = "=oz.LumpSumArrearsOffsetλ";
     let blanks = "\"\";\"\";\"\";\"\"";
     vec![
         case(
-            "lump_sum_arrears_anthony_own_2017_income",
-            format!("{f}(314166,2026,2017,43979,100000,202935)"),
-            offset(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]),
-        ),
-        case(
-            "lump_sum_arrears_ato_sudeep",
-            format!("{f}(53000,2026,2025,3500,50000)"),
-            offset(53_000, 53_000, 2026, &[(2025, 3_500, 50_000)]),
-        ),
-        case(
-            "lump_sum_arrears_notional_higher",
-            format!("{f}(34000,2026,{{2023;2024}},{{4000;4500}},{{25000;25500}})"),
-            offset(34_000, 34_000, 2026, &[(2023, 4_000, 25_000), (2024, 4_500, 25_500)]),
-        ),
-        case(
-            "lump_sum_arrears_ten_percent_met",
-            format!("{f}(55000,2026,2024,5000,40000)"),
-            offset(55_000, 55_000, 2026, &[(2024, 5_000, 40_000)]),
-        ),
-        case(
-            "lump_sum_arrears_ten_percent_missed",
-            format!("{f}(55001,2026,2024,5000,40000)"),
-            offset(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
-        ),
-        case(
             "lump_sum_arrears_two_recent_years",
             format!("{f}(60000,2026,{{2024;2023}},{{3000;2500}},{{48000;43900}})"),
-            offset(60_000, 60_000, 2026, &years[..2]),
+            arrears_offset(60_000, 60_000, 2026, &years[..2]),
         ),
         case(
             "lump_sum_arrears_distant_years",
-            format!("{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43900;{blanks}}})"),
-            offset(60_000, 60_000, 2026, &years),
+            format!(
+                "{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43900;{blanks}}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &years),
         ),
         case(
             "lump_sum_arrears_any_order",
-            format!("{f}(60000,2026,{{2020;2023;2019;2024;2022;2021}},{{1400;2500;1000;3000;1400;1700}},{{\"\";43900;\"\";48000;\"\";\"\"}})"),
-            offset(60_000, 60_000, 2026, &years),
+            format!(
+                "{f}(60000,2026,{{2020;2023;2019;2024;2022;2021}},{{1400;2500;1000;3000;1400;1700}},{{\"\";43900;\"\";48000;\"\";\"\"}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &years),
         ),
         case(
             "lump_sum_arrears_rate_not_raised",
-            format!("{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43898;{blanks}}})"),
-            offset(60_000, 60_000, 2026, &not_raised),
+            format!(
+                "{f}(60000,2026,{{2024;2023;2022;2021;2020;2019}},{{3000;2500;1400;1700;1400;1000}},{{48000;43898;{blanks}}})"
+            ),
+            arrears_offset(60_000, 60_000, 2026, &not_raised),
         ),
         case(
             "lump_sum_arrears_repair_levy",
             format!("{f}(400000,2017,2014,50000,200000)"),
-            offset(400_000, 400_000, 2017, &[(2014, 50_000, 200_000)]),
+            arrears_offset(400_000, 400_000, 2017, &[(2014, 50_000, 200_000)]),
         ),
         case(
             "lump_sum_arrears_nil_arrears",
             format!("{f}(50000,2026,2024,0,40000)"),
-            offset(50_000, 50_000, 2026, &[(2024, 0, 40_000)]),
+            arrears_offset(50_000, 50_000, 2026, &[(2024, 0, 40_000)]),
         ),
     ]
 }
@@ -1166,10 +1192,19 @@ fn the_hand_checks_behind_the_references() {
     // 664 / 2,500 = 0.2656 raises to 0.266, 663.73 / 2,500 = 0.265492 stays 0.265.
     let anthony = lump_sum_arrears(314_166, 202_935, 2026, &[(2017, 43_979, 100_000)]);
     assert!((anthony - 3_518.32).abs() < 1e-9, "{anthony}");
-    assert_eq!((arrears_rate(664_000, 2_500), arrears_rate(663_730, 2_500)), (266, 265));
+    assert_eq!(
+        (arrears_rate(664_000, 2_500), arrears_rate(663_730, 2_500)),
+        (266, 265)
+    );
     assert_eq!(resident_tax(190_000, 2026), 51_638_000);
-    assert_eq!(resident_tax(250_000, 2016) - resident_tax(200_000, 2016), 23_500_000);
-    assert_eq!(lump_sum_arrears(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]), 0.0);
+    assert_eq!(
+        resident_tax(250_000, 2016) - resident_tax(200_000, 2016),
+        23_500_000
+    );
+    assert_eq!(
+        lump_sum_arrears(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
+        0.0
+    );
 }
 
 #[test]
