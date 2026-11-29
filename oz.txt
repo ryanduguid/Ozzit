@@ -1683,7 +1683,10 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "CHECKS AND AGEING  →¶" &
                                            "AgeDebtorsλ        →Ages amounts owed into overdue-day buckets as at a date¶" &
-                                           "DifferenceCheckλ   →Tests a difference for a transposition, slide or wrong-side posting¶" & 
+                                           "DifferenceCheckλ   →Tests a difference for a transposition, slide or wrong-side posting¶" &
+                                           "→¶" &
+                                           "ASSET DISPOSALS    →¶" &
+                                           "BalancingAdjustmentλ→Balancing adjustment on a depreciating asset, less non-taxable use¶" & 
     "→¶" &
     "SUBROUTINES        →Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ    →Filter an array by another array that contains specific text¶" & 
@@ -4331,6 +4334,87 @@ YearToDateλ = LAMBDA(
     //  Return Result, Help or the message
         Return,         IF(Help?, 2, IF(NOT(ValidStart?), 3, IF(NOT(Shaped?), 4, IF(NOT(OneDate?), 5, IF(NOT(Numbers?), 6, 1))))),
         CHOOSE( Return, Result, Help, StartMessage, ShapeMessage, AsAtMessage, ValuesMessage)
+    )
+);
+
+
+
+/*  FUNCTION NAME:  BalancingAdjustmentλ
+    DESCRIPTION:*//**Balancing adjustment on a depreciating asset, ITAA 1997 s 40-285, reduced for non-taxable use under s 40-290, unrounded*/
+/*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026), volume 2,
+                    read 29 November 2026:
+                    https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html
+                    s 40-285(1): a termination value more than the adjustable value just before the
+                    balancing adjustment event includes the difference in assessable income; s 40-285(2):
+                    a termination value less than it makes the difference deductible. s 40-290(1) and (2):
+                    where deductions for the asset were reduced under s 40-25, reduce that amount by
+                    amount x sum of reductions / total decline, the sum of reductions being those s 40-25
+                    reductions and the total decline the decline in value since the holder started to hold
+                    it (each with a roll-over transferor's or deceased individual's amounts).
+                    ATO, Guide to depreciating assets 2026 (NAT 1996), read 29 November 2026:
+                    https://www.ato.gov.au/law/view/print?DocID=SAV%2FDEPRECIATING%2F00001&PiT=99991231235958
+                    worked examples: Bridget's cabinet ($1,300 against $1,200 gives $100 assessable; $1,000
+                    gives $200 deductible) and Andrew's computer ($600 against $700, 40% private use,
+                    total decline $300, gives a $60 deduction).
+*/
+BalancingAdjustmentλ = LAMBDA(
+//  Parameter Declaration
+    [TerminationValue],
+    [AdjustableValue],
+    [SumOfReductions],
+    [TotalDecline],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])¶" &
+                            "DESCRIPTION:   →Balancing adjustment on a depreciating asset, ITAA 1997 s 40-285 and s 40-290.¶NOTES!         →The termination value less the adjustable value just before the balancing¶               →adjustment event (ITAA 1997 s 40-285): a positive result is assessable, a¶               →negative one deductible. Where deductions were reduced for non-taxable use¶               →under s 40-25, the amount is reduced by sum of reductions / total decline¶               →(s 40-290(2)), which removes all of it when the sum of reductions equals a¶               →positive total decline. Omitting both assumes no non-taxable use. An empty¶               →cell is not an omitted argument: use 0 or leave it out. An error in any¶               →argument beside a termination value shows. The result is not rounded.¶               →Arithmetic only, for an asset whose decline is worked out under Subdivision¶               →40-B: it does not decide the termination value, the different car expense¶               →methods in s 40-370, the fixed reduction in s 40-291A, second-hand¶               →residential assets in s 40-291, split or merged assets (s 40-290(3)), R&D¶               →assets (ss 40-292 and 40-293, Division 355), misappropriation (s 25-47),¶               →pooled assets (s 40-445, Subdivision 328-D), roll-over relief (s 40-340) or¶               →CGT event K7.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →29 Nov 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "TerminationValue→(Required) One or more termination values, each 0 or more and under 10,000,000,000,000. A blank stays blank.¶" &
+                            "AdjustableValue→(Required) For each termination value, the asset's adjustable value just before the event, in the same shape.¶" &
+                            "SumOfReductions→(Optional) For each asset, the reductions in its deductions under s 40-25 for non-taxable use, with a roll-over transferor's and, for a legal personal representative, the deceased individual's, in the same shape. Omitted is 0.¶" &
+                            "TotalDecline   →(Optional) For each asset, its total decline in value since it was first held, with the same earlier holders' decline, at least the sum of reductions, in the same shape.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.BalancingAdjustmentλ({1300;1000;600}, {1200;1200;700}, {0;0;120}, {0;0;300})¶" &
+                            "→Result¶" &
+                            "→100¶" &
+                            "→-200¶" &
+                            "→-60",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( TerminationValue), ISOMITTED( AdjustableValue)),
+    //  Every argument takes the termination values' shape; an omitted optional one is 0
+        Shape,          SEQUENCE( ROWS( TerminationValue), COLUMNS( TerminationValue)),
+        Reductions,     IF( ISOMITTED( SumOfReductions), 0, SumOfReductions),
+        Declines,       IF( ISOMITTED( TotalDecline), 0, TotalDecline),
+        ValidShape?,    AND( ROWS( AdjustableValue) = ROWS( TerminationValue), COLUMNS( AdjustableValue) = COLUMNS( TerminationValue),
+                            IF( ISOMITTED( SumOfReductions), TRUE, AND( ROWS( SumOfReductions) = ROWS( TerminationValue), COLUMNS( SumOfReductions) = COLUMNS( TerminationValue))),
+                            IF( ISOMITTED( TotalDecline), TRUE, AND( ROWS( TotalDecline) = ROWS( TerminationValue), COLUMNS( TotalDecline) = COLUMNS( TerminationValue)))),
+        ShapeMessage,   "AdjustableValue, SumOfReductions and TotalDecline must each have one value for each termination value, in the same shape.",
+    //  A blank is nil and stays blank; an error passes so it shows
+        ValidEnding?,   AND( IF( ISERROR( TerminationValue), TRUE, IF( ISNUMBER( TerminationValue), ( TerminationValue >= 0) * ( TerminationValue < 1E13), TerminationValue & "" = ""))),
+        EndingMessage,  "BalancingAdjustmentλ needs each termination value to be a number from 0 to under 10,000,000,000,000, or blank.",
+    //  The other values are needed only beside a termination value
+        Open?,          IF( ISERROR( TerminationValue), FALSE, TerminationValue & "" <> ""),
+        ValidValue?,    IFERROR( AND( IF( Open?, IF( ISERROR( AdjustableValue), TRUE, IF( ISNUMBER( AdjustableValue), ( AdjustableValue >= 0) * ( AdjustableValue < 1E13), FALSE)), TRUE)), FALSE),
+        ValueMessage,   "AdjustableValue must be a number from 0 to under 10,000,000,000,000 beside each termination value.",
+        ValidUse?,      IFERROR( AND( IF( Open?, IF( ISERROR( Reductions) + ISERROR( Declines), TRUE, IF( ISNUMBER( Reductions) * ISNUMBER( Declines), ( Reductions >= 0) * ( Declines < 1E13) * ( Reductions <= Declines), FALSE)), TRUE)), FALSE),
+        UseMessage,     "SumOfReductions must be a number from 0 to TotalDecline, and TotalDecline under 10,000,000,000,000, beside each termination value.",
+    //  Procedure - s 40-285(1) and (2): the difference; s 40-290(2): less its non-taxable share
+    //  MAP needs an array: single values alone give #VALUE!
+    //  An error in TotalDecline shows even with no reductions, so it is tested before the 0 shortcut
+        Values,         IF( Shape, AdjustableValue),
+        Reduced,        IF( Shape, Reductions),
+        Decline,        IF( Shape, Declines),
+        Result,         MAP( TerminationValue, Values, Reduced, Decline, LAMBDA( Ending, Written, Reduction, Total,
+                            IF( Ending & "" = "", "", ( Ending - Written) * IF( ISERROR( Total), Total, IF( Reduction = 0, 1, 1 - Reduction / Total)))
+                        )),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidShape?), 3, IF( NOT( ValidEnding?), 4, IF( NOT( ValidValue?), 5, IF( NOT( ValidUse?), 6, 1))))),
+        CHOOSE( Return, Result, Help, ShapeMessage, EndingMessage, ValueMessage, UseMessage)
     )
 );
 

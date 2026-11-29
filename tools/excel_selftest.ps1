@@ -579,6 +579,57 @@ foreach ($r in @(@('{1000;2000}, 100', $msShape),
     Same "MarginSchemeGST refuses ($($r[0]))" "LET(x, $ms($($r[0])), $one)" $r[1]
 }
 
+# --- Balancing adjustment (ITAA 1997 ss 40-285 and 40-290, compilation 268, volume 2; the
+# ATO's Guide to depreciating assets 2026, read 29 November 2026). The guide's 3 worked
+# examples, then the reduction's arithmetic, its edges and the refusals.
+$ba = "oz.BalancingAdjustment$L"
+Near 'BalancingAdjustment: the ATO Bridget example, $100 assessable' "$ba(1300, 1200)" '100'
+Near 'BalancingAdjustment: the ATO Bridget example, $200 deductible' "$ba(1000, 1200)" '-200'
+Near 'BalancingAdjustment: the ATO Andrew example, 40% private'      "$ba(600, 700, 120, 300)" '-60'
+Near 'BalancingAdjustment: a gain reduced by a third'  "$ba(9000, 6000, 1000, 3000)" '2000'
+Near 'BalancingAdjustment: unrounded'                  "$ba(1000, 0, 1, 3)" '666.666666666667' '0.0000001'
+Near 'BalancingAdjustment: wholly private use gives 0' "$ba(5000, 2000, 800, 800)" '0'
+Near 'BalancingAdjustment: no reduction, no decline'   "$ba(5000, 2000, 0, 0)" '3000'
+Near 'BalancingAdjustment: equal values give 0'        "$ba(700, 700, 120, 300)" '0'
+Same 'BalancingAdjustment: a column with a blank'      "LET(x, $ba({1300;`"`";600}, {1200;`"`";700}, {0;`"`";120}, {0;`"`";300}), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,,-60'
+Same 'BalancingAdjustment: a row keeps its shape'      "COLUMNS($ba({1300,600}, {1200,700}, {0,120}, {0,300})) & `"|`" & INDEX($ba({1300,600}, {1200,700}, {0,120}, {0,300}), 1, 2)" '2|-60'
+Same 'BalancingAdjustment: a blank stays blank'        "$ba(Z1, Z1)" ''
+Near 'BalancingAdjustment: an error value shows'       "--ISNA($ba(NA(), 100))" '1'
+Near 'BalancingAdjustment: an error base shows'        "--ISNA($ba(100, NA()))" '1'
+Near 'BalancingAdjustment: an error reduction shows'   "--ISNA($ba(100, 50, NA(), 10))" '1'
+Near 'BalancingAdjustment: an error decline shows'     "--ISNA($ba(100, 50, 10, NA()))" '1'
+Near 'BalancingAdjustment: an error decline shows with no reduction' "--ISNA($ba(100, 50, 0, NA()))" '1'
+Near 'BalancingAdjustment: an error decline shows with reductions omitted' "--ISNA($ba(100, 50, , NA()))" '1'
+Same 'BalancingAdjustment: an error beside a blank is ignored' "LET(x, $ba({1300;`"`"}, {1200;#N/A}, {0;#N/A}, {0;#N/A}), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,'
+Near 'BalancingAdjustment: reductions omitted'         "$ba(1300, 1200, , 300)" '100'
+Near 'BalancingAdjustment: decline omitted'            "$ba(1300, 1200, 0, )" '100'
+Same 'BalancingAdjustment: a range with a real blank'  "LET(x, $ba(BA1:BA3, BB1:BB3, BC1:BC3, BD1:BD3), TEXTJOIN(`",`", FALSE, IF(x = `"`", `"`", x)))" '100,,-60'
+$baShape = 'AdjustableValue, SumOfReductions and TotalDecline must each have one value for each termination value, in the same shape.'
+$baEnding = "BalancingAdjustment$L needs each termination value to be a number from 0 to under 10,000,000,000,000, or blank."
+$baValue = 'AdjustableValue must be a number from 0 to under 10,000,000,000,000 beside each termination value.'
+$baUse = 'SumOfReductions must be a number from 0 to TotalDecline, and TotalDecline under 10,000,000,000,000, beside each termination value.'
+foreach ($r in @(@('{1000;2000}, 100', $baShape),
+                 @('{1000;2000}, {100;200}, 1, {2;3}', $baShape),
+                 @('{1000;2000}, {100;200}, {1;2}, {3,4}', $baShape),
+                 @('-1, 100', $baEnding),
+                 @('"1000", 100', $baEnding),
+                 @('TRUE, 100', $baEnding),
+                 @('1E13, 100', $baEnding),
+                 @('1000, -1', $baValue),
+                 @('1000, "100"', $baValue),
+                 @('1000, Z1', $baValue),
+                 @('1000, 1E13', $baValue),
+                 @('1000, 100, 301, 300', $baUse),
+                 @('1000, 100, -1, 300', $baUse),
+                 @('1000, 100, 1', $baUse),
+                 @('1000, 100, 1, 1E13', $baUse),
+                 @('1000, 100, "1", 300', $baUse),
+                 @('1000, 100, Z1, 300', $baUse),
+                 @('1000, 100, 0, Z1', $baUse),
+                 @('{1000;2000}, {100;200}, {1;""}, {3;4}', $baUse))) {
+    Same "BalancingAdjustment refuses ($($r[0]))" "LET(x, $ba($($r[0])), $one)" $r[1]
+}
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
@@ -2665,6 +2716,8 @@ try {
     Set-Block 'AW1:AW4' @(@($true), @($null), @($null), @($false))
     Invoke-Excel { $tmp.Range('AW3').Formula = '=NA()' }
     Set-Block 'AX1:AX4' @(@('Balance'), @('Blank'), @('Cash'), @('GST'))
+    # Balancing adjustment inputs down columns, with a real blank across the middle row.
+    Set-Block 'BA1:BD3' @(@(1300, 1200, 0, 0), @($null, $null, $null, $null), @(600, 700, 120, 300))
 
     $grid = New-Object 'object[,]' $checks.Count, 1
     for ($i = 0; $i -lt $checks.Count; $i++) { $grid[$i, 0] = $checks[$i].f }

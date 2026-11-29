@@ -131,6 +131,10 @@ const COMMANDS: &[(&str, Handler)] = &[
         "ageing_difference",
         postbuild::function_pass::ageing_difference,
     ),
+    (
+        "balancing_adjustment",
+        postbuild::function_pass::balancing_adjustment,
+    ),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);

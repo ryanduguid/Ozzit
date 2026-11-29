@@ -322,3 +322,8 @@ fn check_rollup_pass_reproduces_the_published_essentials_and_utilities_modules()
 fn ageing_difference_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[16]);
 }
+
+#[test]
+fn balancing_adjustment_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[17]);
+}
