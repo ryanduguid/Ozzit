@@ -7,6 +7,19 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`
+  returns a Division 7A complying loan schedule under ITAA 1936 s 109E, one row for each
+  income year after the loan year: opening balance, benchmark rate, remaining term, the
+  minimum yearly repayment's base and amount, repayments, interest at the benchmark rate
+  on the balance from time to time (s 109E(7)), worked on the daily balance over the days
+  in the income year as the ATO's Division 7A calculator works it, principal (not above
+  the opening balance, the amount of the loan repaid), shortfall
+  (none in a year that repays the loan, s 109E(1)(b)) and closing balance, with each
+  balance's interest and the minimum rounded half up to the cent as that calculator
+  rounds them, as read on 30 November 2026 (s 109E itself prescribes no rounding), and
+  with the ATO's benchmark rates for 2022 to 2027 built in. A loan with nothing left at
+  the lodgment day returns a message, as s 109E(3) makes no amalgamated loan. `ozzit
+  div7a_schedule` adds it.
 - `oz.IncomeTestλ(Measure, Components, IncomeYear)` returns one of 7 income test measures for
   2024-25 to 2026-27 from 16 components: income for surcharge purposes (ITAA 1997 s 995-1),
   Division 293 income (s 293-20(1)(a)), rebate income (ITAA 1936 s 6(1)), repayment income
