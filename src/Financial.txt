@@ -45,10 +45,10 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "GSTAddλ            →Adds GST to one or more GST-exclusive amounts.¶" &
                                            "MarginSchemeGSTλ   →GST under the margin scheme: 1/11 of the consideration less the margin base, nil for no margin¶" & 
                                            "GSTExtractλ        →Returns the GST contained in one or more GST-inclusive amounts.¶" &
-                                           "LEASES (AASB 16)→¶" &
+                                           "LEASES (AASB 16)   →¶" &
                                            "LeaseLiabilityλ    →Present value of the lease payments that are not paid at the commencement date¶" &
-                                           "LeaseScheduleλ→Unwinds a lease liability into opening, payment, interest and closing rows¶" &
-                                           "LeaseRemeasureλ→Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶" &
+                                           "LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing rows¶" &
+                                           "LeaseRemeasureλ    →Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶" &
                                            "ROUScheduleλ       →Depreciates a right-of-use asset in a straight line over the lease term¶" &
                                            "→¶" &
                                            "RATES              →¶" &
