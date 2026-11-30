@@ -935,7 +935,11 @@
   {
     "id": "div7a_schedule_gone",
     "formula": "=oz.Div7AScheduleλ(75000.0,2014,7,{41882,75000.0},42139,{2015,0.0595;2016,0.0545})",
-    "expected": "No amalgamated loan: none is left at the lodgment day, s 109E(3)."
+    "expected": [
+      [
+        "No amalgamated loan: none is left at the lodgment day, s 109E(3)."
+      ]
+    ]
   },
   {
     "id": "ato_turnover_keeps_other_sales",

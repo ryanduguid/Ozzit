@@ -412,6 +412,9 @@ const DIV7A_RATES: [(i16, f64); 6] = [
     (2027, 0.0877),
 ];
 
+/// The message for a loan with nothing left at the lodgment day.
+const DIV7A_NO_LOAN: &str = "No amalgamated loan: none is left at the lodgment day, s 109E(3).";
+
 /// A Division 7A loan schedule worked the way the ATO's calculator works it, one
 /// balance a segment between repayment dates rather than day by day: ITAA 1936
 /// s 109E(3) to (7), the minimum from the closed-form annuity factor. The rows are
@@ -425,7 +428,7 @@ fn div7a_schedule(
     repayments: &[(Date, f64)],
     lodgment: Option<Date>,
     rates: &[(i16, f64)],
-) -> Json {
+) -> Result<Json, &'static str> {
     let mut rows = vec![];
     let mut opening = loan;
     for k in 1..=term {
@@ -446,7 +449,7 @@ fn div7a_schedule(
             .sum();
         let base = (opening - early).max(0.0);
         if k == 1 && base <= 0.0 {
-            return text("No amalgamated loan: none is left at the lodgment day, s 109E(3).");
+            return Err(DIV7A_NO_LOAN);
         }
         let left = term - k + 1;
         let minimum = if base > 0.0 {
@@ -476,7 +479,7 @@ fn div7a_schedule(
         ]));
         opening -= principal;
     }
-    Json::Array(rows)
+    Ok(Json::Array(rows))
 }
 
 /// The repayments dated in one income year, in date order.
@@ -517,11 +520,7 @@ type Div7AVector<'a> = (
 );
 
 /// The call with the optional arguments the vector uses, a date as its Excel serial.
-/// A schedule drops its header row; a message is returned whole.
-fn div7a_formula(
-    &(_, loan, year, term, pays, lodgment, rates): &Div7AVector,
-    expected: &Json,
-) -> String {
+fn div7a_formula(&(_, loan, year, term, pays, lodgment, rates): &Div7AVector) -> String {
     let day = |d: Date| serial(d.year(), d.month(), d.day()).to_string();
     let constant = |rows: Vec<String>| format!("{{{}}}", rows.join(";"));
     let mut args = vec![r(loan), year.to_string(), term.to_string()];
@@ -547,12 +546,7 @@ fn div7a_formula(
                 .collect(),
         ));
     }
-    let call = format!("oz.Div7AScheduleλ({})", args.join(","));
-    if matches!(expected, Json::Str(_)) {
-        format!("={call}")
-    } else {
-        format!("=DROP({call},1)")
-    }
+    format!("oz.Div7AScheduleλ({})", args.join(","))
 }
 
 fn div7a_schedule_cases() -> Vec<Case> {
@@ -588,12 +582,14 @@ fn div7a_schedule_cases() -> Vec<Case> {
     vectors
         .iter()
         .map(|v @ &(label, loan, year, term, pays, lodgment, rates)| {
-            let expected = div7a_schedule(loan, year, term, pays, lodgment, rates);
-            case(
-                format!("div7a_schedule_{label}"),
-                div7a_formula(v, &expected),
-                expected,
-            )
+            // A schedule drops its header row; a message is returned whole.
+            let call = div7a_formula(v);
+            let (formula, expected) = match div7a_schedule(loan, year, term, pays, lodgment, rates)
+            {
+                Ok(rows) => (format!("=DROP({call},1)"), rows),
+                Err(message) => (format!("={call}"), one(text(message))),
+            };
+            case(format!("div7a_schedule_{label}"), formula, expected)
         })
         .collect()
 }
@@ -1609,10 +1605,7 @@ fn the_div7a_payout_year_and_a_loan_repaid_before_lodgment() {
         formula.starts_with("=oz.Div7AScheduleλ(75000.0,2014,7,"),
         "{formula}"
     );
-    assert_eq!(
-        gone,
-        &text("No amalgamated loan: none is left at the lodgment day, s 109E(3).")
-    );
+    assert_eq!(gone, &one(text(DIV7A_NO_LOAN)));
 }
 
 #[test]
