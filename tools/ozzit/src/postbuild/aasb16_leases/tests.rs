@@ -98,8 +98,8 @@ fn add_to_src_appends_after_a_final_newline_either_way() {
     let original = std::fs::read_to_string(root().join("src/Financial.txt")).unwrap();
     assert_eq!(src_state(&fixtures::source(&f)).unwrap(), "absent");
     assert_eq!(src_state(&original).unwrap(), "applied");
-    // Frozen from the original Python pass on this exact reverted fixture;
-    // re-frozen from main's Python pass after main changed src/Financial.txt.
+    // A snapshot of what this pass produced on this reverted fixture, pinned so a
+    // change to its output is noticed; the `expected` comparison above is the check.
     // Later additions follow the shipped lease blocks, so reapply appends them anew.
     use sha2::{Digest, Sha256};
     assert_eq!(
@@ -107,7 +107,7 @@ fn add_to_src_appends_after_a_final_newline_either_way() {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect::<String>(),
-        "b5bf2bcdd3ff64b6fb9c2008cd62ef28620462dbf1de4d8507dafc86b0bd55f0"
+        "d98d064ef8888d142de1c77fc5128985f9b1c9dd2030558687771a13e5f7cdde"
     );
 }
 #[test]

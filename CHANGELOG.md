@@ -65,13 +65,16 @@ release; until then v3.8.0 behaves as it did.
 
 ### Fixed
 
+- Ten About rows in `oz.AboutFinancialλ` lose filler words and the Start sheet's note names
+  only `docs/practice-improvements.md`; the companion guide moved there from
+  `docs/between-spreadsheets.md`, which is removed.
 - `oz.LumpSumArrearsOffsetλ` refuses a `NormalTaxableIncome` above `TaxableIncome`, or an
   `AccrualNormalIncomes` figure above that year's `AccrualIncomes`, with a message: normal
   taxable income only leaves amounts out (ITAA 1936 s 159ZR(1)).
 - `oz.AboutFinancialλ` stored 8,133 characters and `oz.Depreciateλ` 8,180, so a few more
   words in either would have passed Excel's limit of 8,192 for a defined name and left a
   workbook Excel refuses to open. With the Debt rows moved to `oz.AboutDebtλ` and shorter
-  internal names in `oz.Depreciateλ`, they now store 7,732 and 7,574. `oz.Depreciateλ`'s
+  internal names in `oz.Depreciateλ`, they now store 7,765 and 7,574. `oz.Depreciateλ`'s
   parameters and results are unchanged; its help changes only its VERSION date. `compile_sources` and `verify_workbook` now refuse any name
   over 8,000 characters, and `verify_counts` checks the function guide's module table.
 

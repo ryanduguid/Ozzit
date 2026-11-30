@@ -85,7 +85,7 @@ pub enum Basis {
 /// `sheetless`, `sheetless_functions` and `sheetless_help` capture the names,
 /// functions and help tables without a worksheet named for them in `ozzit.xlsx`;
 /// only `main`'s workbook gives them, so they are registered with [`Basis::Main`].
-pub const STATEMENTS: [(&str, &str, Basis, &str); 19] = [
+pub const STATEMENTS: [(&str, &str, Basis, &str); 18] = [
     (
         "README.md",
         "banner alt text",
@@ -127,12 +127,6 @@ pub const STATEMENTS: [(&str, &str, Basis, &str); 19] = [
         "release count",
         Basis::Named,
         r"v(?P<version>\d+\.\d+\.\d+)(?: \(published [^)]*\))?,? (?:cut on [^,]+, )?(?:ships|has) (?P<functions>\d+) functions(?: and (?P<help>\w+) help tables)?",
-    ),
-    (
-        "docs/between-spreadsheets.md",
-        "library size",
-        Basis::Release,
-        r"authority for its (?P<functions>\d+) LAMBDAs and (?P<help>\w+) help tables",
     ),
     (
         "docs/practice-improvements.md",

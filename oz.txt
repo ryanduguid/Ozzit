@@ -1583,46 +1583,46 @@ RangeToDAEλ = LAMBDA(
     DESCRIPTION:*//**Displays this module's repository URL and function list*/
 
 AboutFinancialλ = TRIM(TEXTSPLIT(
-    "ABOUT:             →Ozzit's Financial Models module. Suggested module name: oz¶" &
-    "VERSION:           →6 Sep 2026¶" &
-    "REPOSITORY:          →https://github.com/ryanduguid/Ozzit ¶" &
-    "WEBSITE:           →https://github.com/ryanduguid/Ozzit ¶" &
+    "ABOUT:→Ozzit's Financial Models module. Suggested module name: oz¶" &
+    "VERSION:→6 Sep 2026¶" &
+    "REPOSITORY:→https://github.com/ryanduguid/Ozzit ¶" &
+    "WEBSITE:→https://github.com/ryanduguid/Ozzit ¶" &
     "→¶" &
-    "FUNCTION           →DESCRIPTION¶" & 
-    "AboutFinancialλ             →Produces this table¶" & 
-    "Corkscrewλ         →Creates a simple corkscrew where the closing balance is the sum of independent flows plus opening balance¶" &
-    "CorkScrewReversalλ →Create a corkscrew where the opening balance is reversed in the next period based on a timing row¶" &
-    "Cumulativeλ        →Creates a row or column of cumulative totals from a total row or column¶" &
-    "IntOnIntλ          →Calculate Interest on Interest. Use to determine amount needed to cover debt plus interest on debt¶" & 
-    "IRRλ               →Calculates IRR, correcting for when the first investment is not in the first period¶" & 
-    "Movementλ          →Create a row of differences from column to column¶" & 
-    "Reversalλ          →Create a row that reverses input values in the next period.¶" & 
+    "FUNCTION→DESCRIPTION¶" & 
+    "AboutFinancialλ→Produces this table¶" & 
+    "Corkscrewλ→Simple corkscrew: the closing balance is the opening balance plus independent flows¶" &
+    "CorkScrewReversalλ→Corkscrew whose opening balance reverses in the next period, timed by a timing row¶" &
+    "Cumulativeλ→Creates a row or column of cumulative totals from a total row or column¶" &
+    "IntOnIntλ→Interest on interest: the amount needed to cover a debt plus the interest on it¶" & 
+    "IRRλ→IRR, corrected for a first investment that is not in the first period¶" & 
+    "Movementλ→Create a row of differences from column to column¶" & 
+    "Reversalλ→Create a row that reverses input values in the next period.¶" & 
     "RollingAvgλ        →Creates averages for preceding values of a set size along a row.¶" &
     "RollingMaxλ        →Finds the maximum of the n preceding values along a row.¶" &
     "RollingMinλ        →Finds the minimum of the n preceding values along a row.¶" &
     "RollingSumλ        →Creates totals for preceding values of a set size along a row.¶" &
-    "SumContainsλ       →Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶" & 
-    "SumPeriodsλ        →Groups and totals all columns in a Values array by period resulting in one column for each period.¶" & 
+    "SumContainsλ→Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶" & 
+    "SumPeriodsλ→Groups a Values array's columns by period and totals them, one column for each period¶" & 
     "→¶" &
     "AMORTISATION SUITE→¶" & 
-    "Amortiseλ          →Creates a corkscrew amortisation schedule.¶" & 
-    "LabelAmortiseλ     →Create row labels for Amortiseλ result¶" & 
-    "SumAmortiseλ       →Create row totals for payments, interest, and principal portion in Amortiseλ results¶" & 
+    "Amortiseλ→Creates a corkscrew amortisation schedule.¶" & 
+    "LabelAmortiseλ→Create row labels for Amortiseλ result¶" & 
+    "SumAmortiseλ→Create row totals for payments, interest, and principal portion in Amortiseλ results¶" & 
     "→¶" &
     "DEPRECIATION SUITE→¶" & 
-    "Depreciateλ        →Create a block of CAPEX, Opening Balance, Depreciation Values, and Book Value for each asset¶" & 
-    "LabelDepreciateλ   →Create row labels for Depreciateλ result¶" & 
+    "Depreciateλ→Create a block of CAPEX, Opening Balance, Depreciation Values, and Book Value for each asset¶" & 
+    "LabelDepreciateλ→Create row labels for Depreciateλ result¶" & 
     "SumDepreciateλ     →Create row totals for CAPEX, Depreciation, Salvage Value, and Disposal costs in Depreciateλ results¶" & 
-    "Allocateλ          →Divide one or more amounts equally across smaller periods¶" & 
-    "SLNλ               →Straight Line depreciation method for one asset or asset class.¶" & 
-    "SYDλ               →Sum-of-years' digits depreciation method for one asset or asset class.¶" & 
-    "DBλ                →Fixed declining balance depreciation method for one asset or asset class.¶" & 
-    "DDBλ               →Double-declining balance depreciation method for one asset or asset class.¶" & 
-    "VDBλ               →Variable declining balance depreciation method for one asset or asset class.¶" & 
-                                           "DiminishingValueλ  →Diminishing-balance depreciation schedule at 200% of the straight-line rate, writing the residual off in the final period. A modelling schedule, not a tax calculation.¶" & 
-                                           "PrimeCostλ         →Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶" & 
+    "Allocateλ→Divide one or more amounts equally across smaller periods¶" & 
+    "SLNλ→Straight line depreciation for one asset or asset class¶" & 
+    "SYDλ→Sum-of-years' digits depreciation for one asset or asset class¶" & 
+    "DBλ→Fixed declining balance depreciation for one asset or asset class¶" & 
+    "DDBλ→Double-declining balance depreciation for one asset or asset class¶" & 
+    "VDBλ→Variable declining balance depreciation for one asset or asset class¶" & 
+                                           "DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate, writing the residual off in the final period. A modelling schedule, not a tax calculation.¶" & 
+                                           "PrimeCostλ→Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶" & 
                                            "→¶" & 
-                                           "AUSTRALIAN TAX     →¶" & 
+                                           "AUSTRALIAN TAX→¶" & 
                                            "GSTAddλ            →Adds GST to one or more GST-exclusive amounts.¶" &
                                            "MarginSchemeGSTλ   →GST under the margin scheme: 1/11 of the consideration less the margin base, nil for no margin¶" & 
                                            "GSTExtractλ        →Returns the GST contained in one or more GST-inclusive amounts.¶" &
@@ -1695,13 +1695,13 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
                                            "IncomeTestλ        →Income test measures, 2024-25 to 2026-27¶" & 
     "→¶" &
-    "SUBROUTINES        →Functions used by other functions or general purpose functions.¶" & 
-    "FilterContainsλ    →Filter an array by another array that contains specific text¶" & 
-    "RangeToDAλ         →Create a dynamic array from a static range¶" & 
-    "TimelineOffsetλ    →Determines how many columns a date is offset from a timeline's first date¶" & 
-    "TimelinePositionλ  →Places an array or value appropriately within a model's timeline.¶" &  
-    "PeriodStartλ       →Determine when a period containing a date of interest starts.¶" & 
-    "PeriodDiffλ        →Determine the number of periods between two dates.",
+    "SUBROUTINES→Functions used by other functions or general purpose functions.¶" & 
+    "FilterContainsλ→Filter an array by another array that contains specific text¶" & 
+    "RangeToDAλ→Create a dynamic array from a static range¶" & 
+    "TimelineOffsetλ→Determines how many columns a date is offset from a timeline's first date¶" & 
+    "TimelinePositionλ→Places an array or value appropriately within a model's timeline.¶" &  
+    "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
+    "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
     )
 );
