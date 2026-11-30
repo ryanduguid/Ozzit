@@ -844,18 +844,26 @@ Near 'Division296Projection: the greater balance, $2,143.50' "INDEX($dp({100000}
 Near 'Division296Projection: 2026-27 uses the closing balance' "INDEX($dp({100000}, {5000000}, {2900000}, {2027}), 2, 8)" '0'
 Near 'Division296Projection: 1.1 and $12m, $58,540'      "INDEX($dp({500000}, {12000000}, {11500000}, {2028}, {154}, 140), 2, 8)" '58540'
 Near 'Division296Projection: at the indexed threshold, nil' "INDEX($dp({100000}, {3150000}, {3000000}, {2028}, {147}, 140), 2, 8)" '0'
-$dpShape = 'TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape.'
+$dpShape = 'TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value.'
 $dpYear = 'IncomeYear must be a whole year from 2027, the year 2026-27 ends.'
 $dpAmount = 'Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27.'
 $dpCPI = 'After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places.'
 foreach ($r in @(@('{1;2}, {0}, {1;1}, {2027;2027}', $dpShape),
+                 @('{1;1}, {0;0}, {1}, {2027;2027}', $dpShape),
+                 @('{1;1}, {0;0}, {1;1}, {2028}, {140;140}, 140', $dpShape),
+                 @('{1;1}, {0;0}, {1;1}, {2028;2029}, {140}, 140', $dpShape),
+                 @('{1}, {0}, {1}, {2028}, {140}, {140;150}', $dpShape),
                  @('{1}, {0}, {1}, {2026}', $dpYear),
                  @('{1}, {0}, {1}, {2027.5}', $dpYear),
                  @('{"1"}, {0}, {1}, {2027}', $dpAmount),
                  @('{1}, {0}, {-1}, {2027}', $dpAmount),
+                 @('{1}, {0}, {1E13}, {2027}', $dpAmount),
                  @('{1}, {""}, {1}, {2028}, {140}, 140', $dpAmount),
                  @('{1}, {0}, {1}, {2028}', $dpCPI),
                  @('{1}, {0}, {1}, {2028}, {140}, 0', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {0}, 140', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {10000}, 140', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140}, 140.0001', $dpCPI),
                  @('{1}, {0}, {1}, {2028}, {140.0001}, 140', $dpCPI))) {
     Same "Division296Projection refuses ($($r[0]))" "LET(x, $dp($($r[0])), $one)" $r[1]
 }

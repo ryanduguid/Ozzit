@@ -2008,19 +2008,24 @@ fn d296_case(id: &str, base: f64, years: &[D296Year]) -> Case {
 }
 
 fn d296_refusals() -> Vec<Case> {
-    let shape = "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape.";
+    let shape = "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value.";
     let year = "IncomeYear must be a whole year from 2027, the year 2026-27 ends.";
     let amount = "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27.";
     let cpi = "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places.";
     [
         ("rows", "{1;2},{0},{1;1},{2027;2027}", shape),
         ("two_columns", "{1,2},{0,0},{1,1},{2027,2027}", shape),
+        ("closing_rows", "{1;1},{0;0},{1},{2027;2027}", shape),
+        ("year_rows", "{1;1},{0;0},{1;1},{2028},{140;140},140", shape),
+        ("cpi_rows", "{1;1},{0;0},{1;1},{2028;2029},{140},140", shape),
+        ("two_bases", "{1},{0},{1},{2028},{140},{140;150}", shape),
         ("year_2026", "{1},{0},{1},{2026}", year),
         ("part_year", "{1},{0},{1},{2027.5}", year),
         ("text_year", "{1},{0},{1},{\"2027\"}", year),
         ("text_earnings", "{\"1\"},{0},{1},{2027}", amount),
         ("negative_balance", "{1},{0},{-1},{2027}", amount),
         ("huge_earnings", "{1E13},{0},{1},{2027}", amount),
+        ("huge_balance", "{1},{0},{1E13},{2027}", amount),
         (
             "no_opening_later",
             "{1},{\"\"},{1},{2028},{140},140",
@@ -2030,6 +2035,9 @@ fn d296_refusals() -> Vec<Case> {
         ("no_base", "{1},{0},{1},{2028},{140}", cpi),
         ("zero_base", "{1},{0},{1},{2028},{140},0", cpi),
         ("four_places", "{1},{0},{1},{2028},{140.0001},140", cpi),
+        ("zero_cpi", "{1},{0},{1},{2028},{0},140", cpi),
+        ("cpi_10000", "{1},{0},{1},{2028},{10000},140", cpi),
+        ("base_four_places", "{1},{0},{1},{2028},{140},140.0001", cpi),
     ]
     .into_iter()
     .map(|(id, args, message)| {
