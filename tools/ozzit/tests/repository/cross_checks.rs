@@ -1488,6 +1488,15 @@ fn close(got: &Json, want: &Json) -> bool {
     diff <= 1e-9 * b.abs() || diff <= 1e-9 * a.abs() || diff <= 1e-6
 }
 
+/// `close`, and for a Division 7A schedule, whose money the LAMBDA rounds to the cent, the
+/// same cents too: above $10 million `close`'s relative 1e-9 would let a cent through.
+fn cell_matches(id: &str, got: &Json, want: &Json) -> bool {
+    close(got, want)
+        && (!id.starts_with("div7a_schedule_")
+            || matches!(got, Json::Str(_))
+            || cent(number(got)) == cent(number(want)))
+}
+
 fn load(text: &str) -> Json {
     pyjson::loads(text).unwrap_or_else(|e| panic!("{}", e.0))
 }
@@ -1678,6 +1687,24 @@ fn the_cent_rounds_an_exact_half_up_at_any_size() {
 }
 
 #[test]
+fn a_division_7a_cell_must_match_excel_to_the_cent_at_any_size() {
+    // `large`'s minimum: a cent off is within `close`'s relative 1e-9 above $10 million.
+    let (want, cent_off) = (float(15_409_334.26), float(15_409_334.27));
+    let large = "div7a_schedule_large";
+    assert!(close(&cent_off, &want));
+    assert!(!cell_matches(large, &cent_off, &want));
+    assert!(cell_matches(large, &want, &want));
+    let rate = float(0.0877);
+    assert!(cell_matches(large, &rate, &rate));
+    assert!(!cell_matches(large, &rate, &float(0.0878)));
+    let message = text("LoanAmount must be 0 or more.");
+    assert!(cell_matches(large, &message, &message));
+    assert!(!cell_matches(large, &message, &want));
+    // Other cases keep `close` alone.
+    assert!(cell_matches("other", &cent_off, &want));
+}
+
+#[test]
 fn the_div7a_payout_year_and_a_loan_repaid_before_lodgment() {
     let cases = div7a_schedule_cases();
     // 2027 pays 33,422.11 against a minimum of 34,822.10 (the base x 1.0877) on a base
@@ -1782,7 +1809,7 @@ fn excel_returned_every_expected_value() {
         for (got_row, want_row) in got.iter().zip(list(expected)) {
             for (value, want) in list(got_row).iter().zip(list(want_row)) {
                 assert!(
-                    close(value, want),
+                    cell_matches(id, value, want),
                     "case={id}: got {}, want {}",
                     value.repr(),
                     want.repr()
