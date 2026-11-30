@@ -1507,23 +1507,76 @@ fn d296_row(y: &D296Year, base: f64) -> [f64; 6] {
     [large, very_large, reference, s1, s2, tax]
 }
 
-/// A one-year projection vector.
-fn d296_one(
-    id: &'static str,
-    base: f64,
-    year: i64,
-    earnings: f64,
-    opening: f64,
-    closing: f64,
-    cpi: f64,
-) -> (&'static str, f64, Vec<D296Year>) {
-    (id, base, vec![d296(year, earnings, opening, closing, cpi)])
-}
+/// One-year projection vectors (id, base quarter CPI, year): the Explanatory
+/// Memorandum's examples 1.1 (Jordan) and 1.2 (Kelly) for 2026-27 and 1.3 (Kenny) for
+/// 2027-28, then hand-worked indexation cases. Kenny's earnings and CPI figures are
+/// supplied (the example gives only his balances, both under $3 million, so any earnings
+/// and any factor give nil).
+const D296_ONE_YEAR: [(&str, f64, D296Year); 12] = [
+    (
+        "em_1_1_jordan",
+        140.0,
+        d296(2027, 100_000.0, 0.0, 4_000_000.0, 0.0),
+    ),
+    (
+        "em_1_2_kelly",
+        140.0,
+        d296(2027, 500_000.0, 0.0, 12_000_000.0, 0.0),
+    ),
+    (
+        "em_1_3_kenny",
+        140.0,
+        d296(2028, 10_000.0, 150_000.0, 170_000.0, 140.0),
+    ),
+    (
+        "factor_1_05",
+        140.0,
+        d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0),
+    ),
+    (
+        "factor_below_step",
+        200.0,
+        d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 209.8),
+    ),
+    (
+        "factor_half_thousandth",
+        200.0,
+        d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 219.9),
+    ),
+    (
+        "not_indexed_at_or_below_1",
+        140.0,
+        d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 139.0),
+    ),
+    (
+        "very_large_indexed",
+        140.0,
+        d296(2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0),
+    ),
+    (
+        "greater_of_balances",
+        140.0,
+        d296(2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0),
+    ),
+    (
+        "2027_ignores_opening",
+        140.0,
+        d296(2027, 100_000.0, 5_000_000.0, 2_900_000.0, 0.0),
+    ),
+    (
+        "negative_earnings",
+        140.0,
+        d296(2029, -50_000.0, 5_000_000.0, 5_000_000.0, 150.0),
+    ),
+    (
+        "at_indexed_threshold",
+        140.0,
+        d296(2028, 100_000.0, 3_150_000.0, 3_000_000.0, 147.0),
+    ),
+];
 
-/// Every projection vector: the Explanatory Memorandum's examples 1.1 (Jordan) and 1.2
-/// (Kelly) for 2026-27 and 1.3 (Kenny) for 2027-28, then hand-worked indexation cases.
-/// Kenny's earnings and CPI figures are supplied (the example gives only his balances,
-/// both under $3 million, so any earnings and any factor give nil).
+/// Every projection vector: the one-year vectors, then a CPI fall over 2 years and 10
+/// years from 2026-27.
 fn d296_vectors() -> Vec<(&'static str, f64, Vec<D296Year>)> {
     let ten: Vec<D296Year> = (0..10)
         .map(|i| {
@@ -1536,22 +1589,13 @@ fn d296_vectors() -> Vec<(&'static str, f64, Vec<D296Year>)> {
         d296(2028, 100_000.0, 3_500_000.0, 3_500_000.0, 148.4),
         d296(2029, 100_000.0, 3_500_000.0, 3_500_000.0, 145.6),
     ];
-    vec![
-        d296_one("em_1_1_jordan", 140.0, 2027, 100_000.0, 0.0, 4_000_000.0, 0.0),
-        d296_one("em_1_2_kelly", 140.0, 2027, 500_000.0, 0.0, 12_000_000.0, 0.0),
-        d296_one("em_1_3_kenny", 140.0, 2028, 10_000.0, 150_000.0, 170_000.0, 140.0),
-        d296_one("factor_1_05", 140.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0),
-        d296_one("factor_below_step", 200.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 209.8),
-        d296_one("factor_half_thousandth", 200.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 219.9),
-        d296_one("not_indexed_at_or_below_1", 140.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 139.0),
-        ("cpi_fall_lowers_threshold", 140.0, fall),
-        d296_one("very_large_indexed", 140.0, 2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0),
-        d296_one("greater_of_balances", 140.0, 2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0),
-        d296_one("2027_ignores_opening", 140.0, 2027, 100_000.0, 5_000_000.0, 2_900_000.0, 0.0),
-        d296_one("negative_earnings", 140.0, 2029, -50_000.0, 5_000_000.0, 5_000_000.0, 150.0),
-        d296_one("at_indexed_threshold", 140.0, 2028, 100_000.0, 3_150_000.0, 3_000_000.0, 147.0),
-        ("ten_years", 140.0, ten),
-    ]
+    let mut vectors: Vec<_> = D296_ONE_YEAR
+        .into_iter()
+        .map(|(id, base, year)| (id, base, vec![year]))
+        .collect();
+    vectors.push(("cpi_fall_lowers_threshold", 140.0, fall));
+    vectors.push(("ten_years", 140.0, ten));
+    vectors
 }
 
 fn d296_formula(base: f64, years: &[D296Year]) -> String {
@@ -1567,17 +1611,20 @@ fn d296_formula(base: f64, years: &[D296Year]) -> String {
 }
 
 fn d296_case(id: &str, base: f64, years: &[D296Year]) -> Case {
-    let mut grid = vec![row([
-        "Income year",
-        "Thresholds",
-        "Large threshold",
-        "Very large threshold",
-        "Reference amount",
-        "Large share %",
-        "Very large share %",
-        "Division 296 tax",
-    ]
-    .map(text))];
+    let mut grid = vec![Json::Array(
+        [
+            "Income year",
+            "Thresholds",
+            "Large threshold",
+            "Very large threshold",
+            "Reference amount",
+            "Large share %",
+            "Very large share %",
+            "Division 296 tax",
+        ]
+        .map(text)
+        .to_vec(),
+    )];
     for y in years {
         let basis = if y.year > 2027 {
             "Projected from the CPI given"

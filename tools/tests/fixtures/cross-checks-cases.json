@@ -1796,16 +1796,14 @@
     "formula": "=oz.Division296Projectionλ({100000},{0},{4000000},{2027},{0},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2027.0,
@@ -1824,16 +1822,14 @@
     "formula": "=oz.Division296Projectionλ({500000},{0},{12000000},{2027},{0},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2027.0,
@@ -1852,16 +1848,14 @@
     "formula": "=oz.Division296Projectionλ({10000},{150000},{170000},{2028},{140},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -1880,16 +1874,14 @@
     "formula": "=oz.Division296Projectionλ({100000},{3500000},{3200000},{2028},{147},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -1908,16 +1900,14 @@
     "formula": "=oz.Division296Projectionλ({100000},{3500000},{3200000},{2028},{209.8},200)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -1936,16 +1926,14 @@
     "formula": "=oz.Division296Projectionλ({100000},{3500000},{3200000},{2028},{219.9},200)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -1964,16 +1952,14 @@
     "formula": "=oz.Division296Projectionλ({100000},{3500000},{3200000},{2028},{139},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -1988,20 +1974,148 @@
     ]
   },
   {
+    "id": "division_296_projection_very_large_indexed",
+    "formula": "=oz.Division296Projectionλ({500000},{12000000},{11500000},{2028},{154},140)",
+    "expected": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028.0,
+        "Projected from the CPI given",
+        3300000.0,
+        11000000.0,
+        12000000.0,
+        72.5,
+        8.33,
+        58540.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_greater_of_balances",
+    "formula": "=oz.Division296Projectionλ({100000},{3500000},{2900000},{2028},{140},140)",
+    "expected": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028.0,
+        "Projected from the CPI given",
+        3000000.0,
+        10000000.0,
+        3500000.0,
+        14.29,
+        0.0,
+        2143.5
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_2027_ignores_opening",
+    "formula": "=oz.Division296Projectionλ({100000},{5000000},{2900000},{2027},{0},140)",
+    "expected": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2027.0,
+        "Enacted",
+        3000000.0,
+        10000000.0,
+        2900000.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_negative_earnings",
+    "formula": "=oz.Division296Projectionλ({-50000},{5000000},{5000000},{2029},{150},140)",
+    "expected": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2029.0,
+        "Projected from the CPI given",
+        3150000.0,
+        10500000.0,
+        5000000.0,
+        37.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_at_indexed_threshold",
+    "formula": "=oz.Division296Projectionλ({100000},{3150000},{3000000},{2028},{147},140)",
+    "expected": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028.0,
+        "Projected from the CPI given",
+        3150000.0,
+        10500000.0,
+        3150000.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  {
     "id": "division_296_projection_cpi_fall_lowers_threshold",
     "formula": "=oz.Division296Projectionλ({100000;100000},{3500000;3500000},{3500000;3500000},{2028;2029},{148.4;145.6},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2028.0,
@@ -2026,160 +2140,18 @@
     ]
   },
   {
-    "id": "division_296_projection_very_large_indexed",
-    "formula": "=oz.Division296Projectionλ({500000},{12000000},{11500000},{2028},{154},140)",
-    "expected": [
-      [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
-      ],
-      [
-        2028.0,
-        "Projected from the CPI given",
-        3300000.0,
-        11000000.0,
-        12000000.0,
-        72.5,
-        8.33,
-        58540.0
-      ]
-    ]
-  },
-  {
-    "id": "division_296_projection_greater_of_balances",
-    "formula": "=oz.Division296Projectionλ({100000},{3500000},{2900000},{2028},{140},140)",
-    "expected": [
-      [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
-      ],
-      [
-        2028.0,
-        "Projected from the CPI given",
-        3000000.0,
-        10000000.0,
-        3500000.0,
-        14.29,
-        0.0,
-        2143.5
-      ]
-    ]
-  },
-  {
-    "id": "division_296_projection_2027_ignores_opening",
-    "formula": "=oz.Division296Projectionλ({100000},{5000000},{2900000},{2027},{0},140)",
-    "expected": [
-      [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
-      ],
-      [
-        2027.0,
-        "Enacted",
-        3000000.0,
-        10000000.0,
-        2900000.0,
-        0.0,
-        0.0,
-        0.0
-      ]
-    ]
-  },
-  {
-    "id": "division_296_projection_negative_earnings",
-    "formula": "=oz.Division296Projectionλ({-50000},{5000000},{5000000},{2029},{150},140)",
-    "expected": [
-      [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
-      ],
-      [
-        2029.0,
-        "Projected from the CPI given",
-        3150000.0,
-        10500000.0,
-        5000000.0,
-        37.0,
-        0.0,
-        0.0
-      ]
-    ]
-  },
-  {
-    "id": "division_296_projection_at_indexed_threshold",
-    "formula": "=oz.Division296Projectionλ({100000},{3150000},{3000000},{2028},{147},140)",
-    "expected": [
-      [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
-      ],
-      [
-        2028.0,
-        "Projected from the CPI given",
-        3150000.0,
-        10500000.0,
-        3150000.0,
-        0.0,
-        0.0,
-        0.0
-      ]
-    ]
-  },
-  {
     "id": "division_296_projection_ten_years",
     "formula": "=oz.Division296Projectionλ({200000;200000;200000;200000;200000;200000;200000;200000;200000;200000},{3500000;4000000;4500000;5000000;5500000;6000000;6500000;7000000;7500000;8000000},{4000000;4500000;5000000;5500000;6000000;6500000;7000000;7500000;8000000;8500000},{2027;2028;2029;2030;2031;2032;2033;2034;2035;2036},{0;143.5;147;150.5;154;157.5;161;164.5;168;171.5},140)",
     "expected": [
       [
-        [
-          "Income year",
-          "Thresholds",
-          "Large threshold",
-          "Very large threshold",
-          "Reference amount",
-          "Large share %",
-          "Very large share %",
-          "Division 296 tax"
-        ]
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
       ],
       [
         2027.0,
