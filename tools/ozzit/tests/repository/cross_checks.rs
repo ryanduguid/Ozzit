@@ -1616,10 +1616,12 @@ fn the_div7a_schedule_by_hand() {
     assert!((grid(&cases, "tie")[0][7] - 92.09).abs() < 1e-9);
     let early = grid(&cases, "early");
     assert_eq!((early.len(), early[0][10]), (1, 0.0));
-    // The final year's minimum is a year's interest on the base and the base itself.
+    // The final year's minimum is a year's interest on the base and the base itself, to
+    // the cent: 32,014.43 x 1.0877 = 34,822.0955, so 34,822.10.
     let last = grid(&cases, "final");
     assert_eq!((last.len(), last[1][3], last[1][10]), (2, 1.0, 0.0));
-    assert!((last[1][5] - last[1][4] * 1.0877).abs() < 1e-9);
+    assert!((last[1][5] - 34_822.10).abs() < 1e-9, "{}", last[1][5]);
+    assert!((last[1][5] - cent(last[1][4] * 1.0877)).abs() < 1e-9);
     let secured = grid(&cases, "secured");
     assert_eq!((secured.len(), secured[5][0]), (6, 2027.0));
     assert!(
