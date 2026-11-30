@@ -12,7 +12,8 @@ release; until then v3.8.0 behaves as it did.
   income year after the loan year: opening balance, benchmark rate, remaining term, the
   minimum yearly repayment's base and amount, repayments, interest at the benchmark rate
   on the balance from time to time (s 109E(7)), worked on the daily balance over the days
-  in the income year as the ATO's Division 7A calculator works it, principal, shortfall
+  in the income year as the ATO's Division 7A calculator works it, principal (not above
+  the opening balance, the amount of the loan repaid), shortfall
   (none in a year that repays the loan, s 109E(1)(b)) and closing balance, with each
   balance's interest and the minimum rounded half up to the cent as that calculator
   rounds them, as read on 30 November 2026 (s 109E itself prescribes no rounding), and

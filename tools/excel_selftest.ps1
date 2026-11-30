@@ -570,6 +570,10 @@ Near 'Div7AS: unpaid interest is not added'       "INDEX($ds(100000, 2023, 7, HS
 Near 'Div7AS: early full repayment closes at 0'   "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 11)" '0' '0.000001'
 Near 'Div7AS: early full repayment interest'      "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 8)" '2453.67' '0.000001'
 Near 'Div7AS: early full repayment, one row'      "ROWS($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)))" '2'
+Near 'Div7AS: overpaid, principal is the balance' "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 9)" '50000' '0.000001'
+# 183/365 x 8.77% x 23,139 = 1,017.424999726 rounds down; 31/365 x 8.77% x 18,250 = 135.935 up.
+Near 'Div7AS: just under a half cent rounds down' "INDEX($ds(23139, 2026, 7, HSTACK(DATE(2026, 12, 31), 1000)), 2, 8)" '1985.56' '0.000001'
+Near 'Div7AS: an exact half cent rounds up'      "INDEX($ds(18250, 2026, 7, HSTACK(DATE(2026, 8, 1), 1000)), 2, 8)" '1520.28' '0.000001'
 Near 'Div7AS: 25-year secured loan minimum'       "INDEX($ds(400000, 2021, 25, HSTACK(DATE({2022;2023}, 6, 30), {30000;30000})), 2, 6)" '27031.17' '0.000001'
 Near 'Div7AS: 25-year remaining term'             "INDEX($ds(400000, 2021, 25), 2, 4)" '25'
 Near 'Div7AS: a supplied rate replaces a built-in' "INDEX($ds(100000, 2023, 7, , , {2024,0.05}), 2, 3)" '0.05' '0.000001'
@@ -585,6 +589,10 @@ Near 'Div7AS: paid out, principal is the balance' "INDEX($dsPayout, 3, 9) - INDE
 $dsCent = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.1}))"
 Near 'Div7AS: a cent less leaves a cent'          "INDEX($dsCent, 3, 11)" '0.01' '0.000001'
 Near 'Div7AS: a cent less falls short $1,400.00'  "INDEX($dsCent, 3, 10)" '1400' '0.000001'
+# A repayment to a tenth of a cent is used as given; the 0.004 it leaves closes at 0.00.
+$dsFraction = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.106}))"
+Near 'Div7AS: a fraction of a cent left closes at 0' "INDEX($dsFraction, 3, 11)" '0' '0.000001'
+Near 'Div7AS: a fraction of a cent, no shortfall' "INDEX($dsFraction, 3, 10)" '0' '0.000001'
 $dsMid = "$ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 52453.67))"
 Near 'Div7AS: paid out to the cent, one row'      "ROWS($dsMid)" '2'
 Near 'Div7AS: paid out to the cent, closes at 0'  "INDEX($dsMid, 2, 11)" '0' '0.000001'

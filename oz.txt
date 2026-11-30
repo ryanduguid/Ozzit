@@ -5587,7 +5587,11 @@ Div7AMinRepaymentλ = LAMBDA(
                     only by the amount paid above the interest. It rounds each balance's interest and the
                     minimum yearly repayment to the cent, half up (BigNumber round(2, ROUND_HALF_UP)), and
                     its total interest, already whole cents. This function rounds at the same steps, and the
-                    closing balance to the cent; s 109E itself prescribes no rounding:
+                    closing balance to the cent, but on an exact half cent the calculator, which cuts the days
+                    over the year's days to 20 places first, can show a cent less (31/365 x 8.77% x 18,250 =
+                    135.935: 135.93 there, 135.94 here). Its total principal is repayments less interest even
+                    above the opening balance; here the principal stops at that balance, as s 109E(7) works out
+                    the amount of the loan repaid. s 109E itself prescribes no rounding:
                     https://www.ato.gov.au/calculators-and-tools/division-7a-calculator-and-decision-tool
 */
 Div7AScheduleλ = LAMBDA(
@@ -5602,16 +5606,16 @@ Div7AScheduleλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])¶" &
-                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →First base: the loan less repayments before LodgmentDay. Interest: daily balance¶               →over the year's days (366 with 29 February). Cents as the ATO calculator rounds¶               →them (30 Nov 2026); s 109E sets none. Unpaid interest and shortfalls leave the¶               →loan as is; no shortfall in a year that repays it. Rates to 2027 built in; rows¶               →stop at a year with none. Not s 109N, s 109R or dividend status.¶" &
+                            "DESCRIPTION:   →Division 7A loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →First base: loan less repayments before LodgmentDay. Interest: daily balance¶               →over the year's days (366 with 29 Feb). Cents as the ATO calculator rounds (30¶               →Nov 2026); s 109E sets none. Unpaid interest and shortfalls leave the loan as¶               →is; no shortfall in a year that repays it. Rates to 2027 built in; rows stop at¶               →a year with none. Not s 109N, 109R or dividend status.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →30 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "LoanAmount     →(Required) The loan unpaid at the end of the year it was made in, 0 or more.¶" &
-                            "LoanYear       →(Required) That income year, by the year its 30 June falls in, 1998 to 2100.¶" &
-                            "Term           →(Required) The loan's term in years, above 0 and at most 25: 7 unless secured (s 109N(3)(a)).¶" &
-                            "Repayments     →(Optional) Two columns, date from 1 July after the loan year and amount of 0 or more. Blank rows skipped.¶" &
-                            "LodgmentDay    →(Optional: Default = no repayment before it) The lodgment day for the loan year's return.¶" &
-                            "Rates          →(Optional) Two columns, income year and benchmark rate, used before the built-in rates.¶" &
+                            "LoanAmount     →(Required) The loan unpaid at the end of its income year, 0 or more.¶" &
+                            "LoanYear       →(Required) That income year, by the year of its 30 June, 1998 to 2100.¶" &
+                            "Term           →(Required) Term in years, above 0 and at most 25: 7 unless secured (s 109N(3)(a)).¶" &
+                            "Repayments     →(Optional) Two columns: date from 1 July after the loan year, amount 0 or more. Blank rows skipped.¶" &
+                            "LodgmentDay    →(Optional: Default = no repayment before it) Lodgment day for the loan year's return.¶" &
+                            "Rates          →(Optional) Two columns, income year and benchmark rate, before the built-in rates.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=CHOOSECOLS(DROP(oz.Div7AScheduleλ(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11)¶" &
@@ -5674,8 +5678,8 @@ Div7AScheduleλ = LAMBDA(
             Left, ROUNDUP( Term - k + 1, 0),
             Minimum, ROUND( PMT( Rate, Left, -Base), 2),
             Interest, SUM( MAP( UNIQUE( VSTACK( Start, IF( In, Dates, Start))), LAMBDA( b, ROUND( ( MIN( IF( In * ( Dates > b), Dates, Start + Days)) - b) / Days * Rate * MAX( 0, Opening - SUM( Got * ( Dates <= b))), 2)))),
-            Principal, MAX( 0, Paid - Interest),
-            Closing, ROUND( MAX( 0, Opening - Principal), 2),
+            Principal, MIN( Opening, MAX( 0, Paid - Interest)),
+            Closing, ROUND( Opening - Principal, 2),
             IF( AND( k > 1, Opening <= 0), Acc,
             VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, ( Closing > 0) * MAX( 0, Minimum - Paid), Closing)))))), 1),
         Result,         VSTACK( {"Income year", "Opening balance", "Benchmark rate s 109N(2)", "Remaining term s 109E(6)", "Base s 109E(3), (6)",
