@@ -1640,17 +1640,17 @@ fn pcg_refusals() -> Vec<Case> {
     let tax = "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000.";
     let bench = "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100).";
     [
-        ("negative".into(), "-1,600000,{1}", amount),
-        ("too_large".into(), "1E10,1E10,{1}", amount),
-        ("text".into(), "\"1\",600000,{1}", amount),
-        ("two_cells".into(), "{1,2},600000,{1}", amount),
-        ("no_entitlement".into(), "0,0,{1}", base),
-        ("above_entitlement".into(), "600000.01,600000,{1}", base),
-        ("three_columns".into(), "1,600000,{1,2,3}", tax),
-        ("negative_tax".into(), "1,600000,{1;-1}", tax),
-        ("tax_total".into(), "1,600000,{6E9;6E9}", tax),
-        ("zero_benchmark".into(), "1,600000,{1},0", bench),
-        ("remuneration_alone".into(), "1,600000,{1},,5", bench),
+        ("negative", "-1,600000,{1}", amount),
+        ("too_large", "1E10,1E10,{1}", amount),
+        ("text", "\"1\",600000,{1}", amount),
+        ("two_cells", "{1,2},600000,{1}", amount),
+        ("no_entitlement", "0,0,{1}", base),
+        ("above_entitlement", "600000.01,600000,{1}", base),
+        ("three_columns", "1,600000,{1,2,3}", tax),
+        ("negative_tax", "1,600000,{1;-1}", tax),
+        ("tax_total", "1,600000,{6E9;6E9}", tax),
+        ("zero_benchmark", "1,600000,{1},0", bench),
+        ("remuneration_alone", "1,600000,{1},,5", bench),
     ]
     .into_iter()
     .map(|(id, args, message)| {
