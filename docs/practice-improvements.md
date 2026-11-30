@@ -47,13 +47,13 @@ The public pages below were checked on 18 October 2026. This compares their
 documented features, not the correctness of their private workbooks. No account,
 trial, purchase or form submission was used.
 
-| Source | Publicly documented pattern | Decision for Ozzit |
+| Kind of tool | Publicly documented pattern | Decision for Ozzit |
 | --- | --- | --- |
-| [Accountants Desktop](https://accountantsdesktop.com.au/) | Excel templates, JobPapers, checklists, technical references and current/prior-year rates, grouped for practice work. | Give users a task-based entry point, traceable assumptions and visible missing inputs. Keep taxpayer data local. Do not reproduce its private JobPapers or rate library. |
-| [CCH iKnowConnect Practical Tools](https://www.wolterskluwer.com/en-au/solutions/cch-iknowconnect/practical-tools) | Calculators and workpapers alongside procedures, examples and checklists, organised by year end, special transactions, client management and practice management. | Document how each calculation is used and what evidence it cannot replace. Keep professional judgement distinct from arithmetic. |
-| [Australianbiz](https://www.australianbiz.com.au/default.aspx) | SME financial templates and calculators, including cash-flow budgets, hire-purchase amortisation, KPIs and loan repayments. | Reuse Ozzit's existing cash forecast, amortisation and ratios. Add a working-capital cash estimate that turns day assumptions into amounts. |
-| [Vertex42 financial calculators](https://www.vertex42.com/Calculators/financial-calculators.html) | Loan, balloon, debt, budget and business calculators with explanations and assumptions. Its [break-even page](https://www.vertex42.com/ExcelTemplates/breakeven-analysis.html) explains contribution and target-profit arithmetic. | Add a simple fixed-rate offer comparison and an independently written cost-volume-profit sheet. Do not copy downloadable files or their layouts. |
-| [Moneysmart mortgage calculator](https://moneysmart.gov.au/home-loans/mortgage-calculator) | Repayment and fee inputs, rate-change exploration and explicit modelling assumptions. | Show both payments and total outlay, identify fees separately and expose a user-supplied rate shock. Do not import its defaults or claim a lender's assessment. |
+| A desktop tax workpaper suite | Excel templates, job papers, checklists, technical references and current/prior-year rates, grouped for practice work. | Give users a task-based entry point, traceable assumptions and visible missing inputs. Keep taxpayer data local. Do not reproduce its private job papers or rate library. |
+| A practice-management add-in from a tax publisher | Calculators and workpapers alongside procedures, examples and checklists, organised by year end, special transactions, client management and practice management. | Document how each calculation is used and what evidence it cannot replace. Keep professional judgement distinct from arithmetic. |
+| A small-business template and calculator site | SME financial templates and calculators, including cash-flow budgets, hire-purchase amortisation, KPIs and loan repayments. | Reuse Ozzit's existing cash forecast, amortisation and ratios. Add a working-capital cash estimate that turns day assumptions into amounts. |
+| A general financial calculator library | Loan, balloon, debt, budget and business calculators with explanations and assumptions, and a break-even page that explains contribution and target-profit arithmetic. | Add a simple fixed-rate offer comparison and an independently written cost-volume-profit sheet. Do not copy downloadable files or their layouts. |
+| A government mortgage calculator | Repayment and fee inputs, rate-change exploration and explicit modelling assumptions. | Show both payments and total outlay, identify fees separately and expose a user-supplied rate shock. Do not import its defaults or claim a lender's assessment. |
 
 ## Improvement decisions
 
