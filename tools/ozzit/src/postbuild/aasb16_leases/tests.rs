@@ -107,7 +107,7 @@ fn add_to_src_appends_after_a_final_newline_either_way() {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect::<String>(),
-        "8289b800977685a006c45b1b87e9341f3e7d459e826e98d061eabbecb7489baa"
+        "c647d51a2bd581270557c88a97b5766abc0faf657c5d14382c94b9e13c0377d6"
     );
 }
 #[test]

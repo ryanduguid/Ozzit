@@ -2260,7 +2260,7 @@
     "formula": "=oz.Division296Projectionλ({1;2},{0},{1;1},{2027;2027})",
     "expected": [
       [
-        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape."
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
       ]
     ]
   },
@@ -2269,7 +2269,43 @@
     "formula": "=oz.Division296Projectionλ({1,2},{0,0},{1,1},{2027,2027})",
     "expected": [
       [
-        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape."
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_closing_rows",
+    "formula": "=oz.Division296Projectionλ({1;1},{0;0},{1},{2027;2027})",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_year_rows",
+    "formula": "=oz.Division296Projectionλ({1;1},{0;0},{1;1},{2028},{140;140},140)",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_cpi_rows",
+    "formula": "=oz.Division296Projectionλ({1;1},{0;0},{1;1},{2028;2029},{140},140)",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_two_bases",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140},{140;150})",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
       ]
     ]
   },
@@ -2328,6 +2364,15 @@
     ]
   },
   {
+    "id": "division_296_projection_refuses_huge_balance",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1E13},{2027})",
+    "expected": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ]
+  },
+  {
     "id": "division_296_projection_refuses_no_opening_later",
     "formula": "=oz.Division296Projectionλ({1},{\"\"},{1},{2028},{140},140)",
     "expected": [
@@ -2366,6 +2411,33 @@
   {
     "id": "division_296_projection_refuses_four_places",
     "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140.0001},140)",
+    "expected": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_zero_cpi",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{0},140)",
+    "expected": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_cpi_10000",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{10000},140)",
+    "expected": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_base_four_places",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140},140.0001)",
     "expected": [
       [
         "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
