@@ -62,7 +62,7 @@ pub fn read_me(sheet_names: &[&'static str]) -> Sheet {
     }
     s.note(
         "B36",
-        "Sources and coverage: docs/between-spreadsheets.md and docs/practice-improvements.md.",
+        "Sources and coverage: docs/practice-improvements.md.",
     );
     s.note(
         "B38",

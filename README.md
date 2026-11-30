@@ -111,7 +111,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Loan schedule | `=oz.Amortiseλ(Principals, APRs, Terms, StartDates)` | [100,000 at 5% over 60 months](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | Depreciation | `=oz.DiminishingValueλ(Cost, Life)` | [1,000 over 5 years](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | AASB 16 lease | `=oz.LeaseScheduleλ(Payments, Rate, [InAdvance])` for the liability, `=oz.ROUScheduleλ(Cost, Periods)` for the right-of-use asset | [Lessee functions and rate conversion](docs/australian-modelling.md#aasb-16-leases) |
-| Practice or business calculator | Open the [standalone companion](templates/practice-calculators.xlsx); select one of its 21 calculators | [Inputs, assumptions and coverage](docs/between-spreadsheets.md) |
+| Practice or business calculator | Open the [standalone companion](templates/practice-calculators.xlsx); select one of its 21 calculators | [Inputs, assumptions and limits](docs/practice-improvements.md#using-the-companion) |
 | PAYG withholding, from v3.7.0 | `=oz.PAYGWithholdingλ(Earnings, Coefficients, [Period])` with the payee's coefficients from the ATO's Schedule 1 | [What it applies and leaves out](docs/australian-modelling.md#payg-withholding) |
 | Lease journals, from v3.8.0 | `=oz.LeaseJournalλ(LeaseSchedule, ROUSchedule, [Accounts])` from the 2 lease schedules | [Entries and AASB 16 paragraphs](docs/australian-modelling.md#lease-journals) |
 | Hire purchase or chattel mortgage, from v3.8.0 | `=oz.HPScheduleλ(Financed, AnnualRate, Periods, [PeriodsPerYear], [InAdvance], [Balloon])`, journalled by `=oz.HPJournalλ(HPSchedule, [Accounts])` | [Schedule, rounding and journal](docs/australian-modelling.md#hire-purchase-and-chattel-mortgages) |
@@ -250,7 +250,6 @@ Reference:
 Background:
 
 - [Comparing a modelling schedule with an accounting carrying amount](docs/depreciation-comparison.md)
-- [Practice calculators and Between The Spreadsheets coverage](docs/between-spreadsheets.md): 21 standalone arithmetic workflows and the remaining gaps across its 32 public product listings.
 - [Similar tools, improvement decisions and Mermaid colours](docs/practice-improvements.md)
 - [Modelling conventions: where Ozzit follows or departs from the FAST Standard and the ICAEW Financial Modelling Code](docs/modelling-conventions.md)
 
@@ -275,7 +274,7 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.8.0
 `4c9daa4b5018653c22412da18cb310850ad30c7b`; GitHub reports its
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.8.0) immutable. [The v3.8.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
 
-v3.8.0 `ozzit.xlsx` SHA-256: `6395c321ec12a1c77ae5a62c79cb9784f3bf99a408b8c1f97df278d15b13499a` (553,054 bytes), the same bytes as the release asset. `main` is ahead of that tag, so the file you clone is not the file the release ships: the tracked `ozzit.xlsx` is SHA-256 `d8d2b9c3068afe8d598cb9468fcb49f81e99334a1c9c7346d3ca477f2c8eacb2` (599,059 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests, and adds the changes listed under Unreleased in the [changelog](CHANGELOG.md). On 29 November 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,363 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+v3.8.0 `ozzit.xlsx` SHA-256: `6395c321ec12a1c77ae5a62c79cb9784f3bf99a408b8c1f97df278d15b13499a` (553,054 bytes), the same bytes as the release asset. `main` is ahead of that tag, so the file you clone is not the file the release ships: the tracked `ozzit.xlsx` is SHA-256 `319ec7cf7bd0b5f6310db1dd4536c4f20776b74f7508ca2202180a8793c0ef9e` (598,830 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests, and adds the changes listed under Unreleased in the [changelog](CHANGELOG.md). On 30 November 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,363 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)

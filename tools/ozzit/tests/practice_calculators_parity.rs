@@ -645,6 +645,28 @@ fn contrast(fg: &str, bg: &str) -> f64 {
 }
 
 #[test]
+fn candidate_and_shipped_template_each_hold_one_core_properties_part() {
+    // Excel ignores a core-properties relationship of the wrong type and saves a
+    // second part beside it, so both the builder and the shipped file are checked.
+    const CORE: &str =
+        "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
+    let shipped = read_parts(&root().join("templates/practice-calculators.xlsx")).unwrap();
+    for parts in [build_parts().unwrap(), shipped] {
+        let rels_xml = part_text(&parts, "_rels/.rels");
+        let doc = parse_xml(&rels_xml);
+        let targets = elements(doc.root_element())
+            .filter(|r| {
+                r.attribute("Type")
+                    .is_some_and(|t| t.ends_with("/core-properties"))
+            })
+            .map(|r| (r.attribute("Type").unwrap(), r.attribute("Target").unwrap()))
+            .collect::<Vec<_>>();
+        assert_eq!(targets, [(CORE, "docProps/core.xml")]);
+        assert!(!parts.contains_key("docProps/core0.xml"));
+    }
+}
+
+#[test]
 fn candidate_passes_structural_navigation_and_contrast_gates() {
     let parts = build_parts().unwrap();
     assert!(

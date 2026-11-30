@@ -5,8 +5,8 @@ For a separate contract workpaper, see [Retention reconciliation](RETENTION.md).
 For 21 practice workflows, including construction WIP, KPI awards, asset
 disposal, approved exit pay, assessed-tax cash, investments and review actions,
 open [practice-calculators.xlsx](practice-calculators.xlsx). Its
-[guide and 32-product coverage report](../docs/between-spreadsheets.md) explain
-the supplied assumptions, native test and features that remain unimplemented.
+[guide](../docs/practice-improvements.md) explains the supplied assumptions,
+native test and workflows that remain unimplemented.
 
 `13-week-cash-flow-forecast.xlsx` is a standalone weekly liquidity model for Australian FP&A practitioners, finance operators and small-business owners. It uses native Excel formulas and is intended for Microsoft 365 or Excel 2024 and later.
 
