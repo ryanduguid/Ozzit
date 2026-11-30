@@ -537,10 +537,10 @@ foreach ($r in @(@('1000, 0, 5', $d7Rate),
                  @('{1000;2000}, 8.77%, {5;""}', $d7Term))) {
     Same "Div7A refuses ($($r[0]))" "LET(x, $d7($($r[0])), $one)" $r[1]
 }
-# Div7AScheduleλ: the ATO's worked examples (Division 7A loans page), a leap year, a shortfall, an early
+# Div7ASchedule: the ATO's worked examples (Division 7A loans page), a leap year, a shortfall, an early
 # full repayment, a 25-year loan and the refusals. Expected values are from s 109E worked by hand.
 $ds = "oz.Div7ASchedule$L"
-$dsAto = "$ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,5.95%;2016,5.45%})"
+$dsAto = "$ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545})"
 Near 'Div7AS: no row for the loan year'           "INDEX($dsAto, 2, 1)" '2015'
 Near 'Div7AS: ATO 2015 base, $55,000'             "INDEX($dsAto, 2, 5)" '55000' '0.000001'
 Near 'Div7AS: ATO 2015 minimum, $9,835'           "ROUND(INDEX($dsAto, 2, 6), 0)" '9835'
@@ -555,7 +555,7 @@ Near 'Div7AS: 2016 unpaid is all shortfall'       "INDEX($dsAto, 3, 10) - INDEX(
 Near 'Div7AS: a shortfall does not reduce the loan' "INDEX($dsAto, 3, 11)" '50429.64521' '0.00001'
 Near 'Div7AS: it stops before 2017, with no rate' "ROWS($dsAto)" '3'
 Same 'Div7AS: the interest header cites s 109E(7)' "INDEX($dsAto, 1, 8)" 'Interest s 109E(7), daily balance'
-Near 'Div7AS: no lodgment day, no early base cut' "INDEX($ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), , {2015,5.95%;2016,5.45%}), 2, 5)" '75000' '0.000001'
+Near 'Div7AS: no lodgment day, no early base cut' "INDEX($ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), , {2015,0.0595;2016,0.0545}), 2, 5)" '75000' '0.000001'
 Near 'Div7AS: leap year 2024 over 366 days'       "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 3, 1), 20000)), 2, 8)" '7718.666667' '0.00001'
 Near 'Div7AS: a full leap year is the rate once'  "INDEX($ds(100000, 2023, 7), 2, 8)" '8270' '0.000001'
 Near 'Div7AS: leap-year loan runs to 2027'        "ROWS($ds(100000, 2023, 7, HSTACK(DATE(2024, 3, 1), 20000)))" '5'
@@ -566,7 +566,7 @@ Near 'Div7AS: early full repayment interest'      "INDEX($ds(50000, 2025, 7, HST
 Near 'Div7AS: early full repayment, one row'      "ROWS($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)))" '2'
 Near 'Div7AS: 25-year secured loan minimum'       "INDEX($ds(400000, 2021, 25, HSTACK(DATE({2022;2023}, 6, 30), {30000;30000})), 2, 6)" '27031.17037' '0.00001'
 Near 'Div7AS: 25-year remaining term'             "INDEX($ds(400000, 2021, 25), 2, 4)" '25'
-Near 'Div7AS: a supplied rate replaces a built-in' "INDEX($ds(100000, 2023, 7, , , {2024,5%}), 2, 3)" '0.05' '0.000001'
+Near 'Div7AS: a supplied rate replaces a built-in' "INDEX($ds(100000, 2023, 7, , , {2024,0.05}), 2, 3)" '0.05' '0.000001'
 Near 'Div7AS: an error amount shows'              "--ISNA($ds(NA(), 2023, 7))" '1'
 $dsLoan = "Div7ASchedule$L needs one LoanAmount from 0 to under 1E13, a whole LoanYear from 1998 to 2100 and a Term above 0 and at most 25 (s 109N(3))."
 $dsPays = 'Repayments must be 2 columns, date and amount of 0 or more, dated from 1 July after LoanYear to the last year with a rate.'

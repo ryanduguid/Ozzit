@@ -226,8 +226,27 @@ fn reproduces_the_financial_module(spec: &Spec) {
 }
 
 fn reproduces_the_module(spec: &Spec, module: &str) {
+    reproduces_the_module_before(spec, module, &[]);
+}
+
+/// As `reproduces_the_module`, on the module with the later passes that write
+/// inside this pass's rows and blocks removed first, newest first.
+fn reproduces_the_module_before(spec: &Spec, module: &str, later: &[&Spec]) {
+    let published = std::fs::read_to_string(root().join(format!("src/{module}.txt"))).unwrap();
+    let current = later
+        .iter()
+        .rev()
+        .fold(published, |text, &s| without(s, module, &text));
+    let absent = without(spec, module, &current);
+    assert_eq!(
+        add_to_src(spec, &tables(spec), module, &absent).unwrap(),
+        current
+    );
+}
+
+/// The module text with the pass's About rows and blocks removed and its swaps undone.
+fn without(spec: &Spec, module: &str, current: &str) -> String {
     let t = tables(spec);
-    let current = std::fs::read_to_string(root().join(format!("src/{module}.txt"))).unwrap();
     let about = lookup_about(&t.about, module);
     let at = current.find(&about.anchor).unwrap();
     let indent = &current[current[..at].rfind('\n').unwrap() + 1..at];
@@ -267,7 +286,7 @@ fn reproduces_the_module(spec: &Spec, module: &str) {
     for (old, new) in &about.swaps {
         absent = absent.replacen(new, old, 1);
     }
-    assert_eq!(add_to_src(spec, &t, module, &absent).unwrap(), current);
+    absent
 }
 
 #[test]
@@ -287,7 +306,8 @@ fn income_tax_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn div7a_min_repayment_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[9]);
+    // The schedule's row and block follow the minimum repayment's.
+    reproduces_the_module_before(&SPECS[9], "Financial", &[&SPECS[21]]);
 }
 
 #[test]
@@ -297,7 +317,8 @@ fn margin_scheme_gst_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn fbt_gross_up_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[11]);
+    // The schedule's row sits between this pass's anchor and heading.
+    reproduces_the_module_before(&SPECS[11], "Financial", &[&SPECS[21]]);
 }
 
 #[test]

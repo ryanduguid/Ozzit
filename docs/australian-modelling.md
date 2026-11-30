@@ -82,6 +82,7 @@ Both stop at 30 June 2027: the [Treasury Laws Amendment (Tax Reform No. 1) Act 2
 | Closing balance | opening balance less principal |
 
 A schedule stops before the first year without a rate, because a year's rate is published only just before it starts. On the ATO's worked example (a $75,000 loan in 2014, $20,000 repaid on 31 August 2014 and $8,000 on 30 May 2015, lodgment on 15 May 2015, 5.95% and 5.45%), the 2015 row gives a base of $55,000, a minimum of $9,834.92, interest of $3,429.65 and a closing balance of $50,429.65, and the 2016 minimum is $10,078.96: the ATO's $9,835, $3,430, $50,430 and $10,079 after rounding. It is arithmetic only: whether the loan meets s 109N, which payments s 109R disregards, refinancing and later security (ss 109E(3A) and (3B), 109N(3A) to (3D)), substituted accounting periods and whether a shortfall is a dividend stay with the reviewer.
+
 ## Margin scheme GST
 
 `oz.MarginSchemeGSTλ(Consideration, MarginBase)` returns the GST on each taxable supply of real property under the margin scheme: 1/11 of the amount by which the consideration exceeds the margin base, under section 75-10 of the [A New Tax System (Goods and Services Tax) Act 1999](https://www.legislation.gov.au/C2004A00446/latest/text). When the consideration does not exceed the base there is no margin, and the GST is 0. The result is not rounded; section 9-90(1) rounds the GST on an invoice with one taxable supply to the nearest cent.

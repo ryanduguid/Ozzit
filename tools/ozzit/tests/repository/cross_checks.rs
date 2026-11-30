@@ -10,7 +10,9 @@
 //! `benchmark_arithmetic`, and the variance and financial-year period functions
 //! from their definitions with calendar dates, and the balancing adjustment from
 //! ITAA 1997 s 40-285 and s 40-290(2) in the Act's own order, and Division 296 tax
-//! from ITAA 1997 ss 296-40 and 296-45 and the Imposition Act's rates.
+//! from ITAA 1997 ss 296-40 and 296-45 and the Imposition Act's rates, and the
+//! Division 7A loan schedule from ITAA 1936 s 109E, its interest worked in
+//! segments between repayment dates over the days in the income year.
 //!
 //! The lease scenarios follow the patterns of the IFRS 16 illustrative examples
 //! the AASB reproduces (Example 13, initial measurement and a change in lease
@@ -18,9 +20,9 @@
 //! an unchanged rate). Every input below is invented for these fixtures; none is
 //! taken from those examples.
 //!
-//! The loan cases mirror what the Moneysmart mortgage calculator and the
-//! AussieCalcs Division 7A calculator compute, with inputs of our own. Neither
-//! site's terms were found, so nothing is taken from them; their results are not
+//! The loan cases mirror what the Moneysmart mortgage calculator and a published
+//! Division 7A calculator compute, with inputs of our own. Neither site's terms
+//! were found, so nothing is taken from them; their results are not
 //! evidence here until a person enters the same inputs by hand and records the
 //! outcome.
 //!
@@ -320,7 +322,12 @@ fn lease_remeasure_cases() -> Vec<Case> {
 }
 
 fn loan_cases() -> Vec<Case> {
-    [mortgage_cases(), division_7a_cases()].concat()
+    [
+        mortgage_cases(),
+        division_7a_cases(),
+        div7a_schedule_cases(),
+    ]
+    .concat()
 }
 
 fn mortgage_cases() -> Vec<Case> {
@@ -393,6 +400,168 @@ fn division_7a_cases() -> Vec<Case> {
         ]);
     }
     cases
+}
+
+/// The ATO's benchmark rates by the year an income year's 30 June falls in.
+const DIV7A_RATES: [(i16, f64); 6] = [
+    (2022, 0.0452),
+    (2023, 0.0477),
+    (2024, 0.0827),
+    (2025, 0.0877),
+    (2026, 0.0837),
+    (2027, 0.0877),
+];
+
+/// A Division 7A loan schedule worked the way the ATO's calculator works it, one
+/// balance a segment between repayment dates rather than day by day: ITAA 1936
+/// s 109E(3) to (7), the minimum from the closed-form annuity factor. The rows are
+/// year, opening, rate, remaining term, base, minimum, repayments, interest,
+/// principal, shortfall and closing, until repaid or the first year with no rate.
+fn div7a_schedule(
+    loan: f64,
+    loan_year: i16,
+    term: i16,
+    repayments: &[(Date, f64)],
+    lodgment: Option<Date>,
+    rates: &[(i16, f64)],
+) -> Json {
+    let mut rows = vec![];
+    let mut opening = loan;
+    for k in 1..=term {
+        let year = loan_year + k;
+        let Some(&(_, rate)) = rates.iter().chain(&DIV7A_RATES).find(|(y, _)| *y == year) else {
+            break;
+        };
+        if k > 1 && opening <= 0.0 {
+            break;
+        }
+        let (start, end) = (date(year - 1, 7, 1), date(year, 6, 30));
+        let mut pays: Vec<(Date, f64)> = repayments
+            .iter()
+            .copied()
+            .filter(|(day, _)| (start..=end).contains(day))
+            .collect();
+        pays.sort_by_key(|&(day, _)| day);
+        let paid: f64 = pays.iter().map(|&(_, amount)| amount).sum();
+        let early: f64 = pays
+            .iter()
+            .filter(|&&(day, _)| k == 1 && lodgment.is_some_and(|l| day < l))
+            .map(|&(_, amount)| amount)
+            .sum();
+        let base = (opening - early).max(0.0);
+        let left = term - k + 1;
+        let minimum = if base > 0.0 {
+            base / annuity(rate, left.into())
+        } else {
+            0.0
+        };
+        let interest = div7a_interest(opening, rate, start, end, &pays);
+        let principal = opening.min((paid - interest).max(0.0));
+        rows.push(Json::Array(vec![
+            int(year.into()),
+            float(opening),
+            float(rate),
+            int(left.into()),
+            float(base),
+            float(minimum),
+            float(paid),
+            float(interest),
+            float(principal),
+            float((minimum - paid).max(0.0)),
+            float(opening - principal),
+        ]));
+        opening -= principal;
+    }
+    Json::Array(rows)
+}
+
+/// A year's interest: each segment's balance for its days, over the days in the
+/// income year. A repayment lowers the balance from its own date; the last segment
+/// ends on 30 June.
+fn div7a_interest(opening: f64, rate: f64, start: Date, end: Date, pays: &[(Date, f64)]) -> f64 {
+    let days = |from: Date, to: Date| f64::from((to - from).get_days());
+    let (mut owing, mut from, mut weighted) = (opening, start, 0.0);
+    for &(day, amount) in pays {
+        weighted += owing.max(0.0) * days(from, day);
+        owing -= amount;
+        from = day;
+    }
+    weighted += owing.max(0.0) * (days(from, end) + 1.0);
+    rate * weighted / (days(start, end) + 1.0)
+}
+
+/// Label, loan, loan year, term, repayments, lodgment day and rates.
+type Div7AVector<'a> = (
+    &'a str,
+    f64,
+    i16,
+    i16,
+    &'a [(Date, f64)],
+    Option<Date>,
+    &'a [(i16, f64)],
+);
+
+/// The call with the optional arguments the vector uses, a date as its Excel serial.
+fn div7a_formula(&(_, loan, year, term, pays, lodgment, rates): &Div7AVector) -> String {
+    let day = |d: Date| serial(d.year(), d.month(), d.day()).to_string();
+    let constant = |rows: Vec<String>| format!("{{{}}}", rows.join(";"));
+    let mut args = vec![r(loan), year.to_string(), term.to_string()];
+    if !pays.is_empty() || lodgment.is_some() || !rates.is_empty() {
+        args.push(if pays.is_empty() {
+            String::new()
+        } else {
+            constant(
+                pays.iter()
+                    .map(|&(d, a)| format!("{},{}", day(d), r(a)))
+                    .collect(),
+            )
+        });
+    }
+    if lodgment.is_some() || !rates.is_empty() {
+        args.push(lodgment.map_or_else(String::new, day));
+    }
+    if !rates.is_empty() {
+        args.push(constant(
+            rates
+                .iter()
+                .map(|&(y, rate)| format!("{y},{}", r(rate)))
+                .collect(),
+        ));
+    }
+    format!("=DROP(oz.Div7AScheduleλ({}),1)", args.join(","))
+}
+
+fn div7a_schedule_cases() -> Vec<Case> {
+    let ato = [(date(2014, 8, 31), 20_000.0), (date(2015, 5, 30), 8_000.0)];
+    let (lodged, ato_rates) = (Some(date(2015, 5, 15)), [(2015, 0.0595), (2016, 0.0545)]);
+    let leap = [(date(2024, 3, 1), 20_000.0)];
+    let short = [(date(2024, 6, 30), 5_000.0)];
+    let early = [(date(2026, 1, 31), 53_000.0)];
+    let last = [(date(2026, 6, 30), 33_000.0), (date(2027, 6, 30), 40_000.0)];
+    let secured = [(date(2022, 6, 30), 30_000.0), (date(2023, 6, 30), 30_000.0)];
+    let vectors: [Div7AVector; 6] = [
+        // The ATO's worked example: a repayment before the lodgment day, rates given.
+        ("ato", 75_000.0, 2014, 7, &ato, lodged, &ato_rates),
+        // 2023-24 holds 29 February: 244 days at 100,000 and 122 at 80,000, over 366.
+        ("leap", 100_000.0, 2023, 7, &leap, None, &[]),
+        // Less paid than the interest: no principal, the loan unchanged.
+        ("shortfall", 100_000.0, 2023, 7, &short, None, &[]),
+        ("early", 50_000.0, 2025, 7, &early, None, &[]),
+        // The term's final year, remaining term 1, more paid than is owing.
+        ("final", 60_000.0, 2025, 2, &last, None, &[]),
+        // A 25-year secured loan stops after 2027, the last year with a rate.
+        ("secured", 400_000.0, 2021, 25, &secured, None, &[]),
+    ];
+    vectors
+        .iter()
+        .map(|v @ &(label, loan, year, term, pays, lodgment, rates)| {
+            case(
+                format!("div7a_schedule_{label}"),
+                div7a_formula(v),
+                div7a_schedule(loan, year, term, pays, lodgment, rates),
+            )
+        })
+        .collect()
 }
 
 fn ato_cases() -> Vec<Case> {
@@ -1334,6 +1503,57 @@ fn the_hand_checks_behind_the_references() {
     assert_eq!(
         lump_sum_arrears(55_001, 55_001, 2026, &[(2024, 5_000, 40_000)]),
         0.0
+    );
+}
+
+#[test]
+fn the_div7a_schedule_by_hand() {
+    let grid = |cases: &[Case], label: &str| -> Vec<Vec<f64>> {
+        let (_, _, rows) = cases
+            .iter()
+            .find(|(id, _, _)| id == &format!("div7a_schedule_{label}"))
+            .expect("a schedule case");
+        list(rows)
+            .iter()
+            .map(|row| list(row).iter().map(number).collect())
+            .collect()
+    };
+    let cases = div7a_schedule_cases();
+    // The ATO's example to the dollar: minimum $9,835, interest $3,430 (5.95% on
+    // 75,000 x 61/365, 55,000 x 272/365 and 47,000 x 32/365), closing $50,430, then
+    // a 2016 minimum of $10,079 with nothing paid, so all of it falls short.
+    let ato = grid(&cases, "ato");
+    assert_eq!(ato.len(), 2);
+    let dollars = |v: f64| v.round();
+    assert_eq!(
+        [ato[0][4], ato[0][5], ato[0][7], ato[0][10]].map(dollars),
+        [55_000.0, 9_835.0, 3_430.0, 50_430.0]
+    );
+    assert_eq!([ato[1][5], ato[1][9]].map(dollars), [10_079.0, 10_079.0]);
+    assert_eq!(ato[1][10], ato[0][10]);
+    // 8.27% x (100,000 x 244 + 80,000 x 122) / 366; over 365 it would be 7,739.81.
+    let leap = grid(&cases, "leap");
+    assert!((leap[0][7] - 7_718.666_667).abs() < 1e-6, "{}", leap[0][7]);
+    // 5,000 paid against 8,268.87 of interest: nothing repaid, 14,384.96 short.
+    let short = grid(&cases, "shortfall");
+    assert_eq!([short[0][8], short[0][10]], [0.0, 100_000.0]);
+    assert!(
+        (short[0][9] - 14_384.962_86).abs() < 1e-5,
+        "{}",
+        short[0][9]
+    );
+    let early = grid(&cases, "early");
+    assert_eq!((early.len(), early[0][10]), (1, 0.0));
+    // The final year's minimum is a year's interest on the base and the base itself.
+    let last = grid(&cases, "final");
+    assert_eq!((last.len(), last[1][3], last[1][10]), (2, 1.0, 0.0));
+    assert!((last[1][5] - last[1][4] * 1.0877).abs() < 1e-9);
+    let secured = grid(&cases, "secured");
+    assert_eq!((secured.len(), secured[5][0]), (6, 2027.0));
+    assert!(
+        (secured[0][5] - 27_031.170_37).abs() < 1e-5,
+        "{}",
+        secured[0][5]
     );
 }
 
