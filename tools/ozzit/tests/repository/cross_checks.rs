@@ -1442,7 +1442,13 @@ fn income_test_cases() -> Vec<Case> {
 const PCG_EDGES: [[(i64, bool); 5]; 3] = [
     [(90, true), (75, true), (60, true), (50, false), (25, true)],
     [(40, true), (35, true), (30, false), (25, true), (20, true)],
-    [(200, true), (150, true), (100, true), (90, true), (70, true)],
+    [
+        (200, true),
+        (150, true),
+        (100, true),
+        (90, true),
+        (70, true),
+    ],
 ];
 
 /// An amount in whole cents, half away from zero as Excel's ROUND.
@@ -1456,7 +1462,10 @@ fn pcg_score(factor: usize, amount: i64, base: i64) -> i64 {
     let below = PCG_EDGES[factor]
         .iter()
         .filter(|&&(edge, strict)| {
-            let (part, whole) = (100 * i128::from(amount), i128::from(edge) * i128::from(base));
+            let (part, whole) = (
+                100 * i128::from(amount),
+                i128::from(edge) * i128::from(base),
+            );
             if strict { part <= whole } else { part < whole }
         })
         .count();
@@ -1480,19 +1489,25 @@ fn profit_allocation(v: &PcgVector) -> (Vec<[f64; 4]>, i64, &'static str) {
     let whole = ret == ent;
     let s1 = pcg_score(0, ret, ent);
     let s2 = if whole { 0 } else { pcg_score(1, paid, ent) };
-    let ratio = |a: i64, b: i64| a as f64 / b as f64;
-    let mut rows = vec![
-        [ret as f64 / 100.0, ent as f64 / 100.0, ratio(ret, ent), s1 as f64],
-        [paid as f64 / 100.0, ent as f64 / 100.0, ratio(paid, ent), s2 as f64],
-    ];
+    let line = |a: i64, b: i64, score: i64| {
+        [a as f64 / 100.0, b as f64 / 100.0, a as f64 / b as f64, score as f64]
+    };
+    let mut rows = vec![line(ret, ent, s1), line(paid, ent, s2)];
     let s3 = benchmark.map_or(0, |benchmark| {
-        let (rem, ben) = (to_cents(remuneration.unwrap_or(*returned)), to_cents(benchmark));
+        let (rem, ben) = (
+            to_cents(remuneration.unwrap_or(*returned)),
+            to_cents(benchmark),
+        );
         let s3 = if whole { 0 } else { pcg_score(2, rem, ben) };
-        rows.push([rem as f64 / 100.0, ben as f64 / 100.0, ratio(rem, ben), s3 as f64]);
+        rows.push(line(rem, ben, s3));
         s3
     });
     let total = s1 + s2 + s3;
-    let (green, amber) = if benchmark.is_some() { (10, 12) } else { (7, 8) };
+    let (green, amber) = if benchmark.is_some() {
+        (10, 12)
+    } else {
+        (7, 8)
+    };
     let zone = if whole || total <= green {
         "Green: low risk"
     } else if total <= amber {
@@ -1551,7 +1566,11 @@ fn pcg_case(v: &PcgVector) -> Case {
         text(zone),
         float(total as f64),
     ]));
-    case(format!("pcg_2021_4_{}", v.0), pcg_formula(v), Json::Array(grid))
+    case(
+        format!("pcg_2021_4_{}", v.0),
+        pcg_formula(v),
+        Json::Array(grid),
+    )
 }
 
 /// The tax rows of a column of amounts, one for each person or entity.
@@ -1559,15 +1578,61 @@ fn pcg_column(amounts: &[f64]) -> Vec<Vec<f64>> {
     amounts.iter().map(|&x| vec![x]).collect()
 }
 
+fn pcg_two(label: &str, returned: f64, entitlement: f64, tax: &[f64]) -> PcgVector {
+    (label.into(), returned, entitlement, pcg_column(tax), None, None)
+}
+
+fn pcg_three(label: &str, returned: f64, entitlement: f64, tax: &[f64], benchmark: f64) -> PcgVector {
+    (label.into(), returned, entitlement, pcg_column(tax), Some(benchmark), None)
+}
+
+/// PCG 2021/4 case studies 1 to 12.
+fn pcg_case_studies() -> Vec<PcgVector> {
+    vec![
+        pcg_two("case_1", 330_000.0, 600_000.0, &[119_167.0, 70_200.0]),
+        pcg_two(
+            "case_2",
+            480_000.0,
+            880_000.0,
+            &[186_667.0, 83_200.0, 16_467.0],
+        ),
+        pcg_two("case_3", 162_500.0, 250_000.0, &[45_192.0, 22_750.0]),
+        pcg_two("case_4", 325_000.0, 500_000.0, &[116_916.0, 49_817.0]),
+        pcg_two("case_5", 300_000.0, 500_000.0, &[105_666.0, 52_000.0]),
+        pcg_two("case_6", 65_000.0, 65_000.0, &[11_592.0]),
+        pcg_three(
+            "case_7",
+            360_000.0,
+            600_000.0,
+            &[132_667.0, 51_667.0, 15_600.0],
+            350_000.0,
+        ),
+        pcg_two(
+            "case_8",
+            360_000.0,
+            600_000.0,
+            &[132_667.0, 51_667.0, 15_600.0],
+        ),
+        pcg_two("case_9", 300_000.0, 600_000.0, &[105_667.0, 78_000.0]),
+        pcg_two(
+            "case_10",
+            200_000.0,
+            400_000.0,
+            &[60_667.0, 40_567.0, 13_000.0],
+        ),
+        pcg_two("case_11", 300_000.0, 400_000.0, &[105_667.0, 26_000.0]),
+        pcg_two(
+            "case_12",
+            300_000.0,
+            600_000.0,
+            &[105_667.0, 52_000.0, 22_967.0],
+        ),
+    ]
+}
+
 /// Every worked example of PCG 2021/4 (examples 4 to 6, case studies 1 to 12) and of the
 /// ATO's page on it (Brooke, Chris, Julie, Ashley), with the inputs as each gives them.
 fn pcg_examples() -> Vec<PcgVector> {
-    let two = |label: &str, returned, entitlement, tax: &[f64]| -> PcgVector {
-        (label.into(), returned, entitlement, pcg_column(tax), None, None)
-    };
-    let three = |label: &str, returned, entitlement, tax: &[f64], benchmark| -> PcgVector {
-        (label.into(), returned, entitlement, pcg_column(tax), Some(benchmark), None)
-    };
     // Example 4, paras 87 to 93: each person's (a) and (b).
     let pairs = [
         [240_667.0, 240_667.0],
@@ -1580,32 +1645,46 @@ fn pcg_examples() -> Vec<PcgVector> {
     let four = pairs.iter().map(|p| p.to_vec()).collect();
     // Example 5, para 94: (a) on $560,000 of firm income, (b) $245,167 less $6,717.
     let five = vec![vec![222_667.0, 238_450.0]];
-    vec![
+    let mut v = vec![
         ("example_4".into(), 600_000.0, 1_100_000.0, four, None, None),
         ("example_5".into(), 600_000.0, 600_000.0, five, None, None),
         // Example 6, paras 98 and 99. IPP 2's Returned is the salary (para 82); the
         // example states only the effective tax rate.
-        two("example_6_ipp_1", 200_000.0, 200_000.0, &[60_667.0]),
-        two("example_6_ipp_2", 75_000.0, 231_015.0, &[14_842.0, 73_327.05]),
-        two("case_1", 330_000.0, 600_000.0, &[119_167.0, 70_200.0]),
-        two("case_2", 480_000.0, 880_000.0, &[186_667.0, 83_200.0, 16_467.0]),
-        two("case_3", 162_500.0, 250_000.0, &[45_192.0, 22_750.0]),
-        two("case_4", 325_000.0, 500_000.0, &[116_916.0, 49_817.0]),
-        two("case_5", 300_000.0, 500_000.0, &[105_666.0, 52_000.0]),
-        two("case_6", 65_000.0, 65_000.0, &[11_592.0]),
-        three("case_7", 360_000.0, 600_000.0, &[132_667.0, 51_667.0, 15_600.0], 350_000.0),
-        two("case_8", 360_000.0, 600_000.0, &[132_667.0, 51_667.0, 15_600.0]),
-        two("case_9", 300_000.0, 600_000.0, &[105_667.0, 78_000.0]),
-        two("case_10", 200_000.0, 400_000.0, &[60_667.0, 40_567.0, 13_000.0]),
-        two("case_11", 300_000.0, 400_000.0, &[105_667.0, 26_000.0]),
-        two("case_12", 300_000.0, 600_000.0, &[105_667.0, 52_000.0, 22_967.0]),
-        two("brooke", 297_500.0, 425_000.0, &[104_542.0, 6_717.0, 20_150.0]),
+        pcg_two("example_6_ipp_1", 200_000.0, 200_000.0, &[60_667.0]),
+        pcg_two(
+            "example_6_ipp_2",
+            75_000.0,
+            231_015.0,
+            &[14_842.0, 73_327.05],
+        ),
+    ];
+    v.extend(pcg_case_studies());
+    v.extend([
+        pcg_two(
+            "brooke",
+            297_500.0,
+            425_000.0,
+            &[104_542.0, 6_717.0, 20_150.0],
+        ),
         // Chris's own tax is not given: 2020-21 resident rates on $500,000 ($195,667, the
         // PCG's basis), and the firm's $150,000 on his share of retained profits.
-        two("chris", 500_000.0, 1_000_000.0, &[195_667.0, 150_000.0]),
-        three("julie", 380_000.0, 800_000.0, &[141_667.0, 96_200.0, 6_717.0], 325_000.0),
-        three("ashley", 147_000.0, 700_000.0, &[39_457.0, 33_167.0, 109_980.0], 250_000.0),
-    ]
+        pcg_two("chris", 500_000.0, 1_000_000.0, &[195_667.0, 150_000.0]),
+        pcg_three(
+            "julie",
+            380_000.0,
+            800_000.0,
+            &[141_667.0, 96_200.0, 6_717.0],
+            325_000.0,
+        ),
+        pcg_three(
+            "ashley",
+            147_000.0,
+            700_000.0,
+            &[39_457.0, 33_167.0, 109_980.0],
+            250_000.0,
+        ),
+    ]);
+    v
 }
 
 /// The examples, then: a tax total that is 30% only in whole cents; a separate
@@ -1614,10 +1693,31 @@ fn pcg_examples() -> Vec<PcgVector> {
 fn pcg_vectors() -> Vec<PcgVector> {
     let col = pcg_column;
     let mut v = pcg_examples();
-    v.push(("binary_edge".into(), 500_000.0, 1e6, col(&[100_000.1, 199_999.9]), None, None));
+    v.push((
+        "binary_edge".into(),
+        500_000.0,
+        1e6,
+        col(&[100_000.1, 199_999.9]),
+        None,
+        None,
+    ));
     let paid = col(&[183_667.0]);
-    v.push(("remuneration".into(), 300_000.0, 600_000.0, paid, Some(2e5), Some(420_000.0)));
-    v.push(("whole_with_benchmark".into(), 65_000.0, 65_000.0, col(&[11_592.0]), Some(5e5), None));
+    v.push((
+        "remuneration".into(),
+        300_000.0,
+        600_000.0,
+        paid,
+        Some(2e5),
+        Some(420_000.0),
+    ));
+    v.push((
+        "whole_with_benchmark".into(),
+        65_000.0,
+        65_000.0,
+        col(&[11_592.0]),
+        Some(5e5),
+        None,
+    ));
     for (factor, edges) in PCG_EDGES.iter().enumerate() {
         for &(edge, _) in edges {
             for (tag, step) in [("below", -0.01), ("at", 0.0), ("above", 0.01)] {
@@ -1626,7 +1726,14 @@ fn pcg_vectors() -> Vec<PcgVector> {
                 v.push(match factor {
                     0 => (label, part, 1e6, col(&[300_000.0]), None, None),
                     1 => (label, 500_000.0, 1e6, col(&[part]), None, None),
-                    _ => (label, 500_000.0, 1e6, col(&[300_000.0]), Some(1e6), Some(part)),
+                    _ => (
+                        label,
+                        500_000.0,
+                        1e6,
+                        col(&[300_000.0]),
+                        Some(1e6),
+                        Some(part),
+                    ),
                 });
             }
         }
@@ -2057,7 +2164,8 @@ fn excel_returned_every_expected_value() {
 fn the_pcg_2021_4_examples_by_hand() {
     let all = pcg_vectors();
     let get = |label: &str| profit_allocation(all.iter().find(|v| v.0 == label).expect(label));
-    let percent = |x: f64, places: i32| (x * 100.0 * 10f64.powi(places)).round() / 10f64.powi(places);
+    let percent =
+        |x: f64, places: i32| (x * 100.0 * 10f64.powi(places)).round() / 10f64.powi(places);
     // Each score, aggregate, zone and effective tax rate (to 2 places) as the source states
     // them: PCG 2021/4 Tables 4 to 15 and the ATO page's examples.
     for (label, scores, total, zone, rate) in [
@@ -2074,7 +2182,11 @@ fn the_pcg_2021_4_examples_by_hand() {
         ("brooke", [3, 3], 6, "Green", 30.92),
     ] {
         let (rows, got, name) = get(label);
-        assert_eq!((rows.len(), rows[0][3], rows[1][3]), (2, f64::from(scores[0]), f64::from(scores[1])), "{label}");
+        assert_eq!(
+            (rows.len(), rows[0][3], rows[1][3]),
+            (2, f64::from(scores[0]), f64::from(scores[1])),
+            "{label}"
+        );
         assert_eq!((got, &name[..5]), (total, zone), "{label}");
         assert!((percent(rows[1][2], 2) - rate).abs() < 1e-9, "{label}");
     }
@@ -2089,11 +2201,25 @@ fn the_pcg_2021_4_examples_by_hand() {
         assert_eq!((got, &name[..5]), (total, zone), "{label}");
         assert!((percent(rows[1][2], 2) - rate).abs() < 1e-9, "{label}");
         let places = if label == "case_7" { 0 } else { 1 };
-        assert!((percent(rows[2][2], places) - benchmark).abs() < 1e-9, "{label}");
+        assert!(
+            (percent(rows[2][2], places) - benchmark).abs() < 1e-9,
+            "{label}"
+        );
     }
+}
+
+#[test]
+fn the_pcg_2021_4_examples_and_edges_by_hand() {
+    let all = pcg_vectors();
+    let get = |label: &str| profit_allocation(all.iter().find(|v| v.0 == label).expect(label));
+    let percent =
+        |x: f64, places: i32| (x * 100.0 * 10f64.powi(places)).round() / 10f64.powi(places);
     // Case study 6 (para 154) and Chris: factor 1 only; para 81 makes Felix green.
     let (felix, total, zone) = get("case_6");
-    assert_eq!((felix[0][3], felix[1][3], total, zone), (1.0, 0.0, 1, "Green: low risk"));
+    assert_eq!(
+        (felix[0][3], felix[1][3], total, zone),
+        (1.0, 0.0, 1, "Green: low risk")
+    );
     assert_eq!((get("chris").0[0][2], get("chris").0[0][3]), (0.5, 4.0));
     // Examples 4 to 6: the tax used and the effective tax rate.
     let (four, ..) = get("example_4");
