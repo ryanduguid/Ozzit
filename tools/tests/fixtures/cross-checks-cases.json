@@ -2141,5 +2141,2892 @@
         10000.0
       ]
     ]
+  },
+  {
+    "id": "pcg_2021_4_example_4",
+    "formula": "=oz.ProfitAllocationλ(600000,1100000,{240667,240667;22967,22967;22967,33850;22967,6717;22967,0;22967,22967})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000.0,
+        1100000.0,
+        0.5454545454545454,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        366385.0,
+        1100000.0,
+        0.3330772727272727,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_example_5",
+    "formula": "=oz.ProfitAllocationλ(600000,600000,{222667,238450})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000.0,
+        600000.0,
+        1.0,
+        1.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        238450.0,
+        600000.0,
+        0.39741666666666664,
+        0.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_example_6_ipp_1",
+    "formula": "=oz.ProfitAllocationλ(200000,200000,{60667})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        200000.0,
+        200000.0,
+        1.0,
+        1.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        60667.0,
+        200000.0,
+        0.303335,
+        0.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_example_6_ipp_2",
+    "formula": "=oz.ProfitAllocationλ(75000,231015,{14842;73327.05})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        75000.0,
+        231015.0,
+        0.32465424323095904,
+        5.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        88169.05,
+        231015.0,
+        0.3816594160552345,
+        2.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_1",
+    "formula": "=oz.ProfitAllocationλ(330000,600000,{119167;70200})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        330000.0,
+        600000.0,
+        0.55,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        189367.0,
+        600000.0,
+        0.3156116666666667,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_2",
+    "formula": "=oz.ProfitAllocationλ(480000,880000,{186667;83200;16467})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        480000.0,
+        880000.0,
+        0.5454545454545454,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        286334.0,
+        880000.0,
+        0.32537954545454545,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_3",
+    "formula": "=oz.ProfitAllocationλ(162500,250000,{45192;22750})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        162500.0,
+        250000.0,
+        0.65,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        67942.0,
+        250000.0,
+        0.271768,
+        4.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_4",
+    "formula": "=oz.ProfitAllocationλ(325000,500000,{116916;49817})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        325000.0,
+        500000.0,
+        0.65,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        166733.0,
+        500000.0,
+        0.333466,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_5",
+    "formula": "=oz.ProfitAllocationλ(300000,500000,{105666;52000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000.0,
+        500000.0,
+        0.6,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        157666.0,
+        500000.0,
+        0.315332,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_6",
+    "formula": "=oz.ProfitAllocationλ(65000,65000,{11592})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        65000.0,
+        65000.0,
+        1.0,
+        1.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        11592.0,
+        65000.0,
+        0.17833846153846153,
+        0.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_7",
+    "formula": "=oz.ProfitAllocationλ(360000,600000,{132667;51667;15600},350000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        360000.0,
+        600000.0,
+        0.6,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199934.0,
+        600000.0,
+        0.3332233333333333,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        360000.0,
+        350000.0,
+        1.0285714285714285,
+        3.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_8",
+    "formula": "=oz.ProfitAllocationλ(360000,600000,{132667;51667;15600})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        360000.0,
+        600000.0,
+        0.6,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199934.0,
+        600000.0,
+        0.3332233333333333,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_9",
+    "formula": "=oz.ProfitAllocationλ(300000,600000,{105667;78000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000.0,
+        600000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        183667.0,
+        600000.0,
+        0.30611166666666667,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_10",
+    "formula": "=oz.ProfitAllocationλ(200000,400000,{60667;40567;13000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        200000.0,
+        400000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        114234.0,
+        400000.0,
+        0.285585,
+        4.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_11",
+    "formula": "=oz.ProfitAllocationλ(300000,400000,{105667;26000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000.0,
+        400000.0,
+        0.75,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        131667.0,
+        400000.0,
+        0.3291675,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_case_12",
+    "formula": "=oz.ProfitAllocationλ(300000,600000,{105667;52000;22967})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000.0,
+        600000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        180634.0,
+        600000.0,
+        0.30105666666666664,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_brooke",
+    "formula": "=oz.ProfitAllocationλ(297500,425000,{104542;6717;20150})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        297500.0,
+        425000.0,
+        0.7,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        131409.0,
+        425000.0,
+        0.3091976470588235,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_chris",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{195667;150000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        345667.0,
+        1000000.0,
+        0.345667,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_julie",
+    "formula": "=oz.ProfitAllocationλ(380000,800000,{141667;96200;6717},325000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        380000.0,
+        800000.0,
+        0.475,
+        5.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        244584.0,
+        800000.0,
+        0.30573,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        380000.0,
+        325000.0,
+        1.1692307692307693,
+        3.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_ashley",
+    "formula": "=oz.ProfitAllocationλ(147000,700000,{39457;33167;109980},250000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        147000.0,
+        700000.0,
+        0.21,
+        6.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        182604.0,
+        700000.0,
+        0.2608628571428571,
+        4.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        147000.0,
+        250000.0,
+        0.588,
+        6.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        16.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_binary_edge",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{100000.1;199999.9})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_remuneration",
+    "formula": "=oz.ProfitAllocationλ(300000,600000,{183667},200000,420000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000.0,
+        600000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        183667.0,
+        600000.0,
+        0.30611166666666667,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        420000.0,
+        200000.0,
+        2.1,
+        1.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_whole_with_benchmark",
+    "formula": "=oz.ProfitAllocationλ(65000,65000,{11592},500000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        65000.0,
+        65000.0,
+        1.0,
+        1.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        11592.0,
+        65000.0,
+        0.17833846153846153,
+        0.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        65000.0,
+        500000.0,
+        0.13,
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_below_90",
+    "formula": "=oz.ProfitAllocationλ(899999.99,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        899999.99,
+        1000000.0,
+        0.89999999,
+        2.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_at_90",
+    "formula": "=oz.ProfitAllocationλ(900000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        900000.0,
+        1000000.0,
+        0.9,
+        2.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_above_90",
+    "formula": "=oz.ProfitAllocationλ(900000.01,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        900000.01,
+        1000000.0,
+        0.90000001,
+        1.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        4.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_below_75",
+    "formula": "=oz.ProfitAllocationλ(749999.99,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        749999.99,
+        1000000.0,
+        0.74999999,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_at_75",
+    "formula": "=oz.ProfitAllocationλ(750000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        750000.0,
+        1000000.0,
+        0.75,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_above_75",
+    "formula": "=oz.ProfitAllocationλ(750000.01,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        750000.01,
+        1000000.0,
+        0.75000001,
+        2.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_below_60",
+    "formula": "=oz.ProfitAllocationλ(599999.99,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        599999.99,
+        1000000.0,
+        0.59999999,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_at_60",
+    "formula": "=oz.ProfitAllocationλ(600000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000.0,
+        1000000.0,
+        0.6,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_above_60",
+    "formula": "=oz.ProfitAllocationλ(600000.01,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000.01,
+        1000000.0,
+        0.60000001,
+        3.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_below_50",
+    "formula": "=oz.ProfitAllocationλ(499999.99,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        499999.99,
+        1000000.0,
+        0.49999999,
+        5.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_at_50",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_above_50",
+    "formula": "=oz.ProfitAllocationλ(500000.01,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.01,
+        1000000.0,
+        0.50000001,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_below_25",
+    "formula": "=oz.ProfitAllocationλ(249999.99,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        249999.99,
+        1000000.0,
+        0.24999999,
+        6.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_at_25",
+    "formula": "=oz.ProfitAllocationλ(250000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        250000.0,
+        1000000.0,
+        0.25,
+        6.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f1_above_25",
+    "formula": "=oz.ProfitAllocationλ(250000.01,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        250000.01,
+        1000000.0,
+        0.25000001,
+        5.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_below_40",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{399999.99})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        399999.99,
+        1000000.0,
+        0.39999999,
+        2.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_at_40",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{400000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        400000.0,
+        1000000.0,
+        0.4,
+        2.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_above_40",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{400000.01})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        400000.01,
+        1000000.0,
+        0.40000001,
+        1.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_below_35",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{349999.99})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        349999.99,
+        1000000.0,
+        0.34999999,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_at_35",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{350000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        350000.0,
+        1000000.0,
+        0.35,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_above_35",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{350000.01})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        350000.01,
+        1000000.0,
+        0.35000001,
+        2.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_below_30",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{299999.99})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        299999.99,
+        1000000.0,
+        0.29999999,
+        4.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_at_30",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_above_30",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000.01})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.01,
+        1000000.0,
+        0.30000001,
+        3.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_below_25",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{249999.99})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        249999.99,
+        1000000.0,
+        0.24999999,
+        5.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_at_25",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{250000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        250000.0,
+        1000000.0,
+        0.25,
+        5.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_above_25",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{250000.01})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        250000.01,
+        1000000.0,
+        0.25000001,
+        4.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_below_20",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{199999.99})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199999.99,
+        1000000.0,
+        0.19999999,
+        6.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_at_20",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{200000})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        200000.0,
+        1000000.0,
+        0.2,
+        6.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f2_above_20",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{200000.01})",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        200000.01,
+        1000000.0,
+        0.20000001,
+        5.0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_below_200",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1999999.99)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1999999.99,
+        1000000.0,
+        1.99999999,
+        2.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_at_200",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,2000000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        2000000.0,
+        1000000.0,
+        2.0,
+        2.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_above_200",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,2000000.01)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        2000000.01,
+        1000000.0,
+        2.00000001,
+        1.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        8.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_below_150",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1499999.99)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1499999.99,
+        1000000.0,
+        1.49999999,
+        3.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_at_150",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1500000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1500000.0,
+        1000000.0,
+        1.5,
+        3.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_above_150",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1500000.01)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1500000.01,
+        1000000.0,
+        1.50000001,
+        2.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_below_100",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,999999.99)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        999999.99,
+        1000000.0,
+        0.99999999,
+        4.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_at_100",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1000000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1000000.0,
+        1000000.0,
+        1.0,
+        4.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_above_100",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,1000000.01)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1000000.01,
+        1000000.0,
+        1.00000001,
+        3.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_below_90",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,899999.99)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        899999.99,
+        1000000.0,
+        0.89999999,
+        5.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_at_90",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,900000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        900000.0,
+        1000000.0,
+        0.9,
+        5.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_above_90",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,900000.01)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        900000.01,
+        1000000.0,
+        0.90000001,
+        4.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_below_70",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,699999.99)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        699999.99,
+        1000000.0,
+        0.69999999,
+        6.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        13.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_at_70",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,700000)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        700000.0,
+        1000000.0,
+        0.7,
+        6.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        13.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_f3_above_70",
+    "formula": "=oz.ProfitAllocationλ(500000,1000000,{300000},1000000,700000.01)",
+    "expected": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.0,
+        1000000.0,
+        0.5,
+        4.0
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.0,
+        1000000.0,
+        0.3,
+        3.0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        700000.01,
+        1000000.0,
+        0.70000001,
+        5.0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12.0
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_negative",
+    "formula": "=oz.ProfitAllocationλ(-1,600000,{1})",
+    "expected": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_too_large",
+    "formula": "=oz.ProfitAllocationλ(1E10,1E10,{1})",
+    "expected": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_text",
+    "formula": "=oz.ProfitAllocationλ(\"1\",600000,{1})",
+    "expected": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_two_cells",
+    "formula": "=oz.ProfitAllocationλ({1,2},600000,{1})",
+    "expected": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_no_entitlement",
+    "formula": "=oz.ProfitAllocationλ(0,0,{1})",
+    "expected": [
+      [
+        "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_above_entitlement",
+    "formula": "=oz.ProfitAllocationλ(600000.01,600000,{1})",
+    "expected": [
+      [
+        "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_three_columns",
+    "formula": "=oz.ProfitAllocationλ(1,600000,{1,2,3})",
+    "expected": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_negative_tax",
+    "formula": "=oz.ProfitAllocationλ(1,600000,{1;-1})",
+    "expected": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_tax_total",
+    "formula": "=oz.ProfitAllocationλ(1,600000,{6E9;6E9})",
+    "expected": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_zero_benchmark",
+    "formula": "=oz.ProfitAllocationλ(1,600000,{1},0)",
+    "expected": [
+      [
+        "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
+      ]
+    ]
+  },
+  {
+    "id": "pcg_2021_4_refuses_remuneration_alone",
+    "formula": "=oz.ProfitAllocationλ(1,600000,{1},,5)",
+    "expected": [
+      [
+        "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
+      ]
+    ]
   }
 ]

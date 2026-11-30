@@ -101,6 +101,7 @@ Same 'help: MarginSchemeGST${L}' "INDEX(oz.MarginSchemeGST${L}(),1,1)" 'FUNCTION
 Same 'help: Div7AMinRepayment${L}' "INDEX(oz.Div7AMinRepayment${L}(),1,1)" 'FUNCTION:'
 Same 'help: Div7ASchedule${L}' "INDEX(oz.Div7ASchedule${L}(),1,1)" 'FUNCTION:'
 Same 'help: IncomeTax${L}' "INDEX(oz.IncomeTax${L}(),1,1)" 'FUNCTION:'
+Same 'help: ProfitAllocation${L}' "INDEX(oz.ProfitAllocation${L}(),1,1)" 'FUNCTION:'
 Same 'help: CGTParcels${L}' "INDEX(oz.CGTParcels${L}(),1,1)" 'FUNCTION:'
 Same 'help: NetCapitalGain${L}' "INDEX(oz.NetCapitalGain${L}(),1,1)" 'FUNCTION:'
 Same 'help: LeaseJournal${L}' "INDEX(oz.LeaseJournal${L}(),1,1)" 'FUNCTION:'
@@ -186,7 +187,7 @@ Same 'help: DebtSculptVariableLRV${L}' "INDEX(oz.DebtSculptVariableLRV${L}(),1,1
 Same 'help: DebtSculptVariable${L}' "INDEX(oz.DebtSculptVariable${L}(),1,1)" 'FUNCTION:'
 Same 'help: InterestLRV${L}' "INDEX(oz.InterestLRV${L}(),1,1)" 'FUNCTION:'
 
-# --- 190 worked examples that stand on their own, as the help prints them
+# --- 191 worked examples that stand on their own, as the help prints them
 Near 'example: CountDOW${L} #1' "oz.CountDOW${L}(`"23/7/2026`", `"11/8/2026`",  1)" '3.0' '0.5'
 Near 'example: IsBetween${L} #1' "N(oz.IsBetween${L}(1, 2, 4))" '0'
 Near 'example: IsBetween${L} #2' "N(oz.IsBetween${L}(Today(), Today(), Today()+1))" '1'
@@ -326,6 +327,8 @@ Near 'example: Div7ASchedule${L} #1' "COUNT(CHOOSECOLS(DROP(oz.Div7ASchedule${L}
 Near 'example: Div7ASchedule${L} #1' "SUM(CHOOSECOLS(DROP(oz.Div7ASchedule${L}(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11))" '130982.22' '1.03'
 Near 'example: IncomeTax${L} #1' "COUNT(oz.IncomeTax${L}({31130;39000}, 2026))" '2'
 Near 'example: IncomeTax${L} #1' "SUM(oz.IncomeTax${L}({31130;39000}, 2026))" '5396.8' '0.55'
+Near 'example: ProfitAllocation${L} #1' "COUNT(TAKE(oz.ProfitAllocation${L}(360000, 600000, {132667;51667;15600}, 350000), -4, -1))" '4'
+Near 'example: ProfitAllocation${L} #1' "SUM(TAKE(oz.ProfitAllocation${L}(360000, 600000, {132667;51667;15600}, 350000), -4, -1))" '20.0' '2.0'
 Near 'example: CGTParcels${L} #1' "SUMPRODUCT(--ISERROR(oz.CGTParcels${L}(VSTACK(HSTACK(DATE(2024,3,1), 1000, 5000), HSTACK(DATE(2025,3,3), 3000, 30000)), HSTACK(DATE(2026,3,2), 1500, 12000))))" '0'
 Near 'example: NetCapitalGain${L} #1' "SUMPRODUCT(--ISERROR(oz.NetCapitalGain${L}(2026, {3000;520}, {TRUE;FALSE}, 600, 400)))" '0'
 Near 'example: LeaseJournal${L} #1' "SUMPRODUCT(--ISERROR(oz.LeaseJournal${L}(oz.LeaseSchedule${L}({105}, 0.05), oz.ROUSchedule${L}(100, 1))))" '0'
