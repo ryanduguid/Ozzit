@@ -538,47 +538,53 @@ foreach ($r in @(@('1000, 0, 5', $d7Rate),
     Same "Div7A refuses ($($r[0]))" "LET(x, $d7($($r[0])), $one)" $r[1]
 }
 # Div7ASchedule: the ATO's worked examples (Division 7A loans page), a leap year, a shortfall, an early
-# full repayment, a 25-year loan and the refusals. Expected values are from s 109E worked by hand.
+# full repayment, a 25-year loan and the refusals. Expected values are from s 109E worked by hand,
+# rounded to the cent where the ATO calculator rounds: each balance's interest and the minimum.
 $ds = "oz.Div7ASchedule$L"
 $dsAto = "$ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545})"
 Near 'Div7AS: no row for the loan year'           "INDEX($dsAto, 2, 1)" '2015'
 Near 'Div7AS: ATO 2015 base, $55,000'             "INDEX($dsAto, 2, 5)" '55000' '0.000001'
 Near 'Div7AS: ATO 2015 minimum, $9,835'           "ROUND(INDEX($dsAto, 2, 6), 0)" '9835'
-Near 'Div7AS: ATO 2015 minimum to the cent'       "INDEX($dsAto, 2, 6)" '9834.92373' '0.00001'
+Near 'Div7AS: ATO 2015 minimum to the cent'       "INDEX($dsAto, 2, 6)" '9834.92' '0.000001'
 Near 'Div7AS: ATO 2015 repayments, $28,000'       "INDEX($dsAto, 2, 7)" '28000' '0.000001'
 Near 'Div7AS: ATO 2015 interest, $3,430'          "ROUND(INDEX($dsAto, 2, 8), 0)" '3430'
-Near 'Div7AS: ATO 2015 interest to the cent'      "INDEX($dsAto, 2, 8)" '3429.645205' '0.00001'
+Near 'Div7AS: ATO 2015 interest to the cent'      "INDEX($dsAto, 2, 8)" '3429.64' '0.000001'
 Near 'Div7AS: ATO 2015 closing, $50,430'          "ROUND(INDEX($dsAto, 2, 11), 0)" '50430'
-Near 'Div7AS: ATO 2015 closing to the cent'       "INDEX($dsAto, 2, 11)" '50429.64521' '0.00001'
+Near 'Div7AS: ATO 2015 closing to the cent'       "INDEX($dsAto, 2, 11)" '50429.64' '0.000001'
 Near 'Div7AS: ATO 2016 minimum, $10,079'          "ROUND(INDEX($dsAto, 3, 6), 0)" '10079'
 Near 'Div7AS: 2016 unpaid is all shortfall'       "INDEX($dsAto, 3, 10) - INDEX($dsAto, 3, 6)" '0' '0.000001'
-Near 'Div7AS: a shortfall does not reduce the loan' "INDEX($dsAto, 3, 11)" '50429.64521' '0.00001'
+Near 'Div7AS: a shortfall does not reduce the loan' "INDEX($dsAto, 3, 11)" '50429.64' '0.000001'
+Near 'Div7AS: ATO 2015 row to the cent'          "SUM(ABS(INDEX($dsAto, 2, 0) - {2015,75000,0.0595,7,55000,9834.92,28000,3429.64,24570.36,0,50429.64}))" '0' '0.000001'
+Near 'Div7AS: ATO 2016 row to the cent'          "SUM(ABS(INDEX($dsAto, 3, 0) - {2016,50429.64,0.0545,6,50429.64,10078.96,0,2748.42,0,10078.96,50429.64}))" '0' '0.000001'
 Near 'Div7AS: it stops before 2017, with no rate' "ROWS($dsAto)" '3'
 Same 'Div7AS: the interest header cites s 109E(7)' "INDEX($dsAto, 1, 8)" 'Interest s 109E(7), daily balance'
 Near 'Div7AS: no lodgment day, no early base cut' "INDEX($ds(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), , {2015,0.0595;2016,0.0545}), 2, 5)" '75000' '0.000001'
-Near 'Div7AS: leap year 2024 over 366 days'       "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 3, 1), 20000)), 2, 8)" '7718.666667' '0.00001'
+Near 'Div7AS: leap year 2024 over 366 days'       "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 3, 1), 20000)), 2, 8)" '7718.66' '0.000001'
+Near 'Div7AS: 5 repayments in a leap year, interest' "INDEX($ds(100000, 2023, 7, HSTACK(DATE({2023;2023;2023;2024;2024}, {7;12;12;2;6}, {1;1;1;29;30}), {1000;5000;2500;10000;3000})), 2, 8)" '7547.73' '0.000001'
+Near 'Div7AS: 5 repayments in a leap year, closing' "INDEX($ds(100000, 2023, 7, HSTACK(DATE({2023;2023;2023;2024;2024}, {7;12;12;2;6}, {1;1;1;29;30}), {1000;5000;2500;10000;3000})), 2, 11)" '86047.73' '0.000001'
+Near 'Div7AS: each balance rounds half up'"INDEX($ds(1050, 2026, 7), 2, 8)" '92.09' '0.000001'
 Near 'Div7AS: a full leap year is the rate once'  "INDEX($ds(100000, 2023, 7), 2, 8)" '8270' '0.000001'
 Near 'Div7AS: leap-year loan runs to 2027'        "ROWS($ds(100000, 2023, 7, HSTACK(DATE(2024, 3, 1), 20000)))" '5'
-Near 'Div7AS: shortfall, minimum less repayments' "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 6, 30), 5000)), 2, 10)" '14384.96286' '0.00001'
+Near 'Div7AS: shortfall, minimum less repayments' "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 6, 30), 5000)), 2, 10)" '14384.96' '0.000001'
 Near 'Div7AS: unpaid interest is not added'       "INDEX($ds(100000, 2023, 7, HSTACK(DATE(2024, 6, 30), 5000)), 2, 11)" '100000' '0.000001'
 Near 'Div7AS: early full repayment closes at 0'   "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 11)" '0' '0.000001'
-Near 'Div7AS: early full repayment interest'      "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 8)" '2453.671233' '0.00001'
+Near 'Div7AS: early full repayment interest'      "INDEX($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)), 2, 8)" '2453.67' '0.000001'
 Near 'Div7AS: early full repayment, one row'      "ROWS($ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 53000)))" '2'
-Near 'Div7AS: 25-year secured loan minimum'       "INDEX($ds(400000, 2021, 25, HSTACK(DATE({2022;2023}, 6, 30), {30000;30000})), 2, 6)" '27031.17037' '0.00001'
+Near 'Div7AS: 25-year secured loan minimum'       "INDEX($ds(400000, 2021, 25, HSTACK(DATE({2022;2023}, 6, 30), {30000;30000})), 2, 6)" '27031.17' '0.000001'
 Near 'Div7AS: 25-year remaining term'             "INDEX($ds(400000, 2021, 25), 2, 4)" '25'
 Near 'Div7AS: a supplied rate replaces a built-in' "INDEX($ds(100000, 2023, 7, , , {2024,0.05}), 2, 3)" '0.05' '0.000001'
 Near 'Div7AS: an error amount shows'              "--ISNA($ds(NA(), 2023, 7))" '1'
 # s 109E(1)(b): a year that repays the loan has no shortfall, though it paid below the minimum.
-# 33,422.11 is the payout to the cent (interest 1,407.68): it leaves under half a cent, so repaid.
+# 33,422.11 is the payout to the cent: 32,014.43 and its interest of 1,407.68.
 $dsPayout = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.11}))"
 Near 'Div7AS: a payout year paid below the minimum' "LET(s, $dsPayout, --(INDEX(s, 3, 6) > INDEX(s, 3, 7)))" '1'
 Near 'Div7AS: a payout year closes at 0'          "INDEX($dsPayout, 3, 11)" '0' '0.000001'
 Near 'Div7AS: a payout year has no shortfall'     "INDEX($dsPayout, 3, 10)" '0' '0.000001'
 Near 'Div7AS: the year before it does'            "--(INDEX($dsPayout, 2, 10) > 0)" '1'
-Near 'Div7AS: under half a cent left is repaid'   "INDEX($dsPayout, 3, 9) - INDEX($dsPayout, 3, 2)" '0' '0.000001'
+Near 'Div7AS: paid out, principal is the balance' "INDEX($dsPayout, 3, 9) - INDEX($dsPayout, 3, 2)" '0' '0.000001'
 $dsCent = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.1}))"
-Near 'Div7AS: a cent less leaves a cent'          "ROUND(INDEX($dsCent, 3, 11), 2)" '0.01' '0.000001'
-Near 'Div7AS: a cent less falls short $1,400.00'  "ROUND(INDEX($dsCent, 3, 10), 2)" '1400' '0.000001'
+Near 'Div7AS: a cent less leaves a cent'          "INDEX($dsCent, 3, 11)" '0.01' '0.000001'
+Near 'Div7AS: a cent less falls short $1,400.00'  "INDEX($dsCent, 3, 10)" '1400' '0.000001'
 $dsMid = "$ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 52453.67))"
 Near 'Div7AS: paid out to the cent, one row'      "ROWS($dsMid)" '2'
 Near 'Div7AS: paid out to the cent, closes at 0'  "INDEX($dsMid, 2, 11)" '0' '0.000001'

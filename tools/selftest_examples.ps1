@@ -323,7 +323,7 @@ Near 'example: MarginSchemeGST${L} #1' "SUM(oz.MarginSchemeGST${L}({640000;18000
 Near 'example: Div7AMinRepayment${L} #1' "COUNT(oz.Div7AMinRepayment${L}({100000;60000}, 8.77%, {5;6}))" '2'
 Near 'example: Div7AMinRepayment${L} #1' "SUM(oz.Div7AMinRepayment${L}({100000;60000}, 8.77%, {5;6}))" '38839.6' '0.01'
 Near 'example: Div7ASchedule${L} #1' "COUNT(CHOOSECOLS(DROP(oz.Div7ASchedule${L}(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11))" '8'
-Near 'example: Div7ASchedule${L} #1' "SUM(CHOOSECOLS(DROP(oz.Div7ASchedule${L}(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11))" '130982.25' '1.03'
+Near 'example: Div7ASchedule${L} #1' "SUM(CHOOSECOLS(DROP(oz.Div7ASchedule${L}(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11))" '130982.22' '1.03'
 Near 'example: IncomeTax${L} #1' "COUNT(oz.IncomeTax${L}({31130;39000}, 2026))" '2'
 Near 'example: IncomeTax${L} #1' "SUM(oz.IncomeTax${L}({31130;39000}, 2026))" '5396.8' '0.55'
 Near 'example: CGTParcels${L} #1' "SUMPRODUCT(--ISERROR(oz.CGTParcels${L}(VSTACK(HSTACK(DATE(2024,3,1), 1000, 5000), HSTACK(DATE(2025,3,3), 3000, 30000)), HSTACK(DATE(2026,3,2), 1500, 12000))))" '0'

@@ -5559,7 +5559,7 @@ Div7AMinRepaymentλ = LAMBDA(
 
 
 /*  FUNCTION NAME:  Div7AScheduleλ
-    DESCRIPTION:*//**Division 7A complying loan schedule by income year under ITAA 1936 s 109E: minimum yearly repayment, interest, principal, shortfall and closing balance, unrounded*/
+    DESCRIPTION:*//**Division 7A complying loan schedule by income year under ITAA 1936 s 109E: minimum yearly repayment, interest, principal, shortfall and closing balance, to the cent as the ATO calculator rounds*/
 /*  SOURCE:         Income Tax Assessment Act 1936, compilation 193 (1 October 2026), read 30 November 2026:
                     https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html
                     s 109E(1) and (2): a dividend of the shortfall of the amount paid in a year after the
@@ -5583,10 +5583,11 @@ Div7AMinRepaymentλ = LAMBDA(
                     ATO Division 7A calculator, scripts read 30 November 2026: module calculateDivision7A in
                     subjectArea.IncomeTax.atogov.min.js and daysInYear in calchost.amdscripts.atogov.lazy.min.js.
                     Each balance's days are divided by the days in the income year (366 when it holds 29
-                    February), a repayment lowers the balance from its own date, each balance's interest is
-                    rounded half up to the cent, and the closing balance falls only by the amount paid above
-                    the interest. This function does not round the interest; it takes a balance under half a
-                    cent as repaid, since no payment is made in a fraction of a cent:
+                    February), a repayment lowers the balance from its own date, and the closing balance falls
+                    only by the amount paid above the interest. It rounds each balance's interest and the
+                    minimum yearly repayment to the cent, half up (BigNumber round(2, ROUND_HALF_UP)), and
+                    its total interest, already whole cents. This function rounds at the same steps, and the
+                    closing balance to the cent; s 109E itself prescribes no rounding:
                     https://www.ato.gov.au/calculators-and-tools/division-7a-calculator-and-decision-tool
 */
 Div7AScheduleλ = LAMBDA(
@@ -5601,7 +5602,7 @@ Div7AScheduleλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])¶" &
-                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →Under half a cent left is repaid. First base: the loan less repayments before¶               →LodgmentDay. Interest: daily balance over the year's days (366 with 29¶               →February), unrounded. Unpaid interest and shortfalls leave the loan as is; no¶               →shortfall in a year that repays it. Rates to 2027 built in; rows stop at a year¶               →with none. Not s 109N, s 109R or dividend status.¶" &
+                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →First base: the loan less repayments before LodgmentDay. Interest: daily balance¶               →over the year's days (366 with 29 February). Cents as the ATO calculator rounds¶               →them (30 Nov 2026); s 109E sets none. Unpaid interest and shortfalls leave the¶               →loan as is; no shortfall in a year that repays it. Rates to 2027 built in; rows¶               →stop at a year with none. Not s 109N, s 109R or dividend status.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →30 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -5615,8 +5616,8 @@ Div7AScheduleλ = LAMBDA(
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=CHOOSECOLS(DROP(oz.Div7AScheduleλ(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11)¶" &
                             "→Result (columns 1, 6, 8 and 11)¶" &
-                            "→2015,  9834.92, 3429.65, 50429.65¶" &
-                            "→2016, 10078.96, 2748.42, 50429.65",
+                            "→2015,  9834.92, 3429.64, 50429.64¶" &
+                            "→2016, 10078.96, 2748.42, 50429.64",
                             "→", "¶"
                         )),
     //  Check inputs - Omitted required arguments
@@ -5656,9 +5657,9 @@ Div7AScheduleλ = LAMBDA(
         PaysMessage,    "Repayments must be 2 columns: a whole date in the schedule's years and an amount of 0 or more.",
         Lodge?,         IFERROR( AND( Single?( Lodge), Lodge >= First), FALSE),
         LodgeMessage,   "LodgmentDay must be one date after the loan year.",
-    //  Each year from the last closing balance: the minimum, the repayments, the interest
-    //  on each day's balance, and the principal those repayments clear, all of it when
-    //  under half a cent would be left
+    //  Each year from the last closing balance: the repayments received in it (Got), the
+    //  minimum, each balance's interest for its days, the principal those repayments clear
+    //  and the closing balance, rounded to the cent where the ATO calculator rounds
         Seed,           HSTACK( SEQUENCE( 1, 10, 0, 0), IF( Loan?, LoanAmount, 0)),
         Body,           DROP( REDUCE( Seed, SEQUENCE( MAX( Count, 1)), LAMBDA( Acc, k, LET(
             Opening, INDEX( Acc, ROWS( Acc), 11),
@@ -5667,15 +5668,16 @@ Div7AScheduleλ = LAMBDA(
             Start, DATE( Year - 1, 7, 1),
             Days, DATE( Year, 6, 30) - Start + 1,
             In, ( Dates >= Start) * ( Dates < Start + Days),
-            Paid, SUM( Amounts * In),
-            Base, MAX( 0, Opening - ( k = 1) * SUM( Amounts * In * ( Dates < Lodge))),
+            Got, Amounts * In,
+            Paid, SUM( Got),
+            Base, MAX( 0, Opening - ( k = 1) * SUM( Got * ( Dates < Lodge))),
             Left, ROUNDUP( Term - k + 1, 0),
-            Minimum, IF( Base > 0, PMT( Rate, Left, -Base), 0),
-            Owing, Opening - MMULT( ( SEQUENCE( Days, 1, Start) >= TRANSPOSE( Dates)) * TRANSPOSE( In), Amounts),
-            Interest, Rate / Days * SUM( IF( Owing > 0, Owing, 0)),
-            Principal, IF( Opening - Paid + Interest < 0.005, Opening, MAX( 0, Paid - Interest)),
+            Minimum, ROUND( PMT( Rate, Left, -Base), 2),
+            Interest, SUM( MAP( UNIQUE( VSTACK( Start, IF( In, Dates, Start))), LAMBDA( b, ROUND( ( MIN( IF( In * ( Dates > b), Dates, Start + Days)) - b) / Days * Rate * MAX( 0, Opening - SUM( Got * ( Dates <= b))), 2)))),
+            Principal, MAX( 0, Paid - Interest),
+            Closing, ROUND( MAX( 0, Opening - Principal), 2),
             IF( AND( k > 1, Opening <= 0), Acc,
-            VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, ( Opening > Principal) * MAX( 0, Minimum - Paid), Opening - Principal)))))), 1),
+            VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, ( Closing > 0) * MAX( 0, Minimum - Paid), Closing)))))), 1),
         Result,         VSTACK( {"Income year", "Opening balance", "Benchmark rate s 109N(2)", "Remaining term s 109E(6)", "Base s 109E(3), (6)",
                             "Minimum yearly repayment s 109E(5), (6)", "Repayments s 109E(1)(c), (4)", "Interest s 109E(7), daily balance",
                             "Principal s 109E(7)", "Shortfall s 109E(1)(b), (c), (2)", "Closing balance"}, Body),
