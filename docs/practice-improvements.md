@@ -3,8 +3,43 @@
 Ozzit's companion now combines 21 arithmetic workflows, explicit assumptions,
 input warnings and a linked contents page. Three calculators were added after
 comparing similar tools: loan offers, break-even modelling and working-capital
-cash release. The [32-product catalogue report](between-spreadsheets.md) records
-the original comparison with similar workbooks and its unresolved gaps.
+cash release.
+
+## Using the companion
+
+Open the companion in desktop Excel and replace the blue inputs on platinum fills.
+The first tab links to its 21 calculators. It uses ordinary formulas and requires
+no LAMBDA import, macro, add-in or external workbook.
+
+The companion follows Ozzit's existing scope: a reviewer supplies tax
+treatment, assessed tax, applicable rates, eligibility and legal conclusions.
+Example rates and capacities are labelled modelling assumptions.
+
+| Tab | Inputs and calculated behaviour | Limits |
+| --- | --- | --- |
+| Allocation | One employer budget; equal, salary or eight-factor weights across 20 people/jobs. Cash pool = budget / ((1 + super cost rate) × (1 + payroll cost rate)). Allocate by relative weight; show cash, super, payroll cost, total and net after supplied withholding. | Payroll cost is assumed to apply to cash plus super. Rates and withholding are supplied. Set both cost rates to zero for overhead allocation. Values remain unrounded; payroll rounding and any cent remainder need reconciliation. Unused methods do not require scores. |
+| Contractor | Show employee salary plus employer costs separately from contractor target cash, retirement saving, overheads and insurance. Divide required annual revenue by billable weeks and hours. | Excludes GST and personal income tax. Does not determine employee/contractor status. |
+| Vendor finance | Ten annual periods. Interest on opening debt; dividends less a supplied cash reserve plus own funds fund repayments. Cap payment at debt plus interest and show excess cash separately. | Year-end payments; annual simple interest; no tax assessment or dividend/franking calculations. |
+| Mixed loan | Six opening purposes and 36 dated events. Allocate opening-balance simple interest by elapsed days and a supplied day basis. Add draws and signed purpose adjustments, apportion repayments to the resulting balances, allocate fees and show unapplied cash. | Draws and adjustments precede repayments on a date. Interest and fees are not capitalised. It stops at the final event; enter a zero-cash cut-off event when needed. No deductible/private classification or lender-statement reconciliation. |
+| Rental | Gross rent, supplied GST, 12 expense rows with capital carve-outs and operating GST credits, three loans and five owners. Separate operating result from cash before income tax using principal, GST cash settlements and the change in agent-held funds. | Cash-based example; no depreciation, accrual adjustments, tax loss quarantining or tax-return labels. Capital portions include their GST; operating GST credits relate only to the operating portion. Enter GST payments positively and refunds negatively. Missing cash-only inputs leave profit available and cash unavailable. |
+| Packaging | Five benefits. Compare employee cash pay and employer cost before/after packaging using supplied tax, on-costs, pre-tax salary reductions and post-tax employee contributions. Track supplied start/cease dates. | No PAYG, FBT, super or novated-lease eligibility engine. Benefit costs use a consistent GST basis. Benefits' employer cost is not assumed to equal their value to the employee. |
+| Amortisation | Eleven cost cohorts across 11 annual periods. Allocate cost less residual over a supplied life and first-period fraction, with an optional supplied year accelerating the remaining depreciable amount. Show horizon allocation and closing book value. | The first-period fraction is supplied, not selected from tax rules. No tax classification, statutory useful lives or automatic borrowing-cost deduction. Starts must fall inside the displayed horizon. A residual remains on the books. |
+| Timeline | Twelve date intervals, a reporting window and 24 monthly columns. Show inclusive days, window overlap and coloured occupied months. | Overlapping intervals are not combined. No PPR election, CGT, estate-return requirement or ASIC deadline is calculated. |
+| Deed register | Twenty trusts with deed, signature, stamping, trustee, appointor, election, NSW amendment and evidence fields. Compare supplied vesting dates with the editable review date plus 60 calendar months. | A diary reminder only. Missing or past dates stay visible. It does not interpret a deed or decide amendment obligations. |
+| Carry forward | Current capacity, use to date, a proposed addition, reviewer-supplied eligibility and five dated buckets. Apply current headroom first, then usable buckets oldest first; show capacity exceeded. | No statutory caps, balance threshold or deductibility decision. Enter remaining buckets after earlier consumption. Origin periods must increase and expiry periods must not decrease. Expired buckets have zero usable capacity. |
+| Construction WIP | Twelve projects with contract value, actual/remaining costs, approved progress, prior modelled revenue, billings and collections. Show forecast profit, current revenue, unbilled revenue, advance billings and debtors. | Approved progress is an input, not a cost-to-cost or tax decision. Costs include supplied overheads. Revised progress may produce negative current revenue. |
+| KPI awards | Twenty individual target bonuses with achievement, threshold, paid-score cap, withholding and supplied on-cost rates. | The independent rule pays target × capped score at/above the threshold. It does not redistribute a fixed pool or infer payroll withholding. |
+| Asset disposal | Twelve supplied book-value, depreciation, sale, disposal-cost, replacement and GST records. Reconcile book profit and cash before/after supplied GST settlement. | No tax balancing adjustment, private-use decision or GST classification. The after-GST cash assumes all entered GST is settled in the modelling period. |
+| Exit pay | Ten approved leave/loading, other leave, notice, redundancy/other gross amounts, withholding and super inputs. | Arithmetic only. No statutory eligibility, cap interaction, tax label or super-applicability decision. |
+| Tax cash | Twelve assessed liability accounts with opening balances, signed expenses/adjustments, payments, refunds and noncash credits. | Payable and refund balances are shown separately. No cross-entity legal offset, tax-rate engine or distribution optimiser. |
+| Investment | Ten annual value, distribution, capital-flow, debt, interest and assessed-tax periods. Show cash plus ending equity return. | Opening-balance interest and year-end capital/debt cash flows. Supplied tax may be a refund. Returns are undiscounted, not annualised. |
+| Action register | Twenty reviewer-selected actions, owners, dates, completion evidence and reminder states. | All legal questions and deadlines are supplied. Recorded complete needs an owner, completion date and evidence, and is an administrative status only. |
+| Benefit totals | Twenty final type 1/type 2 taxable-value records, supplied gross-up multipliers and an FBT rate. | Basic business/government gross-up arithmetic only. No employer eligibility, taxable-value classification, exemption, rebate or reportability decisions. No whole-dollar return rounding. |
+
+The row counts above are fixed. To extend them, copy the relevant formulas,
+extend totals and validation ranges, and add native checks. The mixed-loan table
+is wide because each event shows all six purposes' opening, interest, closing,
+fee and repayment allocations plus signed adjustments. Frozen dates identify the event while scrolling.
 
 ## Similar tools inspected
 

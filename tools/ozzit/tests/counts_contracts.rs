@@ -841,7 +841,7 @@ fn changed(output: &Output, prefix: &str, change: &str) {
 #[test]
 fn sync_counts_moves_the_statements_to_a_new_release() {
     let (n, h) = main_index();
-    // The banners, README and between-spreadsheets page state the newest release's
+    // The banners and README state the newest release's
     // counts, which main can be ahead of; AGENTS.md states main's.
     let (version, rn, rh) = latest();
     let releases = Overlay {
@@ -883,10 +883,6 @@ fn sync_counts_moves_the_statements_to_a_new_release() {
     changed("README.md:", &format!("{rn} to {}", n + 3));
     changed("README.md:", &format!("{} to {}", rn + rh, n + 3 + h + 1));
     changed("README.md:", &format!("{rh} to {}", h + 1));
-    changed(
-        "docs/between-spreadsheets.md:",
-        &format!("{} to {}", WORDS[rh], WORDS[h + 1]),
-    );
     assert_eq!(read("llms.txt"), llms, "a statement naming a release stays");
 }
 
