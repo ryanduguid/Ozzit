@@ -20,7 +20,7 @@
 //! an unchanged rate). Every input below is invented for these fixtures; none is
 //! taken from those examples.
 //!
-//! The loan cases mirror what the Moneysmart mortgage calculator and a published
+//! The loan cases mirror what a public mortgage calculator and a published
 //! Division 7A calculator compute, with inputs of our own. Neither site's terms
 //! were found, so nothing is taken from them; their results are not
 //! evidence here until a person enters the same inputs by hand and records the
