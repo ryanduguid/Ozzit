@@ -420,6 +420,7 @@ const DIV7A_NO_LOAN: &str = "No amalgamated loan: none is left at the lodgment d
 /// s 109E(3) to (7), the minimum from the closed-form annuity factor. The rows are
 /// year, opening, rate, remaining term, base, minimum, repayments, interest,
 /// principal, shortfall and closing, until repaid or the first year with no rate.
+/// A balance under half a cent is repaid: the calculator rounds interest to the cent.
 /// Nothing left at the lodgment day is no amalgamated loan (s 109E(3)): a message.
 fn div7a_schedule(
     loan: f64,
@@ -458,7 +459,11 @@ fn div7a_schedule(
             0.0
         };
         let interest = div7a_interest(opening, rate, start, end, &pays);
-        let principal = opening.min((paid - interest).max(0.0));
+        let principal = if opening - paid + interest < 0.005 {
+            opening
+        } else {
+            (paid - interest).max(0.0)
+        };
         rows.push(Json::Array(vec![
             int(year.into()),
             float(opening),
@@ -470,11 +475,7 @@ fn div7a_schedule(
             float(interest),
             float(principal),
             // s 109E(1)(b): no shortfall in a year that repays the loan.
-            float(if opening > principal {
-                (minimum - paid).max(0.0)
-            } else {
-                0.0
-            }),
+            float(f64::from(u8::from(opening > principal)) * (minimum - paid).max(0.0)),
             float(opening - principal),
         ]));
         opening -= principal;
@@ -559,10 +560,15 @@ fn div7a_schedule_cases() -> Vec<Case> {
     let secured = [(date(2022, 6, 30), 30_000.0), (date(2023, 6, 30), 30_000.0)];
     let payout = [
         (date(2026, 6, 30), 33_000.0),
-        (date(2026, 12, 31), 33_500.0),
+        (date(2026, 12, 31), 33_422.11),
     ];
+    let cent = [
+        (date(2026, 6, 30), 33_000.0),
+        (date(2026, 12, 31), 33_422.10),
+    ];
+    let mid = [(date(2026, 1, 31), 52_453.67)];
     let gone = [(date(2014, 8, 31), 75_000.0)];
-    let vectors: [Div7AVector; 8] = [
+    let vectors: [Div7AVector; 10] = [
         // The ATO's worked example: a repayment before the lodgment day, rates given.
         ("ato", 75_000.0, 2014, 7, &ato, lodged, &ato_rates),
         // 2023-24 holds 29 February: 244 days at 100,000 and 122 at 80,000, over 366.
@@ -576,6 +582,10 @@ fn div7a_schedule_cases() -> Vec<Case> {
         ("secured", 400_000.0, 2021, 25, &secured, None, &[]),
         // Paid out mid-way through the final year: below the minimum, yet no shortfall.
         ("payout", 60_000.0, 2025, 2, &payout, None, &[]),
+        // A cent less leaves a cent: not repaid, so the shortfall stands.
+        ("payout_cent", 60_000.0, 2025, 2, &cent, None, &[]),
+        // Paid out to the cent in the first year of 7: no row after it.
+        ("payout_mid", 50_000.0, 2025, 7, &mid, None, &[]),
         // Repaid before the lodgment day: no amalgamated loan to schedule.
         ("gone", 75_000.0, 2014, 7, &gone, lodged, &ato_rates),
     ];
@@ -1592,11 +1602,23 @@ fn the_div7a_schedule_by_hand() {
 #[test]
 fn the_div7a_payout_year_and_a_loan_repaid_before_lodgment() {
     let cases = div7a_schedule_cases();
-    // 2027 pays 33,500 against a minimum of 34,822.10 (the base x 1.0877), clears
-    // the loan on 31 December and so has no shortfall; 2026 does have one.
+    // 2027 pays 33,422.11 against a minimum of 34,822.10 (the base x 1.0877) on a base
+    // of 32,014.43 and interest of 1,407.68 to the cent, so it clears the loan on 31
+    // December, as the ATO calculator does, with no shortfall; 2026 does have one.
     let payout = grid(&cases, "payout");
     assert_eq!((payout.len(), payout[1][9], payout[1][10]), (2, 0.0, 0.0));
+    assert_eq!(payout[1][8], payout[1][1]);
     assert!(payout[1][5] > payout[1][6] && payout[0][9] > 0.0);
+    // A cent less leaves a cent and falls 1,400.00 short of the minimum.
+    let cents = |v: f64| (v * 100.0).round();
+    let cent = grid(&cases, "payout_cent");
+    assert_eq!(
+        (cent.len(), cents(cent[1][9]), cents(cent[1][10])),
+        (2, 140_000.0, 1.0)
+    );
+    // 52,453.67 on 31 January 2026 pays out 50,000 and 2,453.67 of interest: one row.
+    let mid = grid(&cases, "payout_mid");
+    assert_eq!((mid.len(), mid[0][9], mid[0][10]), (1, 0.0, 0.0));
     let (_, formula, gone) = cases
         .iter()
         .find(|(id, _, _)| id == "div7a_schedule_gone")

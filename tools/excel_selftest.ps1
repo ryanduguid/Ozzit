@@ -569,11 +569,19 @@ Near 'Div7AS: 25-year remaining term'             "INDEX($ds(400000, 2021, 25), 
 Near 'Div7AS: a supplied rate replaces a built-in' "INDEX($ds(100000, 2023, 7, , , {2024,0.05}), 2, 3)" '0.05' '0.000001'
 Near 'Div7AS: an error amount shows'              "--ISNA($ds(NA(), 2023, 7))" '1'
 # s 109E(1)(b): a year that repays the loan has no shortfall, though it paid below the minimum.
-$dsPayout = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33500}))"
+# 33,422.11 is the payout to the cent (interest 1,407.68): it leaves under half a cent, so repaid.
+$dsPayout = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.11}))"
 Near 'Div7AS: a payout year paid below the minimum' "LET(s, $dsPayout, --(INDEX(s, 3, 6) > INDEX(s, 3, 7)))" '1'
 Near 'Div7AS: a payout year closes at 0'          "INDEX($dsPayout, 3, 11)" '0' '0.000001'
 Near 'Div7AS: a payout year has no shortfall'     "INDEX($dsPayout, 3, 10)" '0' '0.000001'
 Near 'Div7AS: the year before it does'            "--(INDEX($dsPayout, 2, 10) > 0)" '1'
+Near 'Div7AS: under half a cent left is repaid'   "INDEX($dsPayout, 3, 9) - INDEX($dsPayout, 3, 2)" '0' '0.000001'
+$dsCent = "$ds(60000, 2025, 2, HSTACK(DATE({2026;2026}, {6;12}, {30;31}), {33000;33422.1}))"
+Near 'Div7AS: a cent less leaves a cent'          "ROUND(INDEX($dsCent, 3, 11), 2)" '0.01' '0.000001'
+Near 'Div7AS: a cent less falls short $1,400.00'  "ROUND(INDEX($dsCent, 3, 10), 2)" '1400' '0.000001'
+$dsMid = "$ds(50000, 2025, 7, HSTACK(DATE(2026, 1, 31), 52453.67))"
+Near 'Div7AS: paid out to the cent, one row'      "ROWS($dsMid)" '2'
+Near 'Div7AS: paid out to the cent, closes at 0'  "INDEX($dsMid, 2, 11)" '0' '0.000001'
 # A part-year Term: each remaining term is rounded up, as s 109E(6) rounds it.
 Near 'Div7AS: Term 6.5 has remaining term 7'      "INDEX($ds(100000, 2023, 6.5), 2, 4)" '7'
 Near 'Div7AS: Term 6.5 has Term 7''s minimum'     "INDEX($ds(100000, 2023, 6.5), 2, 6) - INDEX($ds(100000, 2023, 7), 2, 6)" '0' '0.000001'

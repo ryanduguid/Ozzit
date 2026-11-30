@@ -5580,10 +5580,13 @@ Div7AMinRepaymentλ = LAMBDA(
                     example 5.95% on $75,000 x 61/365, $55,000 x 272/365 and $47,000 x 32/365 = $3,430,
                     closing $50,430, minimum $9,835 for 2015 and $10,079 for 2016:
                     https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/private-company-benefits-division-7a-dividends/in-detail/division-7a-loans
-                    ATO Division 7A calculator, scripts read 30 November 2026: each balance's days are
-                    divided by the days in the income year (366 when it holds 29 February), a repayment
-                    lowers the balance from its own date, and the closing balance falls only by the
-                    amount paid above the interest:
+                    ATO Division 7A calculator, scripts read 30 November 2026: module calculateDivision7A in
+                    subjectArea.IncomeTax.atogov.min.js and daysInYear in calchost.amdscripts.atogov.lazy.min.js.
+                    Each balance's days are divided by the days in the income year (366 when it holds 29
+                    February), a repayment lowers the balance from its own date, each balance's interest is
+                    rounded half up to the cent, and the closing balance falls only by the amount paid above
+                    the interest. This function does not round the interest; it takes a balance under half a
+                    cent as repaid, since no payment is made in a fraction of a cent:
                     https://www.ato.gov.au/calculators-and-tools/division-7a-calculator-and-decision-tool
 */
 Div7AScheduleλ = LAMBDA(
@@ -5598,14 +5601,14 @@ Div7AScheduleλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])¶" &
-                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →A row a year after the loan year until repaid. The first base is the loan¶               →less repayments before the lodgment day; if none is left, there is no loan¶               →(s 109E(3)). Interest: the year's rate on each day's balance over the days¶               →in the year (366 with 29 February), as the ATO calculator works it. Unpaid¶               →interest is not added to the loan; a shortfall, before s 109Y, does not¶               →reduce it and is 0 in a year that repays the loan (s 109E(1)(b)). Rates:¶               →the ATO's for 2022 to 2027; it stops before a later year with none.¶               →Unrounded. Not s 109N compliance, s 109R or whether it is a dividend.¶" &
+                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →Under half a cent left is repaid. First base: the loan less repayments before¶               →LodgmentDay. Interest: daily balance over the year's days (366 with 29¶               →February), unrounded. Unpaid interest and shortfalls leave the loan as is; no¶               →shortfall in a year that repays it. Rates to 2027 built in; rows stop at a year¶               →with none. Not s 109N, s 109R or dividend status.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →30 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "LoanAmount     →(Required) The loan unpaid at the end of the income year it was made in, 0 or more.¶" &
+                            "LoanAmount     →(Required) The loan unpaid at the end of the year it was made in, 0 or more.¶" &
                             "LoanYear       →(Required) That income year, by the year its 30 June falls in, 1998 to 2100.¶" &
-                            "Term           →(Required) The loan's term in years, above 0 and at most 25: 7 unless secured as s 109N(3)(a) requires.¶" &
-                            "Repayments     →(Optional) Two columns, date and amount of 0 or more, dated from 1 July after the loan year. Blank rows are skipped.¶" &
+                            "Term           →(Required) The loan's term in years, above 0 and at most 25: 7 unless secured (s 109N(3)(a)).¶" &
+                            "Repayments     →(Optional) Two columns, date from 1 July after the loan year and amount of 0 or more. Blank rows skipped.¶" &
                             "LodgmentDay    →(Optional: Default = no repayment before it) The lodgment day for the loan year's return.¶" &
                             "Rates          →(Optional) Two columns, income year and benchmark rate, used before the built-in rates.¶" &
                             "EXAMPLES:      →¶" &
@@ -5654,7 +5657,8 @@ Div7AScheduleλ = LAMBDA(
         Lodge?,         IFERROR( AND( Single?( Lodge), Lodge >= First), FALSE),
         LodgeMessage,   "LodgmentDay must be one date after the loan year.",
     //  Each year from the last closing balance: the minimum, the repayments, the interest
-    //  on each day's balance, and the principal those repayments clear
+    //  on each day's balance, and the principal those repayments clear, all of it when
+    //  under half a cent would be left
         Seed,           HSTACK( SEQUENCE( 1, 10, 0, 0), IF( Loan?, LoanAmount, 0)),
         Body,           DROP( REDUCE( Seed, SEQUENCE( MAX( Count, 1)), LAMBDA( Acc, k, LET(
             Opening, INDEX( Acc, ROWS( Acc), 11),
@@ -5669,7 +5673,7 @@ Div7AScheduleλ = LAMBDA(
             Minimum, IF( Base > 0, PMT( Rate, Left, -Base), 0),
             Owing, Opening - MMULT( ( SEQUENCE( Days, 1, Start) >= TRANSPOSE( Dates)) * TRANSPOSE( In), Amounts),
             Interest, Rate / Days * SUM( IF( Owing > 0, Owing, 0)),
-            Principal, MIN( Opening, MAX( 0, Paid - Interest)),
+            Principal, IF( Opening - Paid + Interest < 0.005, Opening, MAX( 0, Paid - Interest)),
             IF( AND( k > 1, Opening <= 0), Acc,
             VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, ( Opening > Principal) * MAX( 0, Minimum - Paid), Opening - Principal)))))), 1),
         Result,         VSTACK( {"Income year", "Opening balance", "Benchmark rate s 109N(2)", "Remaining term s 109E(6)", "Base s 109E(3), (6)",

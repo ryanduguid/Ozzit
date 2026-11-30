@@ -67,7 +67,7 @@ oz.DepreciateλDV,1,0,7,0
 oz.DifferenceCheckλ,1,2,3,0
 oz.DiminishingValueλ,1,2,10,1
 oz.Div7AMinRepaymentλ,1,2,17,0
-oz.Div7AScheduleλ,1,2,37,0
+oz.Div7AScheduleλ,1,2,42,0
 oz.DividendYieldRatioλ,1,1,0,1
 oz.Division296Taxλ,1,2,20,0
 oz.EBITDAMarginλ,1,1,0,1
