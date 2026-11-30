@@ -7,6 +7,12 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`
+  returns Division 296 tax for each income year from 2026-27 with the thresholds, reference
+  amount and percentages behind it. 2026-27's thresholds are enacted; later years index them
+  from the CPI index numbers given (ITAA 1997 s 960-285), labelled as projections, with the
+  factor rounded exactly on whole thousandths. The Explanatory Memorandum's examples 1.1 to
+  1.3 are cross-check vectors.
 - `oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`
   returns a Division 7A complying loan schedule under ITAA 1936 s 109E, one row for each
   income year after the loan year: opening balance, benchmark rate, remaining term, the

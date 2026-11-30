@@ -384,3 +384,8 @@ fn income_tests_pass_reproduces_the_published_financial_module() {
 fn div7a_schedule_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[21]);
 }
+
+#[test]
+fn division_296_projection_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[22]);
+}
