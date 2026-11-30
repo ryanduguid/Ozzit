@@ -787,7 +787,7 @@ Same 'ProfitAllocation: Ashley, 16 is red'               "INDEX($paAsh, 5, 5) & 
 Same 'ProfitAllocation: the whole entitlement is green'  "INDEX($paFelix, 2, 5) & INDEX($paFelix, 3, 5) & `"|`" & INDEX($paFelix, 5, 4)" '10|Green: low risk'
 Near 'ProfitAllocation: para 81 even with a benchmark'   "INDEX($pa(65000, 65000, {11592}, 500000), 4, 5)" '0'
 Near 'ProfitAllocation: example 4, the larger of (a) and (b)' "INDEX($pa(600000, 1100000, {240667,240667;22967,22967;22967,33850;22967,6717;22967,0;22967,22967}), 3, 2)" '366385'
-Near 'ProfitAllocation: example 6, 38.17%'               "INDEX($pa(75000, 231015, {14842;73327.05}), 3, 4)" '0.3816592' '0.0000001'
+Near 'ProfitAllocation: example 6, 38.17%'               "INDEX($pa(75000, 231015, {14842;73327.05}), 3, 4)" '0.3816594' '0.0000001'
 Near 'ProfitAllocation: 50% exactly scores 4'            "INDEX($pa(500000, 1000000, {300000}), 2, 5)" '4'
 Near 'ProfitAllocation: a cent under 50% scores 5'       "INDEX($pa(499999.99, 1000000, {300000}), 2, 5)" '5'
 Near 'ProfitAllocation: 60% exactly scores 4'            "INDEX($pa(600000, 1000000, {300000}), 2, 5)" '4'

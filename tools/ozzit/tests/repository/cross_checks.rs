@@ -1490,7 +1490,12 @@ fn profit_allocation(v: &PcgVector) -> (Vec<[f64; 4]>, i64, &'static str) {
     let s1 = pcg_score(0, ret, ent);
     let s2 = if whole { 0 } else { pcg_score(1, paid, ent) };
     let line = |a: i64, b: i64, score: i64| {
-        [a as f64 / 100.0, b as f64 / 100.0, a as f64 / b as f64, score as f64]
+        [
+            a as f64 / 100.0,
+            b as f64 / 100.0,
+            a as f64 / b as f64,
+            score as f64,
+        ]
     };
     let mut rows = vec![line(ret, ent, s1), line(paid, ent, s2)];
     let s3 = benchmark.map_or(0, |benchmark| {
@@ -1579,11 +1584,31 @@ fn pcg_column(amounts: &[f64]) -> Vec<Vec<f64>> {
 }
 
 fn pcg_two(label: &str, returned: f64, entitlement: f64, tax: &[f64]) -> PcgVector {
-    (label.into(), returned, entitlement, pcg_column(tax), None, None)
+    (
+        label.into(),
+        returned,
+        entitlement,
+        pcg_column(tax),
+        None,
+        None,
+    )
 }
 
-fn pcg_three(label: &str, returned: f64, entitlement: f64, tax: &[f64], benchmark: f64) -> PcgVector {
-    (label.into(), returned, entitlement, pcg_column(tax), Some(benchmark), None)
+fn pcg_three(
+    label: &str,
+    returned: f64,
+    entitlement: f64,
+    tax: &[f64],
+    benchmark: f64,
+) -> PcgVector {
+    (
+        label.into(),
+        returned,
+        entitlement,
+        pcg_column(tax),
+        Some(benchmark),
+        None,
+    )
 }
 
 /// PCG 2021/4 case studies 1 to 12.

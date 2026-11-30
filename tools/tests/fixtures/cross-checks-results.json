@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "45b64f68fbe4596352ed51812353360a53f84b8d1c0c8b52d288d9a7f383b3fa",
+  "workbook_sha256": "ee6e7fec6c88d3e16491d2ce56fe1b0946edb592de72d6e6d731624041b0ac6a",
   "results": {
     "lease_l1_liability": [
       [
@@ -1568,10 +1568,2581 @@
       [
         10000
       ]
+    ],
+    "pcg_2021_4_example_4": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000,
+        1100000,
+        0.5454545454545454,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        366385,
+        1100000,
+        0.3330772727272727,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_example_5": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000,
+        600000,
+        1,
+        1
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        238450,
+        600000,
+        0.39741666666666664,
+        0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1
+      ]
+    ],
+    "pcg_2021_4_example_6_ipp_1": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        200000,
+        200000,
+        1,
+        1
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        60667,
+        200000,
+        0.303335,
+        0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1
+      ]
+    ],
+    "pcg_2021_4_example_6_ipp_2": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        75000,
+        231015,
+        0.32465424323095904,
+        5
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        88169.05,
+        231015,
+        0.3816594160552345,
+        2
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_1": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        330000,
+        600000,
+        0.55,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        189367,
+        600000,
+        0.3156116666666667,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_2": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        480000,
+        880000,
+        0.5454545454545454,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        286334,
+        880000,
+        0.32537954545454545,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_3": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        162500,
+        250000,
+        0.65,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        67942,
+        250000,
+        0.271768,
+        4
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_4": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        325000,
+        500000,
+        0.65,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        166733,
+        500000,
+        0.333466,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_case_5": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000,
+        500000,
+        0.6,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        157666,
+        500000,
+        0.315332,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_6": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        65000,
+        65000,
+        1,
+        1
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        11592,
+        65000,
+        0.17833846153846153,
+        0
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1
+      ]
+    ],
+    "pcg_2021_4_case_7": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        360000,
+        600000,
+        0.6,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199934,
+        600000,
+        0.3332233333333333,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        360000,
+        350000,
+        1.0285714285714285,
+        3
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_case_8": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        360000,
+        600000,
+        0.6,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199934,
+        600000,
+        0.3332233333333333,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_9": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000,
+        600000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        183667,
+        600000,
+        0.30611166666666667,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_case_10": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        200000,
+        400000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        114234,
+        400000,
+        0.285585,
+        4
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_case_11": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000,
+        400000,
+        0.75,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        131667,
+        400000,
+        0.3291675,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_case_12": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000,
+        600000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        180634,
+        600000,
+        0.30105666666666664,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_brooke": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        297500,
+        425000,
+        0.7,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        131409,
+        425000,
+        0.3091976470588235,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_chris": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        345667,
+        1000000,
+        0.345667,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_julie": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        380000,
+        800000,
+        0.475,
+        5
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        244584,
+        800000,
+        0.30573,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        380000,
+        325000,
+        1.1692307692307693,
+        3
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11
+      ]
+    ],
+    "pcg_2021_4_ashley": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        147000,
+        700000,
+        0.21,
+        6
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        182604,
+        700000,
+        0.2608628571428571,
+        4
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        147000,
+        250000,
+        0.588,
+        6
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        16
+      ]
+    ],
+    "pcg_2021_4_binary_edge": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_remuneration": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        300000,
+        600000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        183667,
+        600000,
+        0.30611166666666667,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        420000,
+        200000,
+        2.1,
+        1
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_whole_with_benchmark": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        65000,
+        65000,
+        1,
+        1
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        11592,
+        65000,
+        0.17833846153846153,
+        0
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        65000,
+        500000,
+        0.13,
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        1
+      ]
+    ],
+    "pcg_2021_4_f1_below_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        899999.99,
+        1000000,
+        0.89999999,
+        2
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5
+      ]
+    ],
+    "pcg_2021_4_f1_at_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        900000,
+        1000000,
+        0.9,
+        2
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5
+      ]
+    ],
+    "pcg_2021_4_f1_above_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        900000.01,
+        1000000,
+        0.90000001,
+        1
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        4
+      ]
+    ],
+    "pcg_2021_4_f1_below_75": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        749999.99,
+        1000000,
+        0.74999999,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f1_at_75": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        750000,
+        1000000,
+        0.75,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f1_above_75": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        750000.01,
+        1000000,
+        0.75000001,
+        2
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5
+      ]
+    ],
+    "pcg_2021_4_f1_below_60": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        599999.99,
+        1000000,
+        0.59999999,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f1_at_60": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000,
+        1000000,
+        0.6,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f1_above_60": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        600000.01,
+        1000000,
+        0.60000001,
+        3
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f1_below_50": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        499999.99,
+        1000000,
+        0.49999999,
+        5
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_f1_at_50": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f1_above_50": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000.01,
+        1000000,
+        0.50000001,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f1_below_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        249999.99,
+        1000000,
+        0.24999999,
+        6
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f1_at_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        250000,
+        1000000,
+        0.25,
+        6
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f1_above_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        250000.01,
+        1000000,
+        0.25000001,
+        5
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_f2_below_40": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        399999.99,
+        1000000,
+        0.39999999,
+        2
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f2_at_40": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        400000,
+        1000000,
+        0.4,
+        2
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f2_above_40": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        400000.01,
+        1000000,
+        0.40000001,
+        1
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        5
+      ]
+    ],
+    "pcg_2021_4_f2_below_35": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        349999.99,
+        1000000,
+        0.34999999,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f2_at_35": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        350000,
+        1000000,
+        0.35,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f2_above_35": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        350000.01,
+        1000000,
+        0.35000001,
+        2
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        6
+      ]
+    ],
+    "pcg_2021_4_f2_below_30": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        299999.99,
+        1000000,
+        0.29999999,
+        4
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_f2_at_30": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f2_above_30": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000.01,
+        1000000,
+        0.30000001,
+        3
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        7
+      ]
+    ],
+    "pcg_2021_4_f2_below_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        249999.99,
+        1000000,
+        0.24999999,
+        5
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f2_at_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        250000,
+        1000000,
+        0.25,
+        5
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f2_above_25": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        250000.01,
+        1000000,
+        0.25000001,
+        4
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_f2_below_20": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        199999.99,
+        1000000,
+        0.19999999,
+        6
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_f2_at_20": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        200000,
+        1000000,
+        0.2,
+        6
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_f2_above_20": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        200000.01,
+        1000000,
+        0.20000001,
+        5
+      ],
+      [
+        "3 Not used (para 80)",
+        "",
+        "",
+        "",
+        0
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f3_below_200": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1999999.99,
+        1000000,
+        1.99999999,
+        2
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f3_at_200": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        2000000,
+        1000000,
+        2,
+        2
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f3_above_200": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        2000000.01,
+        1000000,
+        2.00000001,
+        1
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        8
+      ]
+    ],
+    "pcg_2021_4_f3_below_150": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1499999.99,
+        1000000,
+        1.49999999,
+        3
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_f3_at_150": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1500000,
+        1000000,
+        1.5,
+        3
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_f3_above_150": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1500000.01,
+        1000000,
+        1.50000001,
+        2
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        9
+      ]
+    ],
+    "pcg_2021_4_f3_below_100": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        999999.99,
+        1000000,
+        0.99999999,
+        4
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11
+      ]
+    ],
+    "pcg_2021_4_f3_at_100": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1000000,
+        1000000,
+        1,
+        4
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11
+      ]
+    ],
+    "pcg_2021_4_f3_above_100": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        1000000.01,
+        1000000,
+        1.00000001,
+        3
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Green: low risk",
+        10
+      ]
+    ],
+    "pcg_2021_4_f3_below_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        899999.99,
+        1000000,
+        0.89999999,
+        5
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12
+      ]
+    ],
+    "pcg_2021_4_f3_at_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        900000,
+        1000000,
+        0.9,
+        5
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12
+      ]
+    ],
+    "pcg_2021_4_f3_above_90": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        900000.01,
+        1000000,
+        0.90000001,
+        4
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        11
+      ]
+    ],
+    "pcg_2021_4_f3_below_70": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        699999.99,
+        1000000,
+        0.69999999,
+        6
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        13
+      ]
+    ],
+    "pcg_2021_4_f3_at_70": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        700000,
+        1000000,
+        0.7,
+        6
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Red: high risk",
+        13
+      ]
+    ],
+    "pcg_2021_4_f3_above_70": [
+      [
+        "PCG 2021/4 factor",
+        "Amount",
+        "Base",
+        "Measure",
+        "Score"
+      ],
+      [
+        "1 Returned by the IPP (para 82)",
+        500000,
+        1000000,
+        0.5,
+        4
+      ],
+      [
+        "2 Total effective tax rate (para 85)",
+        300000,
+        1000000,
+        0.3,
+        3
+      ],
+      [
+        "3 Remuneration to benchmark (para 100)",
+        700000.01,
+        1000000,
+        0.70000001,
+        5
+      ],
+      [
+        "Aggregate and zone (para 78), if gateways 1 and 2 are passed",
+        "",
+        "",
+        "Amber: moderate risk",
+        12
+      ]
+    ],
+    "pcg_2021_4_refuses_negative": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_too_large": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_text": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_two_cells": [
+      [
+        "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_no_entitlement": [
+      [
+        "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
+      ]
+    ],
+    "pcg_2021_4_refuses_above_entitlement": [
+      [
+        "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
+      ]
+    ],
+    "pcg_2021_4_refuses_three_columns": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_negative_tax": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_tax_total": [
+      [
+        "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000."
+      ]
+    ],
+    "pcg_2021_4_refuses_zero_benchmark": [
+      [
+        "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
+      ]
+    ],
+    "pcg_2021_4_refuses_remuneration_alone": [
+      [
+        "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
+      ]
     ]
   },
-  "cases_sha256": "265c7834a5feeb7b44b7326a04aabfadcfd20c524a12a1d15cf612dd0f1ead43",
+  "cases_sha256": "eeb2ec50f28aa1041bffeaf8d6f42b230685ce37056633411ea0647f580e798f",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-30T11:34:47.8202644Z"
+  "evaluated_at_utc": "2026-11-30T13:14:23.4554778Z"
 }
