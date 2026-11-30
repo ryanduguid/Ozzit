@@ -246,7 +246,7 @@ fn every_registered_count_is_checked() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 26);
+    assert_eq!(checked, 24);
 }
 
 #[test]

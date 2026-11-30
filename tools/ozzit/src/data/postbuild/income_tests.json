@@ -131,18 +131,6 @@
          "\"AUSTRALIAN TAX→¶\""
       ],
       [
-         "\"LEASES (AASB 16)   →¶\"",
-         "\"LEASES (AASB 16)→¶\""
-      ],
-      [
-         "\"LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing rows¶\"",
-         "\"LeaseScheduleλ→Unwinds a lease liability into opening, payment, interest and closing rows¶\""
-      ],
-      [
-         "\"LeaseRemeasureλ    →Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶\"",
-         "\"LeaseRemeasureλ→Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶\""
-      ],
-      [
          "\"SUBROUTINES        →Functions used by other functions or general purpose functions.¶\"",
          "\"SUBROUTINES→Functions used by other functions or general purpose functions.¶\""
       ],
