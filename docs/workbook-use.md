@@ -40,8 +40,8 @@ The workbook tracked in this repository is the candidate the gates below run aga
    file to the workbook commit it ships with; they do not exercise the add-in's
    import route, which has not yet been run against `oz.txt` as a native gate, so
    import into a disposable workbook first and check the names it creates against
-   `functions.csv`. Vertex42's LAMBDA Library and BigSpill publish their libraries
-   the same single-module way. The workbook is the authority for the `oz.` names.
+   `functions.csv`. Other published LAMBDA libraries are distributed the same
+   single-module way. The workbook is the authority for the `oz.` names.
    `src/` is for reading, diffing, and pasting a single definition into Name
    Manager, where the name is yours to choose. A pasted definition stands alone
    except for 6 that call other functions by name; define their callees first,

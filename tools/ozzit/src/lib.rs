@@ -141,6 +141,7 @@ const COMMANDS: &[(&str, Handler)] = &[
         postbuild::function_pass::lump_sum_arrears,
     ),
     ("income_tests", postbuild::function_pass::income_tests),
+    ("div7a_schedule", postbuild::function_pass::div7a_schedule),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);

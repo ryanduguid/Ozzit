@@ -63,6 +63,25 @@ Both stop at 30 June 2027: the [Treasury Laws Amendment (Tax Reform No. 1) Act 2
 - The ATO's [worked examples](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/private-company-benefits-division-7a-dividends/in-detail/division-7a-loans) come out at $9,835 ($55,000 at 5.95% over 7 years) and $10,079 ($50,430 at 5.45% over 6 years) when rounded to the dollar.
 - It is arithmetic only. It does not decide whether a loan meets section 109N, which payments count (section 109R), or whether a shortfall is a dividend, and there is no minimum yearly repayment in the year the loan is made.
 
+
+## Division 7A loan schedule
+
+`oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])` spills a header row and one row for each income year after the year the loan was made, until it is repaid or the term ends. Each header names the provision behind its figure. Unrounded.
+
+| Figure | Basis |
+|---|---|
+| Rows from the year after the loan year | s 109N(1)(b): interest for years after the loan year; no minimum in the loan year |
+| Benchmark rate | s 109N(2); the ATO's [benchmark rate page](https://www.ato.gov.au/tax-rates-and-codes/division-7a-benchmark-interest-rate) for 2022 to 2027 is built in, and `Rates` (income year, rate) adds or replaces years |
+| Remaining term | s 109E(6), rounded up; a `Term` above 25 years is refused (s 109N(3)) |
+| Base | s 109E(3): in the first year, the loan less repayments dated before `LodgmentDay`; later, the last closing balance |
+| Minimum yearly repayment | s 109E(5) and (6), as `oz.Div7AMinRepaymentλ` |
+| Repayments | every repayment dated in the year, those before the lodgment day included (s 109E(1)(c) and (4); the ATO's worked example) |
+| Interest | s 109E(7), 'on the balance of the loan from time to time' at 'the benchmark interest rate for the year of income': each day's balance, after that day's repayments, times the rate over the days in the income year, 366 when it holds 29 February. The ATO describes interest 'by reference to the daily balance' and its calculator divides by the days in the income year |
+| Principal | repayments less interest, not below 0: s 109E(7) works out the amount repaid, so unpaid interest is not added to the loan |
+| Shortfall | the minimum less the repayments, not below 0: the s 109E(2) amount before the s 109Y limit; it does not reduce the loan |
+| Closing balance | opening balance less principal |
+
+A schedule stops before the first year without a rate, because a year's rate is published only just before it starts. On the ATO's worked example (a $75,000 loan in 2014, $20,000 repaid on 31 August 2014 and $8,000 on 30 May 2015, lodgment on 15 May 2015, 5.95% and 5.45%), the 2015 row gives a base of $55,000, a minimum of $9,834.92, interest of $3,429.65 and a closing balance of $50,429.65, and the 2016 minimum is $10,078.96: the ATO's $9,835, $3,430, $50,430 and $10,079 after rounding. It is arithmetic only: whether the loan meets s 109N, which payments s 109R disregards, refinancing and later security (ss 109E(3A) and (3B), 109N(3A) to (3D)), substituted accounting periods and whether a shortfall is a dividend stay with the reviewer.
 ## Margin scheme GST
 
 `oz.MarginSchemeGSTλ(Consideration, MarginBase)` returns the GST on each taxable supply of real property under the margin scheme: 1/11 of the amount by which the consideration exceeds the margin base, under section 75-10 of the [A New Tax System (Goods and Services Tax) Act 1999](https://www.legislation.gov.au/C2004A00446/latest/text). When the consideration does not exceed the base there is no margin, and the GST is 0. The result is not rounded; section 9-90(1) rounds the GST on an invoice with one taxable supply to the nearest cent.
