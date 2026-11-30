@@ -4017,11 +4017,11 @@ Div7AScheduleλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])¶" &
-                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →A row a year after the loan year until repaid. The first base is the loan¶               →less repayments before the lodgment day. Interest is the year's rate on¶               →each day's balance over the days in the year (366 with 29 February), as¶               →the ATO calculator works it. Unpaid interest is not added to the loan; a¶               →shortfall, before s 109Y, does not reduce it. Rates: the ATO's for 2022¶               →to 2027; it stops before a later year with none. Unrounded. Arithmetic¶               →only: not s 109N compliance, s 109R or whether a shortfall is a dividend.¶" &
+                            "DESCRIPTION:   →Division 7A complying loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →A row a year after the loan year until repaid. The first base is the loan¶               →less repayments before the lodgment day; if none is left, there is no loan¶               →(s 109E(3)). Interest: the year's rate on each day's balance over the days¶               →in the year (366 with 29 February), as the ATO calculator works it. Unpaid¶               →interest is not added to the loan; a shortfall, before s 109Y, does not¶               →reduce it and is 0 in a year that repays the loan (s 109E(1)(b)). Rates:¶               →the ATO's for 2022 to 2027; it stops before a later year with none.¶               →Unrounded. Not s 109N compliance, s 109R or whether it is a dividend.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →30 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "LoanAmount     →(Required) The loan not repaid by the end of the income year it was made in, 0 or more.¶" &
+                            "LoanAmount     →(Required) The loan unpaid at the end of the income year it was made in, 0 or more.¶" &
                             "LoanYear       →(Required) That income year, by the year its 30 June falls in, 1998 to 2100.¶" &
                             "Term           →(Required) The loan's term in years, above 0 and at most 25: 7 unless secured as s 109N(3)(a) requires.¶" &
                             "Repayments     →(Optional) Two columns, date and amount of 0 or more, dated from 1 July after the loan year. Blank rows are skipped.¶" &
@@ -4030,7 +4030,7 @@ Div7AScheduleλ = LAMBDA(
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=CHOOSECOLS(DROP(oz.Div7AScheduleλ(75000, 2014, 7, HSTACK(DATE({2014;2015}, {8;5}, {31;30}), {20000;8000}), DATE(2015, 5, 15), {2015,0.0595;2016,0.0545}), 1), 1, 6, 8, 11)¶" &
-                            "→Result (columns 1, 6, 8 and 11 of the 2 year rows)¶" &
+                            "→Result (columns 1, 6, 8 and 11)¶" &
                             "→2015,  9834.92, 3429.65, 50429.65¶" &
                             "→2016, 10078.96, 2748.42, 50429.65",
                             "→", "¶"
@@ -4069,7 +4069,7 @@ Div7AScheduleλ = LAMBDA(
         Amounts,        TAKE( Kept, , -1),
         Pays?,          IFERROR( AND( COLUMNS( Pays) = 2, ISNUMBER( Kept), Dates = INT( Dates), Amounts >= 0, Dates >= First,
                             Dates <= DATE( LoanYear + Count, 6, 30)), FALSE),
-        PaysMessage,    "Repayments must be 2 columns, date and amount of 0 or more, dated from 1 July after LoanYear to the last year with a rate.",
+        PaysMessage,    "Repayments must be 2 columns: a whole date in the schedule's years and an amount of 0 or more.",
         Lodge?,         IFERROR( AND( Single?( Lodge), Lodge >= First), FALSE),
         LodgeMessage,   "LodgmentDay must be one date after the loan year.",
     //  Each year from the last closing balance: the minimum, the repayments, the interest
@@ -4090,13 +4090,13 @@ Div7AScheduleλ = LAMBDA(
             Interest, Rate / Days * SUM( IF( Owing > 0, Owing, 0)),
             Principal, MIN( Opening, MAX( 0, Paid - Interest)),
             IF( AND( k > 1, Opening <= 0), Acc,
-            VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, MAX( 0, Minimum - Paid), Opening - Principal)))))), 1),
+            VSTACK( Acc, HSTACK( Year, Opening, Rate, Left, Base, Minimum, Paid, Interest, Principal, ( Opening > Principal) * MAX( 0, Minimum - Paid), Opening - Principal)))))), 1),
         Result,         VSTACK( {"Income year", "Opening balance", "Benchmark rate s 109N(2)", "Remaining term s 109E(6)", "Base s 109E(3), (6)",
                             "Minimum yearly repayment s 109E(5), (6)", "Repayments s 109E(1)(c), (4)", "Interest s 109E(7), daily balance",
-                            "Principal s 109E(7)", "Shortfall s 109E(1)(c), (2)", "Closing balance"}, Body),
+                            "Principal s 109E(7)", "Shortfall s 109E(1)(b), (c), (2)", "Closing balance"}, Body),
     //  Return Result, Help, the input's error, or the message
-        Return,         IF( Help?, 2, IF( Fault?, 3, IF( NOT( Loan?), 4, IF( NOT( Rates?), 5, IF( Count = 0, 6, IF( NOT( Pays?), 7, IF( NOT( Lodge?), 8, 1))))))),
-        CHOOSE( Return, Result, Help, XLOOKUP( TRUE, ISERROR( Inputs), Inputs), LoanMessage, RatesMessage, YearMessage, PaysMessage, LodgeMessage)
+        Return,         IF( Help?, 2, IF( Fault?, 3, IF( NOT( Loan?), 4, IF( NOT( Rates?), 5, IF( Count = 0, 6, IF( NOT( Pays?), 7, IF( NOT( Lodge?), 8, IF( INDEX( Body, 1, 5) > 0, 1, 9)))))))),
+        CHOOSE( Return, Result, Help, XLOOKUP( TRUE, ISERROR( Inputs), Inputs), LoanMessage, RatesMessage, YearMessage, PaysMessage, LodgeMessage, "No amalgamated loan: none is left at the lodgment day, s 109E(3).")
     )
 );
 

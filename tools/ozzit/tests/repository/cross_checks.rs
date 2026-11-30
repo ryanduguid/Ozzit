@@ -417,6 +417,7 @@ const DIV7A_RATES: [(i16, f64); 6] = [
 /// s 109E(3) to (7), the minimum from the closed-form annuity factor. The rows are
 /// year, opening, rate, remaining term, base, minimum, repayments, interest,
 /// principal, shortfall and closing, until repaid or the first year with no rate.
+/// Nothing left at the lodgment day is no amalgamated loan (s 109E(3)): a message.
 fn div7a_schedule(
     loan: f64,
     loan_year: i16,
@@ -436,12 +437,7 @@ fn div7a_schedule(
             break;
         }
         let (start, end) = (date(year - 1, 7, 1), date(year, 6, 30));
-        let mut pays: Vec<(Date, f64)> = repayments
-            .iter()
-            .copied()
-            .filter(|(day, _)| (start..=end).contains(day))
-            .collect();
-        pays.sort_by_key(|&(day, _)| day);
+        let pays = div7a_year_pays(repayments, start, end);
         let paid: f64 = pays.iter().map(|&(_, amount)| amount).sum();
         let early: f64 = pays
             .iter()
@@ -449,6 +445,9 @@ fn div7a_schedule(
             .map(|&(_, amount)| amount)
             .sum();
         let base = (opening - early).max(0.0);
+        if k == 1 && base <= 0.0 {
+            return text("No amalgamated loan: none is left at the lodgment day, s 109E(3).");
+        }
         let left = term - k + 1;
         let minimum = if base > 0.0 {
             base / annuity(rate, left.into())
@@ -467,12 +466,28 @@ fn div7a_schedule(
             float(paid),
             float(interest),
             float(principal),
-            float((minimum - paid).max(0.0)),
+            // s 109E(1)(b): no shortfall in a year that repays the loan.
+            float(if opening > principal {
+                (minimum - paid).max(0.0)
+            } else {
+                0.0
+            }),
             float(opening - principal),
         ]));
         opening -= principal;
     }
     Json::Array(rows)
+}
+
+/// The repayments dated in one income year, in date order.
+fn div7a_year_pays(repayments: &[(Date, f64)], start: Date, end: Date) -> Vec<(Date, f64)> {
+    let mut pays: Vec<(Date, f64)> = repayments
+        .iter()
+        .copied()
+        .filter(|(day, _)| (start..=end).contains(day))
+        .collect();
+    pays.sort_by_key(|&(day, _)| day);
+    pays
 }
 
 /// A year's interest: each segment's balance for its days, over the days in the
@@ -502,7 +517,11 @@ type Div7AVector<'a> = (
 );
 
 /// The call with the optional arguments the vector uses, a date as its Excel serial.
-fn div7a_formula(&(_, loan, year, term, pays, lodgment, rates): &Div7AVector) -> String {
+/// A schedule drops its header row; a message is returned whole.
+fn div7a_formula(
+    &(_, loan, year, term, pays, lodgment, rates): &Div7AVector,
+    expected: &Json,
+) -> String {
     let day = |d: Date| serial(d.year(), d.month(), d.day()).to_string();
     let constant = |rows: Vec<String>| format!("{{{}}}", rows.join(";"));
     let mut args = vec![r(loan), year.to_string(), term.to_string()];
@@ -528,7 +547,12 @@ fn div7a_formula(&(_, loan, year, term, pays, lodgment, rates): &Div7AVector) ->
                 .collect(),
         ));
     }
-    format!("=DROP(oz.Div7AScheduleλ({}),1)", args.join(","))
+    let call = format!("oz.Div7AScheduleλ({})", args.join(","));
+    if matches!(expected, Json::Str(_)) {
+        format!("={call}")
+    } else {
+        format!("=DROP({call},1)")
+    }
 }
 
 fn div7a_schedule_cases() -> Vec<Case> {
@@ -539,7 +563,12 @@ fn div7a_schedule_cases() -> Vec<Case> {
     let early = [(date(2026, 1, 31), 53_000.0)];
     let last = [(date(2026, 6, 30), 33_000.0), (date(2027, 6, 30), 40_000.0)];
     let secured = [(date(2022, 6, 30), 30_000.0), (date(2023, 6, 30), 30_000.0)];
-    let vectors: [Div7AVector; 6] = [
+    let payout = [
+        (date(2026, 6, 30), 33_000.0),
+        (date(2026, 12, 31), 33_500.0),
+    ];
+    let gone = [(date(2014, 8, 31), 75_000.0)];
+    let vectors: [Div7AVector; 8] = [
         // The ATO's worked example: a repayment before the lodgment day, rates given.
         ("ato", 75_000.0, 2014, 7, &ato, lodged, &ato_rates),
         // 2023-24 holds 29 February: 244 days at 100,000 and 122 at 80,000, over 366.
@@ -551,14 +580,19 @@ fn div7a_schedule_cases() -> Vec<Case> {
         ("final", 60_000.0, 2025, 2, &last, None, &[]),
         // A 25-year secured loan stops after 2027, the last year with a rate.
         ("secured", 400_000.0, 2021, 25, &secured, None, &[]),
+        // Paid out mid-way through the final year: below the minimum, yet no shortfall.
+        ("payout", 60_000.0, 2025, 2, &payout, None, &[]),
+        // Repaid before the lodgment day: no amalgamated loan to schedule.
+        ("gone", 75_000.0, 2014, 7, &gone, lodged, &ato_rates),
     ];
     vectors
         .iter()
         .map(|v @ &(label, loan, year, term, pays, lodgment, rates)| {
+            let expected = div7a_schedule(loan, year, term, pays, lodgment, rates);
             case(
                 format!("div7a_schedule_{label}"),
-                div7a_formula(v),
-                div7a_schedule(loan, year, term, pays, lodgment, rates),
+                div7a_formula(v, &expected),
+                expected,
             )
         })
         .collect()
@@ -1506,18 +1540,20 @@ fn the_hand_checks_behind_the_references() {
     );
 }
 
+/// The rows of one schedule case as numbers.
+fn grid(cases: &[Case], label: &str) -> Vec<Vec<f64>> {
+    let (_, _, rows) = cases
+        .iter()
+        .find(|(id, _, _)| id == &format!("div7a_schedule_{label}"))
+        .expect("a schedule case");
+    list(rows)
+        .iter()
+        .map(|row| list(row).iter().map(number).collect())
+        .collect()
+}
+
 #[test]
 fn the_div7a_schedule_by_hand() {
-    let grid = |cases: &[Case], label: &str| -> Vec<Vec<f64>> {
-        let (_, _, rows) = cases
-            .iter()
-            .find(|(id, _, _)| id == &format!("div7a_schedule_{label}"))
-            .expect("a schedule case");
-        list(rows)
-            .iter()
-            .map(|row| list(row).iter().map(number).collect())
-            .collect()
-    };
     let cases = div7a_schedule_cases();
     // The ATO's example to the dollar: minimum $9,835, interest $3,430 (5.95% on
     // 75,000 x 61/365, 55,000 x 272/365 and 47,000 x 32/365), closing $50,430, then
@@ -1554,6 +1590,28 @@ fn the_div7a_schedule_by_hand() {
         (secured[0][5] - 27_031.170_37).abs() < 1e-5,
         "{}",
         secured[0][5]
+    );
+}
+
+#[test]
+fn the_div7a_payout_year_and_a_loan_repaid_before_lodgment() {
+    let cases = div7a_schedule_cases();
+    // 2027 pays 33,500 against a minimum of 34,822.10 (the base x 1.0877), clears
+    // the loan on 31 December and so has no shortfall; 2026 does have one.
+    let payout = grid(&cases, "payout");
+    assert_eq!((payout.len(), payout[1][9], payout[1][10]), (2, 0.0, 0.0));
+    assert!(payout[1][5] > payout[1][6] && payout[0][9] > 0.0);
+    let (_, formula, gone) = cases
+        .iter()
+        .find(|(id, _, _)| id == "div7a_schedule_gone")
+        .expect("the repaid case");
+    assert!(
+        formula.starts_with("=oz.Div7AScheduleλ(75000.0,2014,7,"),
+        "{formula}"
+    );
+    assert_eq!(
+        gone,
+        &text("No amalgamated loan: none is left at the lodgment day, s 109E(3).")
     );
 }
 
