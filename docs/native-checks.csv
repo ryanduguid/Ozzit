@@ -138,6 +138,7 @@ oz.PriceToBookRatioλ,1,1,0,1
 oz.PriceToCashRatioλ,1,1,0,1
 oz.PriceToSalesRatioλ,1,1,0,1
 oz.PrimeCostλ,1,2,7,1
+oz.ProfitAllocationλ,1,2,26,0
 oz.QuickRatioλ,1,1,0,1
 oz.ROAλ,1,1,0,1
 oz.ROEλ,1,2,5,1

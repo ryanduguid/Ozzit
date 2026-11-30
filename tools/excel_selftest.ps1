@@ -765,6 +765,61 @@ foreach ($r in @(@('100000, 4000000, 2026', $d296Year),
     Same "Division296Tax refuses ($($r[0]))" "LET(x, $d296($($r[0])), $one)" $r[1]
 }
 
+# --- Professional firm profit allocation (PCG 2021/4 paras 76 to 85, Tables 1 and 2; compendium
+# issue 29; the ATO's 'Assessing the risk' page, last updated 26 September 2024; all read 30
+# November 2026). Case studies and the ATO's examples, the larger of 85(a) and (b), the band
+# edges on whole cents, para 81, factor 3 unused, and the refusals.
+$pa = "oz.ProfitAllocation$L"
+$pa1 = "$pa(330000, 600000, {119167;70200})"
+$pa7 = "$pa(360000, 600000, {132667;51667;15600}, 350000)"
+$paAsh = "$pa(147000, 700000, {39457;33167;109980}, 250000)"
+$paJul = "$pa(380000, 800000, {141667;96200;6717}, 325000)"
+$paFelix = "$pa(65000, 65000, {11592})"
+Same 'ProfitAllocation: spills 5 rows of 5'             "ROWS($pa1) & `"x`" & COLUMNS($pa1)" '5x5'
+Near 'ProfitAllocation: case study 1, 55% scores 4'      "INDEX($pa1, 2, 5)" '4'
+Near 'ProfitAllocation: case study 1, 31.56% scores 3'   "INDEX($pa1, 3, 4)" '0.3156117' '0.0000001'
+Same 'ProfitAllocation: case study 1, 7 is green'        "INDEX($pa1, 5, 5) & `"|`" & INDEX($pa1, 5, 4)" '7|Green: low risk'
+Same 'ProfitAllocation: without a benchmark, factor 3 unused' "INDEX($pa1, 4, 1) & `"|`" & INDEX($pa1, 4, 5)" '3 Not used (para 80)|0'
+Same 'ProfitAllocation: case study 7, 3 factors, 10 green' "INDEX($pa7, 4, 5) & `"|`" & INDEX($pa7, 5, 5) & `"|`" & INDEX($pa7, 5, 4)" '3|10|Green: low risk'
+Same 'ProfitAllocation: case study 10, 8 is amber'       "INDEX($pa(200000, 400000, {60667;40567;13000}), 5, 4)" 'Amber: moderate risk'
+Same 'ProfitAllocation: Julie, 11 of 3 factors is amber' "INDEX($paJul, 2, 5) & INDEX($paJul, 3, 5) & INDEX($paJul, 4, 5) & `"|`" & INDEX($paJul, 5, 4)" '533|Amber: moderate risk'
+Same 'ProfitAllocation: Ashley, 16 is red'               "INDEX($paAsh, 5, 5) & `"|`" & INDEX($paAsh, 5, 4)" '16|Red: high risk'
+Same 'ProfitAllocation: the whole entitlement is green'  "INDEX($paFelix, 2, 5) & INDEX($paFelix, 3, 5) & `"|`" & INDEX($paFelix, 5, 4)" '10|Green: low risk'
+Near 'ProfitAllocation: para 81 even with a benchmark'   "INDEX($pa(65000, 65000, {11592}, 500000), 4, 5)" '0'
+Near 'ProfitAllocation: example 4, the larger of (a) and (b)' "INDEX($pa(600000, 1100000, {240667,240667;22967,22967;22967,33850;22967,6717;22967,0;22967,22967}), 3, 2)" '366385'
+Near 'ProfitAllocation: example 6, 38.17%'               "INDEX($pa(75000, 231015, {14842;73327.05}), 3, 4)" '0.3816594' '0.0000001'
+Near 'ProfitAllocation: 50% exactly scores 4'            "INDEX($pa(500000, 1000000, {300000}), 2, 5)" '4'
+Near 'ProfitAllocation: a cent under 50% scores 5'       "INDEX($pa(499999.99, 1000000, {300000}), 2, 5)" '5'
+Near 'ProfitAllocation: 60% exactly scores 4'            "INDEX($pa(600000, 1000000, {300000}), 2, 5)" '4'
+Near 'ProfitAllocation: a cent over 60% scores 3'        "INDEX($pa(600000.01, 1000000, {300000}), 2, 5)" '3'
+Near 'ProfitAllocation: 30% exactly scores 3'            "INDEX($pa(500000, 1000000, {300000}), 3, 5)" '3'
+Near 'ProfitAllocation: a cent under 30% scores 4'       "INDEX($pa(500000, 1000000, {299999.99}), 3, 5)" '4'
+Near 'ProfitAllocation: 30% only in whole cents scores 3' "INDEX($pa(500000, 1000000, {100000.1;199999.9}), 3, 5)" '3'
+Near 'ProfitAllocation: 25% exactly scores 5'            "INDEX($pa(500000, 1000000, {250000}), 3, 5)" '5'
+Near 'ProfitAllocation: 100% of the benchmark scores 4'  "INDEX($pa(500000, 1000000, {300000}, 1000000, 1000000), 4, 5)" '4'
+Near 'ProfitAllocation: a cent over the benchmark scores 3' "INDEX($pa(500000, 1000000, {300000}, 1000000, 1000000.01), 4, 5)" '3'
+Near 'ProfitAllocation: Remuneration defaults to Returned' "INDEX($pa(500000, 1000000, {300000}, 1000000), 4, 2)" '500000'
+Near 'ProfitAllocation: a blank Benchmark is not used'   "INDEX($pa(330000, 600000, {119167;70200}, Z1), 5, 5)" '7'
+$paAmount = 'Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000.'
+$paBase = "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
+$paTax = 'TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000.'
+$paBench = 'Benchmark must be above 0, and Remuneration needs a Benchmark (para 100).'
+foreach ($r in @(@('-1, 600000, {1}', $paAmount),
+                 @('1E10, 1E10, {1}', $paAmount),
+                 @('"1", 600000, {1}', $paAmount),
+                 @('{1,2}, 600000, {1}', $paAmount),
+                 @('1, 600000, {1}, "x"', $paAmount),
+                 @('0, 0, {1}', $paBase),
+                 @('600000.01, 600000, {1}', $paBase),
+                 @('1, 600000, {1,2,3}', $paTax),
+                 @('1, 600000, {1;-1}', $paTax),
+                 @('1, 600000, {6E9;6E9}', $paTax),
+                 @('1, 600000, {"1"}', $paTax),
+                 @('1, 600000, {1}, 0', $paBench),
+                 @('1, 600000, {1}, , 5', $paBench))) {
+    Same "ProfitAllocation refuses ($($r[0]))" "LET(x, $pa($($r[0])), $one)" $r[1]
+}
+
 # --- Lump sum payment in arrears tax offset (ITAA 1936 ss 159ZR to 159ZRD; the ATO's resident
 # rates and its 'Lump sum payment in arrears' page, last updated 8 June 2026; all read 29 November
 # 2026). The ATO's 2 examples, then made-up figures: the 10% boundary, recent and distant years,
