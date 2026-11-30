@@ -571,14 +571,8 @@ fn div7a_schedule_cases() -> Vec<Case> {
     let early = [(date(2026, 1, 31), 53_000.0)];
     let last = [(date(2026, 6, 30), 33_000.0), (date(2027, 6, 30), 40_000.0)];
     let secured = [(date(2022, 6, 30), 30_000.0), (date(2023, 6, 30), 30_000.0)];
-    let payout = [
-        (date(2026, 6, 30), 33_000.0),
-        (date(2026, 12, 31), 33_422.11),
-    ];
-    let cent = [
-        (date(2026, 6, 30), 33_000.0),
-        (date(2026, 12, 31), 33_422.10),
-    ];
+    let paid_out = |amount| [(date(2026, 6, 30), 33_000.0), (date(2026, 12, 31), amount)];
+    let (payout, cent) = (paid_out(33_422.11), paid_out(33_422.10));
     let mid = [(date(2026, 1, 31), 52_453.67)];
     let several = [
         (date(2023, 7, 1), 1_000.0),
@@ -589,10 +583,8 @@ fn div7a_schedule_cases() -> Vec<Case> {
     ];
     let below = [(date(2026, 12, 31), 1_000.0)];
     let half = [(date(2026, 8, 1), 1_000.0)];
-    let fraction = [
-        (date(2026, 6, 30), 33_000.0),
-        (date(2026, 12, 31), 33_422.106),
-    ];
+    let fraction = paid_out(33_422.106);
+    let large = [(date(2025, 12, 18), 10_000_000.0)];
     let gone = [(date(2014, 8, 31), 75_000.0)];
     let vectors: [Div7AVector; 17] = [
         // The ATO's worked example: a repayment before the lodgment day, rates given.
@@ -628,7 +620,7 @@ fn div7a_schedule_cases() -> Vec<Case> {
         // 10,891.19. The calculator cuts 1/1.0837 to 20 places first and shows 10,891.18.
         ("final_half", 10_050.0, 2025, 1, &[], None, &[]),
         // 170/365 x 8.37% x 79,221,425 is exactly 3,088,333.305: 3,088,333.31 above $1m.
-        ("large", 79_221_425.0, 2025, 7, &[(date(2025, 12, 18), 1e7)], None, &[]),
+        ("large", 79_221_425.0, 2025, 7, &large, None, &[]),
         // Repaid before the lodgment day: no amalgamated loan to schedule.
         ("gone", 75_000.0, 2014, 7, &gone, lodged, &ato_rates),
     ];
