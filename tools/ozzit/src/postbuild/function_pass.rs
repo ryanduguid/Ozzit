@@ -10,7 +10,8 @@
 //! factor and bullet loan, the valuation and sensitivity functions, the check
 //! roll-up, the debtor ageing and difference check, the balancing adjustment,
 //! the Division 296 tax, the lump sum payment in arrears tax offset, the
-//! income test measures and the Division 7A loan schedule.
+//! income test measures, the Division 7A loan schedule and the PCG 2021/4 professional
+//! firm profit allocation risk assessment.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -62,7 +63,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 22] = [
+const SPECS: [Spec; 23] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -168,6 +169,11 @@ const SPECS: [Spec; 22] = [
         "div7a_schedule",
         "Division 7A loan schedule function",
         "Division 7A loan schedule"
+    ),
+    added!(
+        "profit_allocation",
+        "professional firm profit allocation function",
+        "professional firm profit allocation"
     ),
 ];
 
@@ -655,6 +661,9 @@ pub fn income_tests(args: &[String]) -> Output {
 }
 pub fn div7a_schedule(args: &[String]) -> Output {
     command(&SPECS[21], args)
+}
+pub fn profit_allocation(args: &[String]) -> Output {
+    command(&SPECS[22], args)
 }
 
 #[cfg(test)]

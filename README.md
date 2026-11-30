@@ -124,6 +124,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Balancing adjustment on a depreciating asset, on `main` only | `=oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` under ITAA 1997 s 40-285, less non-taxable use under s 40-290 | [Reduction and what is left out](docs/australian-modelling.md#balancing-adjustment) |
 | Division 296 tax on superannuation earnings, 2026-27, on `main` only | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
 | Division 7A loan schedule, on `main` only | `=oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`: each income year's minimum yearly repayment, interest, principal, shortfall and closing balance under ITAA 1936 s 109E, with interest on the daily balance as the ATO's Division 7A calculator works it | [Basis of each figure and what is left out](docs/australian-modelling.md#division-7a-loan-schedule) |
+| Professional firm profit allocation risk, on `main` only | `=oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`: PCG 2021/4's risk assessment factor scores, aggregate and risk zone; the gateways stay the practitioner's | [Factors, zones and what is left out](docs/australian-modelling.md#professional-firm-profit-allocation) |
 | Lump sum payment in arrears tax offset, 2012-13 to 2026-27, on `main` only | `=oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes)` under ITAA 1936 ss 159ZR to 159ZRD, at each year's resident rates | [Test, rates and what is left out](docs/australian-modelling.md#lump-sum-payment-in-arrears-tax-offset) |
 | Income test measures, 2024-25 to 2026-27, on `main` only | `=oz.IncomeTestλ(Measure, Components, IncomeYear)`: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income or spouse income for the spouse contribution offset | [Definitions, components and sources](docs/australian-modelling.md#income-test-measures) |
 | Low-value and small business pools, from v3.8.0 | `=oz.LowValuePoolλ(OpeningBalance, LowCostAssets)` and `=oz.SmallBusinessPoolλ(OpeningBalance, Additions)`, a year in each column | [Rates, thresholds and what is left out](docs/australian-modelling.md#depreciation-pools) |
@@ -144,7 +145,8 @@ apportion it for foreign or temporary residents, or apply the small business con
 offsets or part-year tax-free threshold. `oz.Div7AMinRepaymentλ` is the
 s 109E(6) arithmetic only: it does not decide whether a loan complies or a shortfall is a
 dividend; nor does `oz.Div7AScheduleλ`, which works the yearly arithmetic of a
-complying loan. `oz.MarginSchemeGSTλ` does not decide whether the margin scheme
+complying loan. `oz.ProfitAllocationλ` scores PCG 2021/4's risk assessment factors only:
+it does not assess the gateways or decide whether the Guideline applies. `oz.MarginSchemeGSTλ` does not decide whether the margin scheme
 applies or which base is right. `oz.FBTGrossUpλ` grosses up taxable values
 only: it does not value a benefit or decide its type. `oz.LowValuePoolλ` and
 `oz.SmallBusinessPoolλ` roll a pool forward; they do not decide which assets
