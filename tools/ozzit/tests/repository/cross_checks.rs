@@ -504,11 +504,22 @@ fn div7a_interest(opening: f64, rate: f64, start: Date, end: Date, pays: &[(Date
     interest + cent((days(from, end) + 1.0) / year * rate * owing.max(0.0))
 }
 
-/// Excel's ROUND to the cent: half away from zero, on the figure to 9 decimals, so a
-/// product that should be an exact half but lands a hair below it still rounds up,
-/// whilst 1,017.424999726 stays below the half cent.
+/// Excel's ROUND to the cent: the figure to 15 significant digits, as Excel holds it,
+/// then half away from zero on those digits as an integer, so a product that should be
+/// an exact half but lands a hair below it rounds up at any size (5,958,795.504999999
+/// gives 5,958,795.51), whilst 1,017.424999726 stays below the half cent.
 fn cent(x: f64) -> f64 {
-    ((x * 1e9).round() / 1e7).round() / 100.0
+    let digits = format!("{:.14e}", x.abs());
+    let (mantissa, exponent) = digits.split_once('e').expect("an exponent");
+    let whole: i128 = mantissa.replace('.', "").parse().expect("15 digits");
+    // The digits are whole units of 10^(exponent - 14): cents from exponent - 12.
+    let shift = exponent.parse::<i32>().expect("an exponent") - 12;
+    if shift >= 0 {
+        return x.signum() * digits.parse::<f64>().expect("a number");
+    }
+    let scale = 10_i128.pow(shift.unsigned_abs().min(30));
+    let cents = ((whole + scale / 2) / scale) as f64;
+    x.signum() * cents / 100.0
 }
 
 /// Label, loan, loan year, term, repayments, lodgment day and rates.
@@ -583,7 +594,7 @@ fn div7a_schedule_cases() -> Vec<Case> {
         (date(2026, 12, 31), 33_422.106),
     ];
     let gone = [(date(2014, 8, 31), 75_000.0)];
-    let vectors: [Div7AVector; 15] = [
+    let vectors: [Div7AVector; 17] = [
         // The ATO's worked example: a repayment before the lodgment day, rates given.
         ("ato", 75_000.0, 2014, 7, &ato, lodged, &ato_rates),
         // 2023-24 holds 29 February: 244 days at 100,000 and 122 at 80,000, over 366.
@@ -613,6 +624,11 @@ fn div7a_schedule_cases() -> Vec<Case> {
         ("exact_half", 18_250.0, 2026, 7, &half, None, &[]),
         // A repayment to a tenth of a cent leaves 0.004, which closes at 0.00.
         ("fraction", 60_000.0, 2025, 2, &fraction, None, &[]),
+        // A final-year minimum of exactly 10,050 x 1.0837 = 10,891.185: half up gives
+        // 10,891.19. The calculator cuts 1/1.0837 to 20 places first and shows 10,891.18.
+        ("final_half", 10_050.0, 2025, 1, &[], None, &[]),
+        // 170/365 x 8.37% x 79,221,425 is exactly 3,088,333.305: 3,088,333.31 above $1m.
+        ("large", 79_221_425.0, 2025, 7, &[(date(2025, 12, 18), 1e7)], None, &[]),
         // Repaid before the lodgment day: no amalgamated loan to schedule.
         ("gone", 75_000.0, 2014, 7, &gone, lodged, &ato_rates),
     ];
@@ -1653,6 +1669,20 @@ fn the_div7a_interest_rounds_each_balance_half_up() {
     assert!((grid(&cases, "tie")[0][7] - 92.09).abs() < 1e-9);
     assert!((grid(&cases, "below_half")[0][7] - 1_985.56).abs() < 1e-9);
     assert!((grid(&cases, "exact_half")[0][7] - 1_520.28).abs() < 1e-9);
+    // 3,088,333.305 + 3,095,335.58: an exact half cent above $1 million still rounds up.
+    assert!((grid(&cases, "large")[0][7] - 6_183_668.89).abs() < 1e-9);
+    assert!((grid(&cases, "final_half")[0][5] - 10_891.19).abs() < 1e-9);
+}
+
+#[test]
+fn the_cent_rounds_an_exact_half_up_at_any_size() {
+    // 338/365 x 8.27% x 77,808,875 is exactly 5,958,795.505; the double is 5,958,795.504999999.
+    assert_eq!(cent(338.0 / 365.0 * 0.0827 * 77_808_875.0), 5_958_795.51);
+    assert_eq!(cent(5_958_795.505), 5_958_795.51);
+    assert_eq!(cent(183.0 / 365.0 * 0.0877 * 23_139.0), 1_017.42);
+    assert_eq!(cent(-92.085), -92.09);
+    assert_eq!(cent(1e-9), 0.0);
+    assert_eq!(cent(1.234_567_890_123e13), 12_345_678_901_230.0);
 }
 
 #[test]

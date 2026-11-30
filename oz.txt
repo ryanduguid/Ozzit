@@ -5588,8 +5588,9 @@ Div7AMinRepaymentλ = LAMBDA(
                     minimum yearly repayment to the cent, half up (BigNumber round(2, ROUND_HALF_UP)), and
                     its total interest, already whole cents. This function rounds at the same steps, and the
                     closing balance to the cent, but on an exact half cent the calculator, which cuts the days
-                    over the year's days to 20 places first, can show a cent less (31/365 x 8.77% x 18,250 =
-                    135.935: 135.93 there, 135.94 here). Its total principal is repayments less interest even
+                    over the year's days, and in a final year 1 over 1 plus the rate, to 20 places first, can
+                    show a cent less (31/365 x 8.77% x 18,250 = 135.935: 135.93 there, 135.94 here; 10,050 x
+                    1.0837 = 10,891.185: 10,891.18 there, 10,891.19 here). Its total principal is repayments less interest even
                     above the opening balance; here the principal stops at that balance, as s 109E(7) works out
                     the amount of the loan repaid. s 109E itself prescribes no rounding:
                     https://www.ato.gov.au/calculators-and-tools/division-7a-calculator-and-decision-tool
@@ -5606,7 +5607,7 @@ Div7AScheduleλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])¶" &
-                            "DESCRIPTION:   →Division 7A loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →First base: loan less repayments before LodgmentDay. Interest: daily balance¶               →over the year's days (366 with 29 Feb). Cents as the ATO calculator rounds (30¶               →Nov 2026); s 109E sets none. Unpaid interest and shortfalls leave the loan as¶               →is; no shortfall in a year that repays it. Rates to 2027 built in; rows stop at¶               →a year with none. Not s 109N, 109R or dividend status.¶" &
+                            "DESCRIPTION:   →Division 7A loan schedule by income year, ITAA 1936 s 109E.¶NOTES!         →First base: loan less repayments before LodgmentDay. Interest: daily balance¶               →over the year's days (366 with 29 Feb). Cents as the ATO calculator rounds (30¶               →Nov 2026); s 109E sets none. WEBPAGE: where a cent can differ. Unpaid interest¶               →and shortfalls leave the loan as is; no shortfall in a year that repays it.¶               →Rates to 2027 built in; rows stop at a year with none. Not s 109N, 109R or¶               →dividend status.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →30 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
