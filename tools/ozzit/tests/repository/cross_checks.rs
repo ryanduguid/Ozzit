@@ -1485,10 +1485,18 @@ const fn d296_indexed(base_amount: i64, rounding: i64, factor: i64) -> i64 {
 /// percentages and the tax (Imposition Act s 5), as the function computes them.
 fn d296_row(y: &D296Year, base: f64) -> [f64; 6] {
     let later = y.year > 2027;
-    let factor = if later { d296_factor(y.cpi, base) } else { 1000 };
+    let factor = if later {
+        d296_factor(y.cpi, base)
+    } else {
+        1000
+    };
     let large = d296_indexed(3_000_000, 150_000, factor) as f64;
     let very_large = d296_indexed(10_000_000, 500_000, factor) as f64;
-    let reference = if later { y.opening.max(y.closing) } else { y.closing };
+    let reference = if later {
+        y.opening.max(y.closing)
+    } else {
+        y.closing
+    };
     let s1 = division_296_percentage(reference, large);
     let s2 = division_296_percentage(reference, very_large);
     let tax = if y.earnings > 0.0 {
@@ -1497,6 +1505,19 @@ fn d296_row(y: &D296Year, base: f64) -> [f64; 6] {
         0.0
     };
     [large, very_large, reference, s1, s2, tax]
+}
+
+/// A one-year projection vector.
+fn d296_one(
+    id: &'static str,
+    base: f64,
+    year: i64,
+    earnings: f64,
+    opening: f64,
+    closing: f64,
+    cpi: f64,
+) -> (&'static str, f64, Vec<D296Year>) {
+    (id, base, vec![d296(year, earnings, opening, closing, cpi)])
 }
 
 /// Every projection vector: the Explanatory Memorandum's examples 1.1 (Jordan) and 1.2
@@ -1511,23 +1532,24 @@ fn d296_vectors() -> Vec<(&'static str, f64, Vec<D296Year>)> {
             d296(2027 + i, 200_000.0, closing - 500_000.0, closing, cpi)
         })
         .collect();
+    let fall = vec![
+        d296(2028, 100_000.0, 3_500_000.0, 3_500_000.0, 148.4),
+        d296(2029, 100_000.0, 3_500_000.0, 3_500_000.0, 145.6),
+    ];
     vec![
-        ("em_1_1_jordan", 140.0, vec![d296(2027, 100_000.0, 0.0, 4_000_000.0, 0.0)]),
-        ("em_1_2_kelly", 140.0, vec![d296(2027, 500_000.0, 0.0, 12_000_000.0, 0.0)]),
-        ("em_1_3_kenny", 140.0, vec![d296(2028, 10_000.0, 150_000.0, 170_000.0, 140.0)]),
-        ("factor_1_05", 140.0, vec![d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0)]),
-        ("factor_below_step", 200.0, vec![d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 209.8)]),
-        ("factor_half_thousandth", 200.0, vec![d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 219.9)]),
-        ("not_indexed_at_or_below_1", 140.0, vec![d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 139.0)]),
-        ("cpi_fall_lowers_threshold", 140.0, vec![
-            d296(2028, 100_000.0, 3_500_000.0, 3_500_000.0, 148.4),
-            d296(2029, 100_000.0, 3_500_000.0, 3_500_000.0, 145.6),
-        ]),
-        ("very_large_indexed", 140.0, vec![d296(2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0)]),
-        ("greater_of_balances", 140.0, vec![d296(2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0)]),
-        ("2027_ignores_opening", 140.0, vec![d296(2027, 100_000.0, 5_000_000.0, 2_900_000.0, 0.0)]),
-        ("negative_earnings", 140.0, vec![d296(2029, -50_000.0, 5_000_000.0, 5_000_000.0, 150.0)]),
-        ("at_indexed_threshold", 140.0, vec![d296(2028, 100_000.0, 3_150_000.0, 3_000_000.0, 147.0)]),
+        d296_one("em_1_1_jordan", 140.0, 2027, 100_000.0, 0.0, 4_000_000.0, 0.0),
+        d296_one("em_1_2_kelly", 140.0, 2027, 500_000.0, 0.0, 12_000_000.0, 0.0),
+        d296_one("em_1_3_kenny", 140.0, 2028, 10_000.0, 150_000.0, 170_000.0, 140.0),
+        d296_one("factor_1_05", 140.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0),
+        d296_one("factor_below_step", 200.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 209.8),
+        d296_one("factor_half_thousandth", 200.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 219.9),
+        d296_one("not_indexed_at_or_below_1", 140.0, 2028, 100_000.0, 3_500_000.0, 3_200_000.0, 139.0),
+        ("cpi_fall_lowers_threshold", 140.0, fall),
+        d296_one("very_large_indexed", 140.0, 2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0),
+        d296_one("greater_of_balances", 140.0, 2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0),
+        d296_one("2027_ignores_opening", 140.0, 2027, 100_000.0, 5_000_000.0, 2_900_000.0, 0.0),
+        d296_one("negative_earnings", 140.0, 2029, -50_000.0, 5_000_000.0, 5_000_000.0, 150.0),
+        d296_one("at_indexed_threshold", 140.0, 2028, 100_000.0, 3_150_000.0, 3_000_000.0, 147.0),
         ("ten_years", 140.0, ten),
     ]
 }
@@ -1557,7 +1579,11 @@ fn d296_case(id: &str, base: f64, years: &[D296Year]) -> Case {
     ]
     .map(text))];
     for y in years {
-        let basis = if y.year > 2027 { "Projected from the CPI given" } else { "Enacted" };
+        let basis = if y.year > 2027 {
+            "Projected from the CPI given"
+        } else {
+            "Enacted"
+        };
         let mut cells = vec![float(y.year as f64), text(basis)];
         cells.extend(d296_row(y, base).map(float));
         grid.push(Json::Array(cells));
@@ -1583,7 +1609,11 @@ fn d296_refusals() -> Vec<Case> {
         ("text_earnings", "{\"1\"},{0},{1},{2027}", amount),
         ("negative_balance", "{1},{0},{-1},{2027}", amount),
         ("huge_earnings", "{1E13},{0},{1},{2027}", amount),
-        ("no_opening_later", "{1},{\"\"},{1},{2028},{140},140", amount),
+        (
+            "no_opening_later",
+            "{1},{\"\"},{1},{2028},{140},140",
+            amount,
+        ),
         ("no_cpi", "{1},{0},{1},{2028}", cpi),
         ("no_base", "{1},{0},{1},{2028},{140}", cpi),
         ("zero_base", "{1},{0},{1},{2028},{140},0", cpi),
@@ -2003,10 +2033,12 @@ fn the_division_296_projection_by_hand() {
     assert_eq!(d296_indexed(3_000_000, 150_000, 1050), 3_150_000);
     assert_eq!(d296_indexed(10_000_000, 500_000, 1050), 10_500_000);
     // 209.8 / 200.0 = 1.049: $3,147,000 rounds down to $3,000,000.
-    assert_eq!(d296_indexed(3_000_000, 150_000, d296_factor(209.8, 200.0)), 3_000_000);
-    // 219.9 / 200.0 = 1.0995 exactly, up to 1.100 (s 960-285(6)): $3,300,000. As a double
-    // the quotient is 1.0994999999999999..., which binary rounding to 3 places takes to 1.099.
-    assert!(219.9_f64 / 200.0 < 1.0995);
+    assert_eq!(
+        d296_indexed(3_000_000, 150_000, d296_factor(209.8, 200.0)),
+        3_000_000
+    );
+    // 219.9 / 200.0 = 1.0995 exactly, up to 1.100 (s 960-285(6)): $3,300,000. As a double the
+    // quotient is 1.09949999999999992..., which binary rounding to 3 places takes to 1.099.
     assert_eq!(d296_factor(219.9, 200.0), 1100);
     assert_eq!(d296_indexed(3_000_000, 150_000, 1100), 3_300_000);
     assert_eq!(d296_indexed(10_000_000, 500_000, 1100), 11_000_000);
@@ -2014,24 +2046,68 @@ fn the_division_296_projection_by_hand() {
     assert_eq!(d296_factor(139.0, 140.0), 993);
     assert_eq!(d296_indexed(3_000_000, 150_000, 993), 3_000_000);
     // Each year indexes the 2026-27 amount: 1.06 gives $3,150,000, then 1.04 gives $3,000,000.
-    assert_eq!(d296_indexed(3_000_000, 150_000, d296_factor(148.4, 140.0)), 3_150_000);
-    assert_eq!(d296_indexed(3_000_000, 150_000, d296_factor(145.6, 140.0)), 3_000_000);
+    assert_eq!(
+        d296_indexed(3_000_000, 150_000, d296_factor(148.4, 140.0)),
+        3_150_000
+    );
+    assert_eq!(
+        d296_indexed(3_000_000, 150_000, d296_factor(145.6, 140.0)),
+        3_000_000
+    );
+}
+
+#[test]
+fn the_division_296_projection_examples_by_hand() {
     let tax = |y: D296Year, base: f64| d296_row(&y, base)[5];
     // EM example 1.1: Jordan, $4m, $100,000 of earnings: 25%, $3,750.
-    assert_eq!(tax(d296(2027, 100_000.0, 0.0, 4_000_000.0, 0.0), 140.0), 3_750.0);
+    assert_eq!(
+        tax(d296(2027, 100_000.0, 0.0, 4_000_000.0, 0.0), 140.0),
+        3_750.0
+    );
     // EM example 1.2: Kelly, $12m, $500,000: 75% and 16.67%, $56,250 + $8,335 = $64,585.
-    assert_eq!(tax(d296(2027, 500_000.0, 0.0, 12_000_000.0, 0.0), 140.0), 64_585.0);
+    assert_eq!(
+        tax(d296(2027, 500_000.0, 0.0, 12_000_000.0, 0.0), 140.0),
+        64_585.0
+    );
     // EM example 1.3: Kenny, $150,000 then $170,000: nothing.
-    assert_eq!(tax(d296(2028, 10_000.0, 150_000.0, 170_000.0, 140.0), 140.0), 0.0);
+    assert_eq!(
+        tax(d296(2028, 10_000.0, 150_000.0, 170_000.0, 140.0), 140.0),
+        0.0
+    );
     // $3.5m against $3.15m: 10% of $100,000 at 15% is $1,500.
-    assert_eq!(tax(d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0), 140.0), 1_500.0);
+    assert_eq!(
+        tax(
+            d296(2028, 100_000.0, 3_500_000.0, 3_200_000.0, 147.0),
+            140.0
+        ),
+        1_500.0
+    );
     // The greater balance, $3.5m against $3m: 14.29% of $100,000 at 15% is $2,143.50.
-    assert_eq!(tax(d296(2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0), 140.0), 2_143.5);
+    assert_eq!(
+        tax(
+            d296(2028, 100_000.0, 3_500_000.0, 2_900_000.0, 140.0),
+            140.0
+        ),
+        2_143.5
+    );
     // 1.1: $3.3m and $11m; $12m gives 72.5% and 8.33% of $500,000: $54,375 + $4,165.
-    assert_eq!(tax(d296(2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0), 140.0), 58_540.0);
+    assert_eq!(
+        tax(
+            d296(2028, 500_000.0, 12_000_000.0, 11_500_000.0, 154.0),
+            140.0
+        ),
+        58_540.0
+    );
     // A 2026-27 row agrees with oz.Division296Taxλ's model.
-    for (earnings, balance) in [(200_000.0, 4_000_000.0), (500_000.0, 12_500_000.0), (70_000.0, 3_500_000.0)] {
+    for (earnings, balance) in [
+        (200_000.0, 4_000_000.0),
+        (500_000.0, 12_500_000.0),
+        (70_000.0, 3_500_000.0),
+    ] {
         let got = tax(d296(2027, earnings, 0.0, balance, 0.0), 140.0);
-        assert!((got - division_296(earnings, balance)).abs() < 1e-6, "{got}");
+        assert!(
+            (got - division_296(earnings, balance)).abs() < 1e-6,
+            "{got}"
+        );
     }
 }

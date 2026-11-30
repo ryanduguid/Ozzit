@@ -1,6 +1,6 @@
 {
   "excel": "16.0 build 20625",
-  "workbook_sha256": "45b64f68fbe4596352ed51812353360a53f84b8d1c0c8b52d288d9a7f383b3fa",
+  "workbook_sha256": "c4c0ec97d1f65de1ec30d4b8216628b0bf22b58bbb21d58e84efbdaa2b1df1d2",
   "results": {
     "lease_l1_liability": [
       [
@@ -1374,6 +1374,479 @@
         0
       ]
     ],
+    "division_296_projection_em_1_1_jordan": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2027,
+        "Enacted",
+        3000000,
+        10000000,
+        4000000,
+        25,
+        0,
+        3750
+      ]
+    ],
+    "division_296_projection_em_1_2_kelly": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2027,
+        "Enacted",
+        3000000,
+        10000000,
+        12000000,
+        75,
+        16.67,
+        64585
+      ]
+    ],
+    "division_296_projection_em_1_3_kenny": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        170000,
+        0,
+        0,
+        0
+      ]
+    ],
+    "division_296_projection_factor_1_05": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        3500000,
+        10,
+        0,
+        1500
+      ]
+    ],
+    "division_296_projection_factor_below_step": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        3500000,
+        14.29,
+        0,
+        2143.5
+      ]
+    ],
+    "division_296_projection_factor_half_thousandth": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3300000,
+        11000000,
+        3500000,
+        5.71,
+        0,
+        856.5
+      ]
+    ],
+    "division_296_projection_not_indexed_at_or_below_1": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        3500000,
+        14.29,
+        0,
+        2143.5
+      ]
+    ],
+    "division_296_projection_cpi_fall_lowers_threshold": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        3500000,
+        10,
+        0,
+        1500
+      ],
+      [
+        2029,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        3500000,
+        14.29,
+        0,
+        2143.5
+      ]
+    ],
+    "division_296_projection_very_large_indexed": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3300000,
+        11000000,
+        12000000,
+        72.5,
+        8.33,
+        58540
+      ]
+    ],
+    "division_296_projection_greater_of_balances": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        3500000,
+        14.29,
+        0,
+        2143.5
+      ]
+    ],
+    "division_296_projection_2027_ignores_opening": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2027,
+        "Enacted",
+        3000000,
+        10000000,
+        2900000,
+        0,
+        0,
+        0
+      ]
+    ],
+    "division_296_projection_negative_earnings": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2029,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        5000000,
+        37,
+        0,
+        0
+      ]
+    ],
+    "division_296_projection_at_indexed_threshold": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        3150000,
+        0,
+        0,
+        0
+      ]
+    ],
+    "division_296_projection_ten_years": [
+      [
+        "Income year",
+        "Thresholds",
+        "Large threshold",
+        "Very large threshold",
+        "Reference amount",
+        "Large share %",
+        "Very large share %",
+        "Division 296 tax"
+      ],
+      [
+        2027,
+        "Enacted",
+        3000000,
+        10000000,
+        4000000,
+        25,
+        0,
+        7500
+      ],
+      [
+        2028,
+        "Projected from the CPI given",
+        3000000,
+        10000000,
+        4500000,
+        33.33,
+        0,
+        9999
+      ],
+      [
+        2029,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        5000000,
+        37,
+        0,
+        11100
+      ],
+      [
+        2030,
+        "Projected from the CPI given",
+        3150000,
+        10500000,
+        5500000,
+        42.73,
+        0,
+        12818.999999999998
+      ],
+      [
+        2031,
+        "Projected from the CPI given",
+        3300000,
+        11000000,
+        6000000,
+        45,
+        0,
+        13500
+      ],
+      [
+        2032,
+        "Projected from the CPI given",
+        3300000,
+        11000000,
+        6500000,
+        49.23,
+        0,
+        14769
+      ],
+      [
+        2033,
+        "Projected from the CPI given",
+        3450000,
+        11500000,
+        7000000,
+        50.71,
+        0,
+        15213
+      ],
+      [
+        2034,
+        "Projected from the CPI given",
+        3450000,
+        11500000,
+        7500000,
+        54,
+        0,
+        16200
+      ],
+      [
+        2035,
+        "Projected from the CPI given",
+        3600000,
+        12000000,
+        8000000,
+        55,
+        0,
+        16500
+      ],
+      [
+        2036,
+        "Projected from the CPI given",
+        3600000,
+        12000000,
+        8500000,
+        57.65,
+        0,
+        17295
+      ]
+    ],
+    "division_296_projection_refuses_rows": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape."
+      ]
+    ],
+    "division_296_projection_refuses_two_columns": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape."
+      ]
+    ],
+    "division_296_projection_refuses_year_2026": [
+      [
+        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+      ]
+    ],
+    "division_296_projection_refuses_part_year": [
+      [
+        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+      ]
+    ],
+    "division_296_projection_refuses_text_year": [
+      [
+        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+      ]
+    ],
+    "division_296_projection_refuses_text_earnings": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ],
+    "division_296_projection_refuses_negative_balance": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ],
+    "division_296_projection_refuses_huge_earnings": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ],
+    "division_296_projection_refuses_no_opening_later": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ],
+    "division_296_projection_refuses_no_cpi": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ],
+    "division_296_projection_refuses_no_base": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ],
+    "division_296_projection_refuses_zero_base": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ],
+    "division_296_projection_refuses_four_places": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ],
     "lump_sum_arrears_anthony_own_2017_income": [
       [
         3518.3199999999997
@@ -1570,8 +2043,8 @@
       ]
     ]
   },
-  "cases_sha256": "265c7834a5feeb7b44b7326a04aabfadcfd20c524a12a1d15cf612dd0f1ead43",
+  "cases_sha256": "eb022d80d9795b4c39e1d63881776bbda60ee76f3ff3d8a47f17c185d7b7310e",
   "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
   "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-  "evaluated_at_utc": "2026-11-30T11:34:47.8202644Z"
+  "evaluated_at_utc": "2026-11-30T13:18:58.0424357Z"
 }
