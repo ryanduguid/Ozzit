@@ -301,13 +301,14 @@ fn cgt_parcels_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn income_tax_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[8]);
+    // The profit allocation's row and block follow the income tax's.
+    reproduces_the_module_before(&SPECS[8], "Financial", &[&SPECS[22]]);
 }
 
 #[test]
 fn div7a_min_repayment_pass_reproduces_the_published_financial_module() {
     // The schedule's row and block follow the minimum repayment's.
-    reproduces_the_module_before(&SPECS[9], "Financial", &[&SPECS[21]]);
+    reproduces_the_module_before(&SPECS[9], "Financial", &[&SPECS[22], &SPECS[21]]);
 }
 
 #[test]
@@ -355,13 +356,13 @@ fn balancing_adjustment_pass_reproduces_the_published_financial_module() {
 #[test]
 fn division_296_pass_reproduces_the_published_financial_module() {
     // The projection's row and block follow the Division 296 tax's.
-    reproduces_the_module_before(&SPECS[18], "Financial", &[&SPECS[22]]);
+    reproduces_the_module_before(&SPECS[18], "Financial", &[&SPECS[23]]);
 }
 
 #[test]
 fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
     // The projection's row and block follow the Division 296 tax's.
-    reproduces_the_module_before(&SPECS[19], "Financial", &[&SPECS[22]]);
+    reproduces_the_module_before(&SPECS[19], "Financial", &[&SPECS[23]]);
 }
 
 #[test]
@@ -388,6 +389,11 @@ fn div7a_schedule_pass_reproduces_the_published_financial_module() {
 }
 
 #[test]
-fn division_296_projection_pass_reproduces_the_published_financial_module() {
+fn profit_allocation_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[22]);
+}
+
+#[test]
+fn division_296_projection_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[23]);
 }

@@ -7,6 +7,14 @@ release; until then v3.8.0 behaves as it did.
 
 ### Added
 
+- `oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`
+  scores a professional firm profit allocation against PCG 2021/4's risk assessment
+  factors (Table 1) and returns the aggregate and the risk zone (Table 2): factors 1 and
+  2, or all 3 with a commercial remuneration benchmark, green when the practitioner
+  returns the whole entitlement (paragraph 81). The gateways are left to the
+  practitioner, as the zone row says. Amounts are taken to the cent and each band edge is
+  tested exactly; the measures are unrounded. Every worked example in the Guideline and
+  on the ATO's page is a cross-check vector.
 - `oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`
   returns Division 296 tax for each income year from 2026-27 with the thresholds, reference
   amount and percentages behind it. 2026-27's thresholds are enacted; later years index them

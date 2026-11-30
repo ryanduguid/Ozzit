@@ -1661,6 +1661,7 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "INCOME TAX         →¶" &
                                            "IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2026-27, before the Medicare levy and offsets¶" &
+                                           "ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm profit allocation¶" &
                                            "→¶" &
                                            "DIVISION 7A        →¶" &
                                            "Div7AMinRepaymentλ →Division 7A minimum yearly repayment from the unpaid balance, benchmark rate and remaining term¶" &
@@ -1691,7 +1692,6 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "SUPERANNUATION     →¶" &
                                            "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" &
-                                           "Division296Projectionλ→Division 296 tax by income year from 2026-27, later thresholds indexed from the CPI given¶" &
                                            "→¶" &
                                            "TAX OFFSETS        →¶" &
                                            "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
@@ -4675,107 +4675,6 @@ Division296Taxλ = LAMBDA(
 
 
 
-/*  FUNCTION NAME:  Division296Projectionλ
-    DESCRIPTION:*//**Division 296 tax for each income year from 2026-27, the thresholds after 2026-27 indexed from the CPI index numbers given, unrounded*/
-/*  SOURCE:         Treasury Laws Amendment (Building a Stronger and Fairer Super System) Act 2026
-                    (No. 8, 2026, C2026A00008), assented to 13 March 2026, as compiled in the Income
-                    Tax Assessment Act 1997, compilation 268 (1 October 2026), volumes 7 and 10, read
-                    30 November 2026: https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text
-                    ss 296-30 and 296-35: thresholds of $3,000,000 and $10,000,000 for 2026-27, indexed
-                    annually for later years under Subdivision 960-M. s 960-285(2): the base amount
-                    times the indexation factor, rounded down to a multiple of the rounding amount;
-                    (3)(c): the base amount is the 2026-27 amount; (4): no indexation at a factor of 1
-                    or less; (5): the factor is the CPI index number for the quarter ending on 31
-                    December just before the income year over the number for the base quarter, the
-                    quarter ending on 31 December 2025 (5)(c); (6): the factor to 3 decimal places,
-                    up from 5 in the fourth; (7) table items 4 and 5: the CPI index number of
-                    s 960-280(1), rounding amounts $150,000 and $500,000. ss 296-40(2) and 296-45(2):
-                    the reference amount is the greater of the total superannuation balance just
-                    before the start of the year and at its end; Income Tax (Transitional Provisions)
-                    Act 1997 s 296-1(2): for 2026-27, the balance at the end of the year. ss 296-40(3)
-                    and 296-45(3): each percentage to 2 decimal places, up from 5 in the third.
-                    Superannuation (Building a Stronger and Fairer Super System) Imposition Act 2026
-                    (No. 9, 2026, C2026A00009) s 5: 15% and 10%.
-                    Explanatory Memorandum, paras 1.30 and 1.31: the CPI for the quarter ending on 31
-                    December just before the income year; examples 1.1 to 1.3.
-                    The factor is worked on whole thousandths of each index number, so a factor on a
-                    half thousandth rounds up exactly as s 960-285(6) says.
-*/
-Division296Projectionλ = LAMBDA(
-//  Parameter Declaration
-    [TotalSuperEarnings],
-    [OpeningBalance],
-    [ClosingBalance],
-    [IncomeYear],
-    [DecemberCPI],
-    [BaseCPI],
-    LET(
-    //  Help
-        Help,           TRIM(TEXTSPLIT(
-                            "FUNCTION:      →Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])¶" &
-                            "DESCRIPTION:   →Division 296 tax by income year from 2026-27, later thresholds from the CPI given.¶NOTES!         →One row for each income year: the thresholds, the reference amount, the¶               →2 percentages and the tax (ITAA 1997 ss 296-30 to 296-45; Imposition Act¶               →2026 s 5). 2026-27's thresholds are enacted. Each later year's are a¶               →projection: $3,000,000 and $10,000,000 indexed by the CPI index numbers¶               →given and rounded down to multiples of $150,000 and $500,000 (s 960-285),¶               →each year from the 2026-27 amount, so a fall in the CPI can lower one. The¶               →reference amount is the closing balance for 2026-27 and the greater of the¶               →2 balances after. Nil when the earnings are nil or less. Not rounded.¶" &
-                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →30 Nov 2026¶" &
-                            "PARAMETERS:    →¶" &
-                            "TotalSuperEarnings→(Required) A column: total superannuation earnings for each income year.¶" &
-                            "OpeningBalance →(Required) Total superannuation balance just before the start of each year; not used for 2026-27.¶" &
-                            "ClosingBalance →(Required) Total superannuation balance at the end of each year, without LRBA amounts.¶" &
-                            "IncomeYear     →(Required) The year each income year ends, 2027 (2026-27) or later.¶" &
-                            "DecemberCPI    →(Optional) CPI index number for the December quarter before each year after 2026-27, to 3 places.¶" &
-                            "BaseCPI        →(Optional) CPI index number for the quarter ending 31 December 2025, in the same terms.¶" &
-                            "EXAMPLES:      →¶" &
-                            "→Formula (oz is assumed to be the module's name)¶" &
-                            "→=TAKE(oz.Division296Projectionλ({100000;100000}, {0;3500000}, {4000000;3200000}, {2027;2028}, {0;147}, 140), -2, -1)¶" &
-                            "→Result (the tax for 2026-27 and 2027-28)¶" &
-                            "→3750¶" &
-                            "→1500",
-                            "→", "¶"
-                        )),
-    //  Check inputs - Omitted required arguments
-        Help?,          OR( ISOMITTED( TotalSuperEarnings), ISOMITTED( OpeningBalance), ISOMITTED( ClosingBalance), ISOMITTED( IncomeYear)),
-        Rows,           ROWS( TotalSuperEarnings),
-        Fits?,          LAMBDA( x, AND( ROWS( x) = Rows, COLUMNS( x) = 1)),
-        Year,           IncomeYear,
-        CPI,            IF( ISOMITTED( DecemberCPI), 0 * Year, DecemberCPI),
-        ValidShape?,    AND( COLUMNS( TotalSuperEarnings) = 1, Fits?( OpeningBalance), Fits?( ClosingBalance), Fits?( Year), Fits?( CPI)),
-        ShapeMessage,   "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape.",
-        ValidYear?,     IFERROR( AND( ISNUMBER( Year), Year = INT( Year), Year >= 2027, Year < 10000), FALSE),
-        YearMessage,    "IncomeYear must be a whole year from 2027, the year 2026-27 ends.",
-        Later,          Year > 2027,
-        Amount?,        LAMBDA( x, IF( ISNUMBER( x), ( x >= 0) * ( x < 1E13), FALSE)),
-        ValidAmounts?,  IFERROR( AND( IF( ISNUMBER( TotalSuperEarnings), ABS( TotalSuperEarnings) < 1E13, FALSE), Amount?( ClosingBalance), IF( Later, Amount?( OpeningBalance), TRUE)), FALSE),
-        AmountMessage,  "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27.",
-    //  s 960-285(6): whole thousandths of each index number make the factor's rounding exact
-        Thousandths?,   LAMBDA( x, IF( ISNUMBER( x), ( x > 0) * ( x < 10000) * ( ABS( x * 1000 - ROUND( x * 1000, 0)) < 1E-6), FALSE)),
-        AnyLater?,      OR( Later),
-        ValidCPI?,      IFERROR( IF( AnyLater?, AND( NOT( ISOMITTED( BaseCPI)), Thousandths?( BaseCPI), IF( Later, Thousandths?( CPI), TRUE)), TRUE), FALSE),
-        CPIMessage,     "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places.",
-    //  Procedure - s 960-285(5) and (6): the factor in thousandths, half up, from whole thousandths
-        A,              ROUND( IF( Later, CPI, 0) * 1000, 0),
-        B,              IF( AnyLater?, ROUND( BaseCPI * 1000, 0), 1),
-        K,              IF( Later, INT( ( 2000 * A + B) / ( 2 * B)), 1000),
-    //  s 960-285(2) to (4): 2026-27 amount x factor, rounded down to $150,000 or $500,000, both
-    //  20 x factor whole rounding amounts; no indexation at a factor of 1 or less
-        Large,          IF( K > 1000, 150000 * INT( K / 50), 3000000),
-        VeryLarge,      IF( K > 1000, 500000 * INT( K / 50), 10000000),
-    //  ss 296-40(2) and 296-45(2); transitional s 296-1(2) for 2026-27
-        Reference,      IF( Later, IF( OpeningBalance > ClosingBalance, OpeningBalance, ClosingBalance), ClosingBalance),
-        Share,          LAMBDA( Threshold, IF( Reference > Threshold, ROUND( ( Reference - Threshold) / Reference * 100, 2), 0)),
-        LargeShare,     Share( Large),
-        VeryLargeShare, Share( VeryLarge),
-        Tax,            IF( TotalSuperEarnings > 0, TotalSuperEarnings * ( 15 * LargeShare + 10 * VeryLargeShare) / 10000, 0),
-        Result,         VSTACK(
-                            { "Income year", "Thresholds", "Large threshold", "Very large threshold", "Reference amount", "Large share %", "Very large share %", "Division 296 tax"},
-                            HSTACK( Year, IF( Later, "Projected from the CPI given", "Enacted"), Large, VeryLarge, Reference, LargeShare, VeryLargeShare, Tax)
-                        ),
-    //  Return Result, Help, or the message
-        Return,         IF( Help?, 2, IF( NOT( ValidShape?), 3, IF( NOT( ValidYear?), 4, IF( NOT( ValidAmounts?), 5, IF( NOT( ValidCPI?), 6, 1))))),
-        CHOOSE( Return, Result, Help, ShapeMessage, YearMessage, AmountMessage, CPIMessage)
-    )
-);
-
-
-
 /*  FUNCTION NAME:  BalancingAdjustmentλ
     DESCRIPTION:*//**Balancing adjustment on a depreciating asset, ITAA 1997 s 40-285, reduced for non-taxable use under s 40-290, unrounded*/
 /*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026), volume 2,
@@ -5865,6 +5764,106 @@ IncomeTaxλ = LAMBDA(
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidYear?), 3, IF( NOT( ValidResident?), 4, IF( NOT( ValidIncome?), 5, 1)))),
         CHOOSE( Return, Result, Help, YearMessage, ResidentMessage, IncomeMessage)
+    )
+);
+
+
+
+/*  FUNCTION NAME:  ProfitAllocationλ
+    DESCRIPTION:*//**PCG 2021/4 risk assessment of a professional firm profit allocation: each risk assessment factor's score, the aggregate and the risk zone, the gateways left to the practitioner*/
+/*  SOURCE:         PCG 2021/4 Allocation of professional firm profits - ATO compliance approach,
+                    issued 16 December 2021, amended 19 June 2024, read 30 November 2026:
+                    https://www.ato.gov.au/law/view/document?docid=COG/PCG20214/NAT/ATO/00001
+                    para 76 Table 1: the score for each risk assessment factor. para 78 Table 2: the
+                    zone from factors 1 and 2 (7 or less green, 8 amber, 9 or more red) or all 3 (10 or
+                    less, 11 and 12, 13 or more). paras 77 and 80: factor 3 is optional. para 81: an IPP
+                    who returns 100% of the profit is low risk without the other factors. para 85: the
+                    total effective tax rate is the tax paid by the IPP and associated entities on firm
+                    income, each the larger of (a) and (b), over the total firm income collectively
+                    received. paras 10 to 12 and 70: the framework applies only once Gateways 1 and 2 are
+                    passed; this function does not assess them. No transitional rule applies after the
+                    year ending 30 June 2024 (paras 113, 114, 118).
+                    PCG 2021/4EC, issue 29: the 50% edge of factor 1 and the 30% edge of factor 2 are
+                    inclusive: https://www.ato.gov.au/law/view/document?docid=COG/PCG20214EC/NAT/ATO/00001
+                    ATO, 'Assessing the risk: allocation of profits within professional firms', last updated
+                    26 September 2024, read 30 November 2026: retained profits count in the entitlement:
+                    https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/income-and-deductions-for-business/professional-firms/assessing-the-risk-allocation-of-profits-within-professional-firms
+                    The Guideline sets no rounding. Each amount is taken to the cent and each band edge
+                    is tested on whole cents, 100 x amount against edge x base, so an amount on an edge
+                    scores as Table 1 says, without binary residue either side.
+*/
+ProfitAllocationλ = LAMBDA(
+//  Parameter Declaration
+    [Returned],
+    [Entitlement],
+    [TaxPaid],
+    [Benchmark],
+    [Remuneration],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])¶" &
+                            "DESCRIPTION:   →PCG 2021/4 risk scores and zone for a professional firm profit allocation.¶NOTES!         →Scores the risk assessment factors (Table 1) and gives the zone (Table 2)¶               →from factors 1 and 2, or all 3 with a Benchmark. Gateways 1 and 2 are not¶               →assessed: the zone holds only if both are passed. Returning the whole¶               →entitlement is green (para 81). Amounts are taken to the cent, each under¶               →10,000,000,000; band edges are tested exactly. Measures are unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →30 Nov 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Returned       →(Required) Profit entitlement in the IPP's assessable income (para 82), 0 or more.¶" &
+                            "Entitlement    →(Required) Total the IPP and associated entities are entitled to from the whole of firm group, above 0.¶" &
+                            "TaxPaid        →(Required) Tax on that income (para 85): a column, one amount for each person or entity, or 2 columns, (a) and (b), the larger used.¶" &
+                            "Benchmark      →(Optional) Commercial remuneration benchmark for factor 3, above 0.¶" &
+                            "Remuneration   →(Optional: Default = Returned) Remuneration returned in the IPP's hands, all components.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.ProfitAllocationλ(360000, 600000, {132667;51667;15600}, 350000), -4, -1)¶" &
+                            "→Result (the 3 scores and the aggregate)¶" &
+                            "→4¶" &
+                            "→3¶" &
+                            "→3¶" &
+                            "→10",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( Returned), ISOMITTED( Entitlement), ISOMITTED( TaxPaid)),
+    //  A blank optional cell is not an omitted argument, so test for both
+        Bench?,         IF( ISOMITTED( Benchmark), FALSE, AND( Benchmark & "" <> "")),
+        Own?,           IF( ISOMITTED( Remuneration), FALSE, AND( Remuneration & "" <> "")),
+        One?,           LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x), x >= 0, x < 1E10), FALSE)),
+        Valid?,         AND( One?( Returned), One?( Entitlement), IF( Bench?, One?( Benchmark), TRUE), IF( Own?, One?( Remuneration), TRUE)),
+        AmountMessage,  "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000.",
+    //  Procedure - every amount in whole cents, so each band edge is tested exactly
+        Cents,          LAMBDA( x, ROUND( x * 100, 0)),
+        Ret,            Cents( Returned),
+        Ent,            Cents( Entitlement),
+        Base?,          AND( Ent > 0, Ret <= Ent),
+        BaseMessage,    "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82).",
+    //  para 85: the larger of (a) and (b) for each person or entity, added
+        Tax,            SUM( Cents( BYROW( TaxPaid, LAMBDA( Line, MAX( Line))))),
+        ValidTax?,      IFERROR( AND( COLUMNS( TaxPaid) <= 2, ISNUMBER( TaxPaid), TaxPaid >= 0, Tax < 1E12), FALSE),
+        TaxMessage,     "TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000.",
+        Rem,            Cents( IF( Own?, Remuneration, Returned)),
+        Ben,            IF( Bench?, Cents( Benchmark), 0),
+        ValidBench?,    IF( Bench?, Ben > 0, NOT( Own?)),
+        BenchMessage,   "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100).",
+    //  para 76 Table 1: 1 above the first edge and 1 more for each edge not reached; an
+    //  edge marked 0 counts as reached when met (PCG 2021/4EC issue 29: 50% and 30%)
+        Score,          LAMBDA( Amount, Base, Edges, Strict, 1 + SUM( --IF( Strict, 100 * Amount <= Edges * Base, 100 * Amount < Edges * Base))),
+        Whole?,         Ret = Ent,
+        S1,             Score( Ret, Ent, {90,75,60,50,25}, {1,1,1,0,1}),
+        S2,             IF( Whole?, 0, Score( Tax, Ent, {40,35,30,25,20}, {1,1,0,1,1})),
+        S3,             IF( AND( Bench?, NOT( Whole?)), Score( Rem, Ben, {200,150,100,90,70}, {1,1,1,1,1}), 0),
+        Total,          S1 + S2 + S3,
+    //  para 78 Table 2, and para 81 for the whole entitlement returned
+        Zone,           IF( Whole?, 1, IF( Bench?, 1 + ( Total > 10) + ( Total > 12), 1 + ( Total > 7) + ( Total > 8))),
+        Result,         VSTACK(
+                            { "PCG 2021/4 factor", "Amount", "Base", "Measure", "Score"},
+                            HSTACK( "1 Returned by the IPP (para 82)", Ret / 100, Ent / 100, Ret / Ent, S1),
+                            HSTACK( "2 Total effective tax rate (para 85)", Tax / 100, Ent / 100, Tax / Ent, S2),
+                            IF( Bench?, HSTACK( "3 Remuneration to benchmark (para 100)", Rem / 100, Ben / 100, Rem / Ben, S3), { "3 Not used (para 80)", "", "", "", 0}),
+                            HSTACK( "Aggregate and zone (para 78), if gateways 1 and 2 are passed", "", "", INDEX( { "Green: low risk", "Amber: moderate risk", "Red: high risk"}, Zone), Total)
+                        ),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( Valid?), 3, IF( NOT( Base?), 4, IF( NOT( ValidTax?), 5, IF( NOT( ValidBench?), 6, 1))))),
+        CHOOSE( Return, Result, Help, AmountMessage, BaseMessage, TaxMessage, BenchMessage)
     )
 );
 

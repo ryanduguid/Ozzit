@@ -69,7 +69,6 @@ oz.DiminishingValueλ,1,2,10,1
 oz.Div7AMinRepaymentλ,1,2,17,0
 oz.Div7AScheduleλ,1,2,52,0
 oz.DividendYieldRatioλ,1,1,0,1
-oz.Division296Projectionλ,1,2,18,0
 oz.Division296Taxλ,1,2,20,0
 oz.EBITDAMarginλ,1,1,0,1
 oz.EPSλ,1,1,0,1
@@ -139,6 +138,7 @@ oz.PriceToBookRatioλ,1,1,0,1
 oz.PriceToCashRatioλ,1,1,0,1
 oz.PriceToSalesRatioλ,1,1,0,1
 oz.PrimeCostλ,1,2,7,1
+oz.ProfitAllocationλ,1,2,26,0
 oz.QuickRatioλ,1,1,0,1
 oz.ROAλ,1,1,0,1
 oz.ROEλ,1,2,5,1
