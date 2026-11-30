@@ -278,7 +278,7 @@
   "absolute_tolerance": 1e-12,
   "excel": {
     "excel": "16.0 build 20625",
-    "workbook_sha256": "ee6e7fec6c88d3e16491d2ce56fe1b0946edb592de72d6e6d731624041b0ac6a",
+    "workbook_sha256": "afda760b5d1aadd61aecc1fc8006291640bc217909b8d8ecb0340da4ca0ed9db",
     "results": {
       "zero_leap_day_1": [
         [
@@ -644,7 +644,7 @@
     "cases_sha256": "a1cf3093945895eb4011a6257bddf2e4ecd7709bfa7953cdb633eadf84b1977a",
     "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
     "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-    "evaluated_at_utc": "2026-11-30T13:14:51.2864975Z"
+    "evaluated_at_utc": "2026-11-30T20:56:42.3581741Z"
   },
   "scope": "First period of two supplied boundary dates, APR=1, explicit convention, default EndDates. Subsequent inferred periods and other timeline behaviour are not qualified.",
   "max_abs_difference": 4.163336342344337e-17
