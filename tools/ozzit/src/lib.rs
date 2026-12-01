@@ -146,6 +146,10 @@ const COMMANDS: &[(&str, Handler)] = &[
         "profit_allocation",
         postbuild::function_pass::profit_allocation,
     ),
+    (
+        "division_296_projection",
+        postbuild::function_pass::division_296_projection,
+    ),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);

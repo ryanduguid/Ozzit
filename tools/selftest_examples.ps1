@@ -86,6 +86,7 @@ Same 'help: YearToDate${L}' "INDEX(oz.YearToDate${L}(),1,1)" 'FUNCTION:'
 Same 'help: IncomeTest${L}' "INDEX(oz.IncomeTest${L}(),1,1)" 'FUNCTION:'
 Same 'help: LumpSumArrearsOffset${L}' "INDEX(oz.LumpSumArrearsOffset${L}(),1,1)" 'FUNCTION:'
 Same 'help: Division296Tax${L}' "INDEX(oz.Division296Tax${L}(),1,1)" 'FUNCTION:'
+Same 'help: Division296Projection${L}' "INDEX(oz.Division296Projection${L}(),1,1)" 'FUNCTION:'
 Same 'help: BalancingAdjustment${L}' "INDEX(oz.BalancingAdjustment${L}(),1,1)" 'FUNCTION:'
 Same 'help: AgeDebtors${L}' "INDEX(oz.AgeDebtors${L}(),1,1)" 'FUNCTION:'
 Same 'help: DifferenceCheck${L}' "INDEX(oz.DifferenceCheck${L}(),1,1)" 'FUNCTION:'
@@ -187,7 +188,7 @@ Same 'help: DebtSculptVariableLRV${L}' "INDEX(oz.DebtSculptVariableLRV${L}(),1,1
 Same 'help: DebtSculptVariable${L}' "INDEX(oz.DebtSculptVariable${L}(),1,1)" 'FUNCTION:'
 Same 'help: InterestLRV${L}' "INDEX(oz.InterestLRV${L}(),1,1)" 'FUNCTION:'
 
-# --- 191 worked examples that stand on their own, as the help prints them
+# --- 192 worked examples that stand on their own, as the help prints them
 Near 'example: CountDOW${L} #1' "oz.CountDOW${L}(`"23/7/2026`", `"11/8/2026`",  1)" '3.0' '0.5'
 Near 'example: IsBetween${L} #1' "N(oz.IsBetween${L}(1, 2, 4))" '0'
 Near 'example: IsBetween${L} #2' "N(oz.IsBetween${L}(Today(), Today(), Today()+1))" '1'
@@ -300,6 +301,8 @@ Near 'example: IncomeTest${L} #1' "oz.IncomeTest${L}(`"rebate`", {85000;0;0;0;0;
 Near 'example: LumpSumArrearsOffset${L} #1' "oz.LumpSumArrearsOffset${L}(314166, 2026, 2017, 43979, 100000, 202935)" '3518.32' '0.005'
 Near 'example: Division296Tax${L} #1' "COUNT(oz.Division296Tax${L}({200000;500000;70000;100000}, {4000000;12500000;3500000;2900000}, 2027))" '4'
 Near 'example: Division296Tax${L} #1' "SUM(oz.Division296Tax${L}({200000;500000;70000;100000}, {4000000;12500000;3500000;2900000}, 2027))" '76000.45' '1.505'
+Near 'example: Division296Projection${L} #1' "COUNT(TAKE(oz.Division296Projection${L}({100000;100000}, {0;3500000}, {4000000;3200000}, {2027;2028}, {0;147}, 140), -2, -1))" '2'
+Near 'example: Division296Projection${L} #1' "SUM(TAKE(oz.Division296Projection${L}({100000;100000}, {0;3500000}, {4000000;3200000}, {2027;2028}, {0;147}, 140), -2, -1))" '5250.0' '1.0'
 Near 'example: BalancingAdjustment${L} #1' "COUNT(oz.BalancingAdjustment${L}({1300;1000;600}, {1200;1200;700}, {0;0;120}, {0;0;300}))" '3'
 Near 'example: BalancingAdjustment${L} #1' "SUM(oz.BalancingAdjustment${L}({1300;1000;600}, {1200;1200;700}, {0;0;120}, {0;0;300}))" '-160.0' '1.5'
 Near 'example: AgeDebtors${L} #1' "SUMPRODUCT(--ISERROR(oz.AgeDebtors${L}({100;250;40}, DATE(2026, {6;5;7}, {1;15;31}), DATE(2026, 6, 30))))" '0'

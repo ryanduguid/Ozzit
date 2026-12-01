@@ -355,12 +355,14 @@ fn balancing_adjustment_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn division_296_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[18]);
+    // The projection's row and block follow the Division 296 tax's.
+    reproduces_the_module_before(&SPECS[18], "Financial", &[&SPECS[23]]);
 }
 
 #[test]
 fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[19]);
+    // The projection's row and block follow the Division 296 tax's.
+    reproduces_the_module_before(&SPECS[19], "Financial", &[&SPECS[23]]);
 }
 
 #[test]
@@ -389,4 +391,9 @@ fn div7a_schedule_pass_reproduces_the_published_financial_module() {
 #[test]
 fn profit_allocation_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[22]);
+}
+
+#[test]
+fn division_296_projection_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[23]);
 }

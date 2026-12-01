@@ -820,6 +820,65 @@ foreach ($r in @(@('-1, 600000, {1}', $paAmount),
     Same "ProfitAllocation refuses ($($r[0]))" "LET(x, $pa($($r[0])), $one)" $r[1]
 }
 
+# --- Division 296 projection (ITAA 1997 ss 296-30 to 296-45 and 960-285, compilation 268;
+# Imposition Act 2026 s 5; Explanatory Memorandum examples 1.1 to 1.3; read 30 November 2026).
+# Enacted 2026-27 thresholds, indexation from the CPI given, the factor's half thousandth, no
+# indexation at 1 or less, each year from the 2026-27 amount, the greater balance, the refusals.
+$dp = "oz.Division296Projection$L"
+$dpKelly = "$dp({500000}, {0}, {12000000}, {2027})"
+$dpTen = "$dp({1;1;1}, {0;3500000;3500000}, {4000000;3500000;3500000}, {2027;2028;2029}, {0;148.4;145.6}, 140)"
+Same 'Division296Projection: a header and a row a year, 8 columns' "ROWS($dpTen) & `"x`" & COLUMNS($dpTen)" '4x8'
+Near 'Division296Projection: EM 1.1, Jordan $3,750'      "INDEX($dp({100000}, {0}, {4000000}, {2027}), 2, 8)" '3750'
+Near 'Division296Projection: EM 1.2, Kelly $64,585'      "INDEX($dpKelly, 2, 8)" '64585'
+Same 'Division296Projection: 2026-27 thresholds are enacted' "INDEX($dpKelly, 2, 2) & `"|`" & INDEX($dpKelly, 2, 3) & `"|`" & INDEX($dpKelly, 2, 4)" 'Enacted|3000000|10000000'
+Near 'Division296Projection: EM 1.3, Kenny nil'          "INDEX($dp({10000}, {150000}, {170000}, {2028}, {140}, 140), 2, 8)" '0'
+Same 'Division296Projection: later years are projected'  "INDEX($dpTen, 3, 2)" 'Projected from the CPI given'
+Near 'Division296Projection: 1.06 gives $3,150,000'      "INDEX($dpTen, 3, 3)" '3150000'
+Near 'Division296Projection: then 1.04 gives $3,000,000' "INDEX($dpTen, 4, 3)" '3000000'
+Near 'Division296Projection: 1.05, $3.5m, $1,500'        "INDEX($dp({100000}, {3500000}, {3200000}, {2028}, {147}, 140), 2, 8)" '1500'
+Near 'Division296Projection: 1.049 stays at $3,000,000'  "INDEX($dp({1}, {0}, {1}, {2028}, {209.8}, 200), 2, 3)" '3000000'
+Near 'Division296Projection: 1.0995 rounds up to 1.100'  "INDEX($dp({1}, {0}, {1}, {2028}, {219.9}, 200), 2, 3)" '3300000'
+Near 'Division296Projection: 1.0995 indexes $10m to $11m' "INDEX($dp({1}, {0}, {1}, {2028}, {219.9}, 200), 2, 4)" '11000000'
+Near 'Division296Projection: 0.993 is not indexed'       "INDEX($dp({1}, {0}, {1}, {2028}, {139}, 140), 2, 3)" '3000000'
+Near 'Division296Projection: the greater balance, $2,143.50' "INDEX($dp({100000}, {3500000}, {2900000}, {2028}, {140}, 140), 2, 8)" '2143.5'
+Near 'Division296Projection: 2026-27 uses the closing balance' "INDEX($dp({100000}, {5000000}, {2900000}, {2027}), 2, 8)" '0'
+Near 'Division296Projection: 1.1 and $12m, $58,540'      "INDEX($dp({500000}, {12000000}, {11500000}, {2028}, {154}, 140), 2, 8)" '58540'
+Near 'Division296Projection: at the indexed threshold, nil' "INDEX($dp({100000}, {3150000}, {3000000}, {2028}, {147}, 140), 2, 8)" '0'
+$dpShape = 'TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value.'
+$dpYear = 'IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999.'
+$dpAmount = 'Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27.'
+$dpCPI = 'After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places.'
+foreach ($r in @(@('{1;2}, {0}, {1;1}, {2027;2027}', $dpShape),
+                 @('{1,2}, {0,0}, {1,1}, {2027,2027}', $dpShape),
+                 @('{1,2}, {0}, {1}, {2027}', $dpShape),
+                 @('{1}, {0,0}, {1}, {2027}', $dpShape),
+                 @('{1;1}, {0;0}, {1}, {2027;2027}', $dpShape),
+                 @('{1;1}, {0;0}, {1;1}, {2028}, {140;140}, 140', $dpShape),
+                 @('{1;1}, {0;0}, {1;1}, {2028;2029}, {140}, 140', $dpShape),
+                 @('{1}, {0}, {1}, {2028}, {140}, {140;150}', $dpShape),
+                 @('{1}, {0}, {1}, {2028}, {140}, {140,150}', $dpShape),
+                 @('{1}, {0}, {1}, {2026}', $dpYear),
+                 @('{1}, {0}, {1}, {2027.5}', $dpYear),
+                 @('{1}, {0}, {1}, {"2027"}', $dpYear),
+                 @('{1}, {0}, {1}, {10000}, {140}, 140', $dpYear),
+                 @('{1}, {0}, {1}, {#N/A}', $dpYear),
+                 @('{"1"}, {0}, {1}, {2027}', $dpAmount),
+                 @('{1}, {0}, {-1}, {2027}', $dpAmount),
+                 @('{1E13}, {0}, {1}, {2027}', $dpAmount),
+                 @('{1}, {0}, {1E13}, {2027}', $dpAmount),
+                 @('{1}, {0}, Z1, {2027}', $dpAmount),
+                 @('{1}, {""}, {1}, {2028}, {140}, 140', $dpAmount),
+                 @('{1}, {0}, {1}, {2028}', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140}', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140}, 0', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {0}, 140', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {10000}, 140', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140}, 140.0001', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140}, #N/A', $dpCPI),
+                 @('{1}, {0}, {1}, {2028}, {140.0001}, 140', $dpCPI))) {
+    Same "Division296Projection refuses ($($r[0]))" "LET(x, $dp($($r[0])), $one)" $r[1]
+}
+
 # --- Lump sum payment in arrears tax offset (ITAA 1936 ss 159ZR to 159ZRD; the ATO's resident
 # rates and its 'Lump sum payment in arrears' page, last updated 8 June 2026; all read 29 November
 # 2026). The ATO's 2 examples, then made-up figures: the 10% boundary, recent and distant years,

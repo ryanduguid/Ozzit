@@ -171,7 +171,7 @@ fn utilities_repeats_the_essentials_functions() {
 #[test]
 fn if_and_nested_if() {
     let page = page();
-    assert_eq!(calling(r"\bIF\(").len(), 109);
+    assert_eq!(calling(r"\bIF\(").len(), 110);
     let nested_if = bounded(r"\bIF\(");
     let nested = function_bodies()
         .into_values()
@@ -182,7 +182,7 @@ fn if_and_nested_if() {
         })
         .count();
     assert!(nested >= 22, "{nested} functions nest IF");
-    page_says(&page, "109 functions call `IF`");
+    page_says(&page, "110 functions call `IF`");
     page_says(&page, "At least 22 functions nest one `IF` inside another");
 }
 
@@ -244,6 +244,7 @@ fn rounding_and_the_days_a_month_constant() {
             "DiminishingValueλ",
             "Div7AMinRepaymentλ",
             "Div7AScheduleλ",
+            "Division296Projectionλ",
             "Division296Taxλ",
             "HPScheduleλ",
             "LumpSumArrearsOffsetλ",
