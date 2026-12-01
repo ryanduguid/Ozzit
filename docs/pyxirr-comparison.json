@@ -2,7 +2,7 @@
   "recorded": "2026-12-01",
   "excel": "16.0 build 20625",
   "workbook": "ozzit.xlsx",
-  "workbook_sha256": "76f9a2cbf5c3dcb2aa3cba7055d298458ae0606bfb66a806bce6eb93064d9e63",
+  "workbook_sha256": "21a65c0ec244efe7646524587f4522bd5d6abefe648ad7b579c304be79d07379",
   "pyxirr": "0.10.8",
   "cases": [
     {
@@ -110,5 +110,5 @@
       "note": null
     }
   ],
-  "commit": "5b2ac6bc616f45bd5499eb11bb0a2918e2d4567a"
+  "commit": "c452503e7de64e67bda6ad19323a367d46405e75"
 }
