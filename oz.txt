@@ -4721,7 +4721,7 @@ Division296Projectionλ = LAMBDA(
                             "TotalSuperEarnings→(Required) A column: total superannuation earnings for each income year.¶" &
                             "OpeningBalance →(Required) Total superannuation balance just before the start of each year, without LRBA amounts; not used for 2026-27.¶" &
                             "ClosingBalance →(Required) Total superannuation balance at the end of each year, without LRBA amounts.¶" &
-                            "IncomeYear     →(Required) The year each income year ends, 2027 (2026-27) or later.¶" &
+                            "IncomeYear     →(Required) The year each income year ends, from 2027 (2026-27) to 9999.¶" &
                             "DecemberCPI    →(Optional) CPI index number for the December quarter before each year after 2026-27, to 3 places.¶" &
                             "BaseCPI        →(Optional) CPI index number for the quarter ending 31 December 2025, in the same terms.¶" &
                             "EXAMPLES:      →¶" &
@@ -4743,7 +4743,7 @@ Division296Projectionλ = LAMBDA(
         ValidShape?,    AND( COLUMNS( TotalSuperEarnings) = 1, Fits?( OpeningBalance), Fits?( ClosingBalance), Fits?( Year), Fits?( CPI), IF( ISOMITTED( BaseCPI), TRUE, One?( BaseCPI))),
         ShapeMessage,   "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value.",
         ValidYear?,     IFERROR( AND( ISNUMBER( Year), Year = INT( Year), Year >= 2027, Year < 10000), FALSE),
-        YearMessage,    "IncomeYear must be a whole year from 2027, the year 2026-27 ends.",
+        YearMessage,    "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999.",
         Later,          Year > 2027,
         Amount?,        LAMBDA( x, IF( ISNUMBER( x), ( x >= 0) * ( x < 1E13), FALSE)),
         ValidAmounts?,  IFERROR( AND( IF( ISNUMBER( TotalSuperEarnings), ABS( TotalSuperEarnings) < 1E13, FALSE), Amount?( ClosingBalance), IF( Later, Amount?( OpeningBalance), TRUE)), FALSE),

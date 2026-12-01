@@ -2274,6 +2274,24 @@
     ]
   },
   {
+    "id": "division_296_projection_refuses_earnings_columns",
+    "formula": "=oz.Division296Projectionλ({1,2},{0},{1},{2027})",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_opening_columns",
+    "formula": "=oz.Division296Projectionλ({1},{0,0},{1},{2027})",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
     "id": "division_296_projection_refuses_closing_rows",
     "formula": "=oz.Division296Projectionλ({1;1},{0;0},{1},{2027;2027})",
     "expected": [
@@ -2310,11 +2328,20 @@
     ]
   },
   {
+    "id": "division_296_projection_refuses_base_columns",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140},{140,150})",
+    "expected": [
+      [
+        "TotalSuperEarnings must be one column, with OpeningBalance, ClosingBalance, IncomeYear and DecemberCPI the same shape, and BaseCPI one value."
+      ]
+    ]
+  },
+  {
     "id": "division_296_projection_refuses_year_2026",
     "formula": "=oz.Division296Projectionλ({1},{0},{1},{2026})",
     "expected": [
       [
-        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+        "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999."
       ]
     ]
   },
@@ -2323,7 +2350,7 @@
     "formula": "=oz.Division296Projectionλ({1},{0},{1},{2027.5})",
     "expected": [
       [
-        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+        "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999."
       ]
     ]
   },
@@ -2332,7 +2359,25 @@
     "formula": "=oz.Division296Projectionλ({1},{0},{1},{\"2027\"})",
     "expected": [
       [
-        "IncomeYear must be a whole year from 2027, the year 2026-27 ends."
+        "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_year_10000",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{10000},{140},140)",
+    "expected": [
+      [
+        "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_error_year",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{#N/A})",
+    "expected": [
+      [
+        "IncomeYear must be a whole year from 2027 (the year 2026-27 ends) to 9999."
       ]
     ]
   },
@@ -2366,6 +2411,15 @@
   {
     "id": "division_296_projection_refuses_huge_balance",
     "formula": "=oz.Division296Projectionλ({1},{0},{1E13},{2027})",
+    "expected": [
+      [
+        "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_blank_closing",
+    "formula": "=oz.Division296Projectionλ({1},{0},Z1,{2027})",
     "expected": [
       [
         "Each earnings amount must be a number under 10,000,000,000,000 either way, and each balance a number from 0 to under that; the opening balance is needed after 2026-27."
@@ -2438,6 +2492,15 @@
   {
     "id": "division_296_projection_refuses_base_four_places",
     "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140},140.0001)",
+    "expected": [
+      [
+        "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
+      ]
+    ]
+  },
+  {
+    "id": "division_296_projection_refuses_error_base",
+    "formula": "=oz.Division296Projectionλ({1},{0},{1},{2028},{140},#N/A)",
     "expected": [
       [
         "After 2026-27, DecemberCPI and BaseCPI must be index numbers above 0 and under 10,000, to at most 3 decimal places."
