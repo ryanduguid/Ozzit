@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.9.0, 1 December 2026, 14 new functions for tax, superannuation, valuation and checks
 
-Changes on `main` since the v3.8.0 cut. They reach the published workbook in the next
-release; until then v3.8.0 behaves as it did.
+Cut on 1 December 2026 from the changes on `main` since v3.8.0. It takes the library
+from 165 to 179 functions and gives the Debt module its own About table.
 
 ### Added
 
@@ -115,6 +115,14 @@ release; until then v3.8.0 behaves as it did.
   on `Checks & Sources` leaves out `Dashboard!I7`, which shows the checks' own status. Its 2
   unused names, `CashFlowScenario` and `CashFlowSelectedScenario`, are gone. A test runs
   `ozzit audit` over the shipped workbooks.
+
+### Changed
+
+- The cross-checks compare `oz.Div7AScheduleλ`'s cells in cents: the relative tolerance
+  they used let a cent through above $10 million. A test comment no longer names a
+  third-party calculator.
+- The practice-calculators workbook builder is ported to Rust, the unused pyunicode
+  generator is removed and `codecov/patch` fails below 100%.
 
 ## v3.8.0, 24 November 2026, 14 new functions, Apache-2.0 licence and workbook tooling
 
