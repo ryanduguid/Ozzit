@@ -22,6 +22,9 @@ and `workbook_palette` read only ASCII digits as a shared-string or font index,
 and `workbook_palette` names a font index past the fonts instead of 'list index
 out of range'.
 
+The function count gate now fails a row in the function guide's module table that names a module
+`functions.csv` does not list. It skipped one, although its comment said such a row fails.
+
 `verify_sources` now fails a LET binding nothing reads, not only an unread date
 conversion. A `_` prefix marks one left unread on purpose. The 3 that main
 already holds are listed in `KNOWN_UNREAD`, because removing them changes the

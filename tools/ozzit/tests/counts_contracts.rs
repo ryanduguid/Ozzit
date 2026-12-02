@@ -377,13 +377,33 @@ fn a_stale_module_count_fails_and_sync_counts_corrects_it() {
 }
 
 #[test]
-fn a_missing_or_repeated_module_row_fails() {
+fn a_missing_module_row_fails() {
     let f = Fixture::new();
-    f.rewrite(counts::MODULE_TABLE.0, DEBT_ROW, "| Loans | 6 |");
+    f.rewrite(
+        counts::MODULE_TABLE.0,
+        &format!("{DEBT_ROW} Debt sculpting"),
+        "| Debt sculpting",
+    );
     fails_with(
         &f.check(),
         &["FAIL: docs/function-guide.md: the module table has no row for Debt"],
     );
+}
+
+#[test]
+fn a_module_row_naming_an_unknown_module_fails() {
+    let f = Fixture::new();
+    let line = f.append(counts::MODULE_TABLE.0, "| Loans | 6 |");
+    fails_with(
+        &f.check(),
+        &[&format!(
+            "FAIL: docs/function-guide.md:{line}: the module table has a row for Loans, which functions.csv does not list"
+        )],
+    );
+}
+
+#[test]
+fn a_repeated_module_row_fails() {
     let f = Fixture::new();
     let line = f.append(counts::MODULE_TABLE.0, &format!("{DEBT_ROW} again |"));
     fails_with(
