@@ -3,7 +3,7 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset=".github/assets/banner-phone-light.svg">
     <source media="(max-width: 600px)" srcset=".github/assets/banner-phone.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 165 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
+    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 179 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
 
 Ozzit is one Excel workbook of native LAMBDA functions under the `oz.` prefix, for
 accountants and analysts modelling in Excel, with Australian GST and financial-year
-helpers: 165 functions and 5 named help tables in release v3.8.0.
+helpers: 179 functions and 6 named help tables in release v3.9.0.
 
 Ozzit is not a bookkeeping tool and never touches a ledger. The functions cover amortisation, depreciation, ratios including the ATO's small business
 benchmarks, a checked dated rate lookup and AASB 16 lessee schedules. They need no add-in,
@@ -42,6 +42,10 @@ The [cross-platform recalculation check](docs/workbook-use.md#check-recalculatio
 
 **[Latest release](https://github.com/ryanduguid/Ozzit/releases/latest)** on GitHub, or install via [Homebrew](https://github.com/ryanduguid/homebrew-tap) (`brew tap ryanduguid/tap && brew install ozzit`, which installs the `ozzit` CLI and places `ozzit.xlsx`, `oz.txt` and `functions.csv` under `$(brew --prefix)/share/ozzit`).
 
+- **[v3.9.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.9.0)**, published
+  1 December 2026 from the cut dated 1 December 2026, with 179 functions.
+  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.9.0/ozzit.xlsx)
+  (617,709 bytes, SHA-256 `be222526c8896058fd0ab8bbe7b7e4f69b3cd0d24c15a101937c5289c9e1a439`).
 - **[v3.8.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.8.0)**, published
   24 November 2026 from the cut dated 24 November 2026, with 165 functions.
   [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.8.0/ozzit.xlsx)
@@ -102,7 +106,7 @@ check above used a different workbook file.
 
 ## Start with a task
 
-An Ozzit user does not need all 165 functions. Start with the task you need to complete.
+An Ozzit user does not need all 179 functions. Start with the task you need to complete.
 The loan and depreciation guides show the spilled result for a synthetic input
 you can check by hand; the lease guide explains the 4 lessee functions.
 
@@ -161,10 +165,10 @@ Labs add-in imports a module from a GitHub gist. Microsoft's
 [module import page](https://github.com/microsoft/Excel-Labs/blob/main/advanced-formula-environment/documentation/module-import.md),
 last changed 9 February 2023 and read on 27 November 2026, says the add-in imports
 only from a gist URL, reads the gist's single file, and does not allow tab or
-carriage return characters in a module; the v3.8.0 `oz.txt` has neither.
+carriage return characters in a module; the v3.9.0 `oz.txt` has neither.
 
-1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.8.0/oz.txt`;
-   that file is the v3.8.0 library as one module, and its 170 names match that
+1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.9.0/oz.txt`;
+   that file is the v3.9.0 library as one module, and its 185 names match that
    release's workbook.
 2. Signed in to GitHub, create a gist at <https://gist.github.com/> holding that
    file alone, unchanged. A secret gist works too, and anyone with its URL can read it.
@@ -280,11 +284,11 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.8.0
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.8.0) immutable. [The v3.8.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
 
 **v3.9.0**, cut dated 1 December 2026, is under the Apache License, Version 2.0.
-Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.9.0` once its
-[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.9.0) exists, and the
-exact commit before then. [The v3.9.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
+Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.9.0` on commit
+`350e12f83d92cc09183bc0bd8658b77ec2947d02`; GitHub reports its
+[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.9.0) immutable. [The v3.9.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
 
-v3.8.0 `ozzit.xlsx` SHA-256: `6395c321ec12a1c77ae5a62c79cb9784f3bf99a408b8c1f97df278d15b13499a` (553,054 bytes), the same bytes as the release asset. `main` is ahead of that tag, so the file you clone is not the file the release ships: the tracked `ozzit.xlsx` is SHA-256 `be222526c8896058fd0ab8bbe7b7e4f69b3cd0d24c15a101937c5289c9e1a439` (617,709 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests, and adds the 14 functions and the changes listed under v3.9.0 in the [changelog](CHANGELOG.md). On 1 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,526 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+v3.9.0 `ozzit.xlsx` SHA-256: `be222526c8896058fd0ab8bbe7b7e4f69b3cd0d24c15a101937c5289c9e1a439` (617,709 bytes), the same bytes as the release asset, pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. On 1 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,526 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)
