@@ -453,14 +453,10 @@ fn ivory_inputs(styles: &str, platinum: &str) -> Result<(String, usize)> {
                 return element.to_string();
             }
             let copy = fill.replace(IVORY, platinum);
-            let existing = fills.iter().position(|f| *f == copy);
-            let index = match existing {
-                Some(index) => index,
-                None => {
-                    fills.push(copy);
-                    fills.len() - 1
-                }
-            };
+            let index = fills.iter().position(|f| *f == copy).unwrap_or_else(|| {
+                fills.push(copy);
+                fills.len() - 1
+            });
             count += 1;
             element.replace(&fill_attr, &format!("fillId=\"{index}\""))
         },
