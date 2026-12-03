@@ -288,7 +288,7 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.9.0
 `350e12f83d92cc09183bc0bd8658b77ec2947d02`; GitHub reports its
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.9.0) immutable. [The v3.9.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
 
-v3.9.0 `ozzit.xlsx` SHA-256: `be222526c8896058fd0ab8bbe7b7e4f69b3cd0d24c15a101937c5289c9e1a439` (617,709 bytes), the same bytes as the release asset, pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. On 1 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,526 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+Tracked `ozzit.xlsx` SHA-256: `c82cf0fec4b9f8d78ec7fbcc1500f945574ee4e012a842eb9f841ad89042ca8f` (617,700 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It is the v3.9.0 release asset restyled to the current palette: only its colour styles and theme changed, and no formula, value or cached result moved. On 1 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook as it stood at v3.9.0, with 0 in error, ran 3,526 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. Those native gates have not been rerun on the restyled bytes.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)
