@@ -14,7 +14,7 @@ const pct = '0.0%;(0.0%);"-"';
 const blue = '#2455A4';
 const purple = '#66023C';
 const green = '#0F4B32';
-book.colorScheme = {name:'Ozzit',themeColors:{dk1:'#000000',lt1:'#FFFFFF',dk2:'#000000',lt2:'#FFFFF0',
+book.colorScheme = {name:'Ozzit',themeColors:{dk1:'#000000',lt1:'#FFFFFF',dk2:'#000000',lt2:'#FFFFFF',
   accent1:purple,accent2:'#990024',accent3:green,accent4:'#E5E4E2',accent5:'#6E6862',accent6:'#DCDAD7',
   hlink:purple,folHlink:'#990024'}};
 const sheets = new Map();
@@ -48,7 +48,7 @@ function sheet(name, title, last = 'N', rows = 60) {
 function header(s, row, labels, start = 2) {
   const r = s.getRange(`${col(start)}${row}:${col(start + labels.length - 1)}${row}`);
   r.values = [labels];
-  r.format = { fill: purple, font: { name: 'Arial', size: 10, bold: true, color: '#FFFFF0' },
+  r.format = { fill: purple, font: { name: 'Arial', size: 10, bold: true, color: '#E5E4E2' },
     horizontalAlignment: 'center', verticalAlignment: 'center', wrapText: true, rowHeight: 56 };
 }
 function pair(s, row, label, value, format = money) {

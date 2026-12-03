@@ -14,8 +14,8 @@ use std::sync::LazyLock;
 mod tests;
 
 const BLACK: &str = "000000";
-const IVORY: &str = "FFFFF0";
 const PLATINUM: &str = "E5E4E2";
+const WHITE: &str = "FFFFFF";
 const CRIMSON: &str = "990024";
 const GREEN: &str = "0F4B32";
 const CRIMSON_TINT: &str = "F0D9DE";
@@ -250,25 +250,25 @@ fn tab_colours(text: &str) -> (String, usize) {
     (text, count)
 }
 
-/// White text only ever sits on a dark fill; make it ivory.
-fn ivory_text(styles: &str) -> (String, usize) {
+/// White text only ever sits on a dark fill; make it platinum.
+fn platinum_text(styles: &str) -> (String, usize) {
     let mut count = 0;
     let text = sub_fn(&format!(r"(?s)<{P}font>.*?</{P}font>"), styles, |m| {
         count += m[0].matches(r#"rgb="FFFFFFFF""#).count();
-        m[0].replace(r#"rgb="FFFFFFFF""#, &format!("rgb=\"FF{IVORY}\""))
+        m[0].replace(r#"rgb="FFFFFFFF""#, &format!("rgb=\"FF{PLATINUM}\""))
     });
     (text, count)
 }
 
 const PASSED_OLD: &str = r#"rgb="FF008000""#;
 
-/// An xf's `fontId="…"` attribute text and its font and fill indices.
-fn xf_ids(element: &str) -> Option<(String, usize, usize)> {
+/// An xf's `fontId="…"` and `fillId="…"` attribute texts and its font and fill indices.
+fn xf_ids(element: &str) -> Option<(String, String, usize, usize)> {
     let font = captures(r#"fontId="([0-9]+)""#, element).into_iter().next();
     let fill = captures(r#"fillId="([0-9]+)""#, element).into_iter().next();
     let (font, fill) = (font?, fill?);
     let (fill_id, font_id) = (fill[1].parse().ok()?, font[1].parse().ok()?);
-    Some((font[0].clone(), font_id, fill_id))
+    Some((font[0].clone(), fill[0].clone(), font_id, fill_id))
 }
 
 /// Points each xf with a passed fill and green font at a recoloured copy of
@@ -289,7 +289,7 @@ fn passed_xfs(
         xfs_text,
         |m| {
             let element = &m[0];
-            let Some((font_attr, font_id, fill_id)) = xf_ids(element) else {
+            let Some((font_attr, _, font_id, fill_id)) = xf_ids(element) else {
                 return element.to_string();
             };
             if !passed.contains(&fill_id) {
@@ -326,13 +326,34 @@ fn passed_xfs(
     }
 }
 
-/// The fonts element rebuilt around `fonts`, keeping its opening tag but its count.
-fn rebuilt_fonts(fonts_text: &str, fonts: &[String]) -> Result<String> {
+/// The span of the first `tag` element in `text`.
+fn span(text: &str, tag: &str) -> Option<(usize, usize)> {
     let wb = py::word_boundary();
-    let head = captures(&format!(r"^<{P}fonts{wb}[^>]*>"), fonts_text)
+    re(&format!(r"(?s)<{P}{tag}{wb}.*?</{P}{tag}>"))
+        .find(text)
+        .ok()
+        .flatten()
+        .map(|m| (m.start(), m.end()))
+}
+
+/// Each `tag` element in `text`, empty or not.
+fn items(text: &str, tag: &str) -> Vec<String> {
+    captures(
+        &format!(r"(?s)<{P}{tag}\s*/>|<{P}{tag}>.*?</{P}{tag}>"),
+        text,
+    )
+    .into_iter()
+    .map(|m| m[0].clone())
+    .collect()
+}
+
+/// The `tag` list element rebuilt around `list`, keeping its opening tag but its count.
+fn rebuilt(text: &str, tag: &str, list: &[String]) -> Result<String> {
+    let wb = py::word_boundary();
+    let head = captures(&format!(r"^<{P}{tag}{wb}[^>]*>"), text)
         .into_iter()
         .next()
-        .ok_or("fonts element has no opening tag")?;
+        .ok_or_else(|| format!("{tag} element has no opening tag"))?;
     let tag = head[0][1..]
         .split_whitespace()
         .next()
@@ -341,22 +362,19 @@ fn rebuilt_fonts(fonts_text: &str, fonts: &[String]) -> Result<String> {
     let opening = sub(
         r#"count="\d+""#,
         &head[0],
-        &format!("count=\"{}\"", fonts.len()),
+        &format!("count=\"{}\"", list.len()),
     );
-    Ok(format!("{opening}{}</{tag}>", fonts.concat()))
+    Ok(format!("{opening}{}</{tag}>", list.concat()))
 }
 
 /// The index of each fill carrying the passed tint.
 fn passed_fills(fills_text: &str, tint: &str) -> Vec<usize> {
-    captures(
-        &format!(r"(?s)<{P}fill\s*/>|<{P}fill>.*?</{P}fill>"),
-        fills_text,
-    )
-    .iter()
-    .enumerate()
-    .filter(|(_, f)| f[0].contains(tint))
-    .map(|(i, _)| i)
-    .collect()
+    items(fills_text, "fill")
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.contains(tint))
+        .map(|(i, _)| i)
+        .collect()
 }
 
 /// Green text on the passed tint is a passed check: recolour it, giving a
@@ -372,28 +390,15 @@ fn passed_green(styles: &str) -> Result<(String, usize)> {
         count += m[0].matches(PASSED_OLD).count();
         m[0].replace(PASSED_OLD, &new)
     });
-    let wb = py::word_boundary();
-    let span = |pattern: String| {
-        re(&pattern)
-            .find(&styles)
-            .ok()
-            .flatten()
-            .map(|m| (m.start(), m.end()))
-    };
-    let fonts_at = span(format!(r"(?s)<{P}fonts{wb}.*?</{P}fonts>"));
-    let fills_at = span(format!(r"(?s)<{P}fills{wb}.*?</{P}fills>"));
-    let xfs_at = span(format!(r"(?s)<{P}cellXfs{wb}.*?</{P}cellXfs>"));
-    let (Some(fonts_at), Some(fills_at), Some(xfs_at)) = (fonts_at, fills_at, xfs_at) else {
+    let (Some(fonts_at), Some(fills_at), Some(xfs_at)) = (
+        span(&styles, "fonts"),
+        span(&styles, "fills"),
+        span(&styles, "cellXfs"),
+    ) else {
         return Ok((styles, count));
     };
     let fonts_text = &styles[fonts_at.0..fonts_at.1];
-    let mut fonts = captures(
-        &format!(r"(?s)<{P}font\s*/>|<{P}font>.*?</{P}font>"),
-        fonts_text,
-    )
-    .into_iter()
-    .map(|m| m[0].clone())
-    .collect::<Vec<_>>();
+    let mut fonts = items(fonts_text, "font");
     let passed = passed_fills(&styles[fills_at.0..fills_at.1], &tint);
     let (xfs, recoloured, copied) =
         passed_xfs(&styles[xfs_at.0..xfs_at.1], &passed, &mut fonts, &new)?;
@@ -401,7 +406,7 @@ fn passed_green(styles: &str) -> Result<(String, usize)> {
     if !copied {
         return Ok((styles, count));
     }
-    let new_fonts = rebuilt_fonts(fonts_text, &fonts)?;
+    let new_fonts = rebuilt(fonts_text, "fonts", &fonts)?;
     Ok((
         format!(
             "{}{new_fonts}{}{xfs}{}",
@@ -410,6 +415,83 @@ fn passed_green(styles: &str) -> Result<(String, usize)> {
             &styles[xfs_at.1..]
         ),
         count,
+    ))
+}
+
+const IVORY: &str = r#"rgb="FFFFFFF0""#;
+const INPUT_TEXT: &str = r#"rgb="FF0000FF""#;
+
+/// Points each xf with blue input text on an ivory fill at the platinum form
+/// of that fill, reusing an identical fill or appending one. Returns the
+/// styles and the number of xfs moved.
+fn ivory_inputs(styles: &str, platinum: &str) -> Result<(String, usize)> {
+    let (Some(fonts_at), Some(fills_at), Some(xfs_at)) = (
+        span(styles, "fonts"),
+        span(styles, "fills"),
+        span(styles, "cellXfs"),
+    ) else {
+        return Ok((styles.into(), 0));
+    };
+    let fonts = items(&styles[fonts_at.0..fonts_at.1], "font");
+    let fills_text = &styles[fills_at.0..fills_at.1];
+    let mut fills = items(fills_text, "fill");
+    let stored = fills.len();
+    let wb = py::word_boundary();
+    let mut count = 0;
+    let xfs = sub_fn(
+        &format!(r"(?s)<{P}xf{wb}[^>]*?(?:/>|>.*?</{P}xf>)"),
+        &styles[xfs_at.0..xfs_at.1],
+        |m| {
+            let element = &m[0];
+            let Some((_, fill_attr, font_id, fill_id)) = xf_ids(element) else {
+                return element.to_string();
+            };
+            let (Some(font), Some(fill)) = (fonts.get(font_id), fills.get(fill_id)) else {
+                return element.to_string();
+            };
+            if !(font.contains(INPUT_TEXT) && fill.contains(IVORY)) {
+                return element.to_string();
+            }
+            let copy = fill.replace(IVORY, platinum);
+            let index = fills.iter().position(|f| *f == copy).unwrap_or_else(|| {
+                fills.push(copy);
+                fills.len() - 1
+            });
+            count += 1;
+            element.replace(&fill_attr, &format!("fillId=\"{index}\""))
+        },
+    );
+    let new_fills = if fills.len() > stored {
+        rebuilt(fills_text, "fills", &fills)?
+    } else {
+        fills_text.into()
+    };
+    Ok((
+        format!(
+            "{}{new_fills}{}{xfs}{}",
+            &styles[..fills_at.0],
+            &styles[fills_at.1..xfs_at.0],
+            &styles[xfs_at.1..]
+        ),
+        count,
+    ))
+}
+
+/// Retires ivory: text becomes platinum, a fill under blue input text
+/// becomes platinum like the other inputs, and every other ivory, a ground or
+/// band, becomes white. Returns the styles and the text, input and ground counts.
+fn retire_ivory(styles: &str) -> Result<(String, [usize; 3])> {
+    let platinum = format!("rgb=\"FF{PLATINUM}\"");
+    let mut text = 0;
+    let styles = sub_fn(&format!(r"(?s)<{P}font>.*?</{P}font>"), styles, |m| {
+        text += m[0].matches(IVORY).count();
+        m[0].replace(IVORY, &platinum)
+    });
+    let (styles, inputs) = ivory_inputs(&styles, &platinum)?;
+    let grounds = styles.matches(IVORY).count();
+    Ok((
+        styles.replace(IVORY, &format!("rgb=\"FF{WHITE}\"")),
+        [text, inputs, grounds],
     ))
 }
 
@@ -467,12 +549,23 @@ fn colour_parts(parts: &mut Parts, order: &[String], changes: &mut Vec<String>) 
     Ok(())
 }
 
-/// Ivory white text and green passed checks in styles.xml, which is returned.
+/// Ivory retired, platinum for white text and green for passed checks in
+/// styles.xml, which is returned.
 fn text_colours(parts: &mut Parts, changes: &mut Vec<String>) -> Result<String> {
     let styles = part_text(parts, "xl/styles.xml")?;
-    let (styles, found) = ivory_text(&styles);
+    let (styles, found) = retire_ivory(&styles)?;
+    for (n, what) in found.into_iter().zip([
+        "ivory text made platinum",
+        "ivory input fills made platinum",
+        "ivory fills made white",
+    ]) {
+        if n > 0 {
+            changes.push(format!("{what} ({n} entries)"));
+        }
+    }
+    let (styles, found) = platinum_text(&styles);
     if found > 0 {
-        changes.push(format!("white text made ivory ({found} entries)"));
+        changes.push(format!("white text made platinum ({found} entries)"));
     }
     let (styles, found) = passed_green(&styles)?;
     if found > 0 {
@@ -480,6 +573,23 @@ fn text_colours(parts: &mut Parts, changes: &mut Vec<String>) -> Result<String> 
     }
     parts.insert("xl/styles.xml".into(), styles.clone().into_bytes());
     Ok(styles)
+}
+
+/// The cash-flow legend names the input fill that ivory inputs now share.
+const LEGEND: (&str, &str) = (">Blue text / ivory fill<", ">Blue text / platinum fill<");
+
+fn input_legend(parts: &mut Parts, order: &[String], changes: &mut Vec<String>) -> Result<()> {
+    for name in order
+        .iter()
+        .filter(|n| sheet_part(n) || *n == "xl/sharedStrings.xml")
+    {
+        let text = part_text(parts, name)?;
+        if text.contains(LEGEND.0) {
+            parts.insert(name.clone(), text.replace(LEGEND.0, LEGEND.1).into_bytes());
+            changes.push(format!("{name}: input legend names platinum"));
+        }
+    }
+    Ok(())
 }
 
 fn drawing_outlines(parts: &mut Parts, order: &[String], changes: &mut Vec<String>) -> Result<()> {
@@ -553,13 +663,13 @@ fn fold_fills(styles: &mut String, changes: &mut Vec<String>) -> Result<()> {
     if hits > 0 {
         fills = fills.replace(
             r#"<fgColor indexed="42"/>"#,
-            &format!("<fgColor rgb=\"FF{IVORY}\"/>"),
+            &format!("<fgColor rgb=\"FF{WHITE}\"/>"),
         );
         folded += hits;
     }
     if folded > 0 {
         changes.push(format!(
-            "help-block fills folded to ivory ({folded} entries)"
+            "help-block fills folded to white ({folded} entries)"
         ));
     }
     let hits = count(&fills, &TABLES.input_fill);
@@ -580,6 +690,7 @@ pub fn run(workbook: &Path, template: bool) -> Result<Vec<String>> {
     let mut changes = Vec::new();
     colour_parts(&mut parts, &order, &mut changes)?;
     let mut styles = text_colours(&mut parts, &mut changes)?;
+    input_legend(&mut parts, &order, &mut changes)?;
 
     if template {
         if changes.is_empty() {

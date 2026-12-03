@@ -18,8 +18,8 @@
   "FDE9E7": "F0D9DE",
   "FFF0D4": "F0D9DE",
   "E2F0D9": "DBE4E0",
-  "F3F1F6": "FFFFF0",
-  "F3F1F5": "FFFFF0",
+  "F3F1F6": "FFFFFF",
+  "F3F1F5": "FFFFFF",
   "B1AFAD": "E5E4E2",
   "E7E4EB": "E5E4E2",
   "E8E4EC": "E5E4E2",
@@ -81,8 +81,8 @@
   "FDE9E7": "F0D9DE",
   "FFF0D4": "F0D9DE",
   "E2F0D9": "DBE4E0",
-  "F3F1F6": "FFFFF0",
-  "F3F1F5": "FFFFF0",
+  "F3F1F6": "FFFFFF",
+  "F3F1F5": "FFFFFF",
   "B1AFAD": "E5E4E2",
   "E7E4EB": "E5E4E2",
   "E8E4EC": "E5E4E2",
@@ -102,7 +102,7 @@
  },
  "THEME": {
   "dk2": "000000",
-  "lt2": "FFFFF0",
+  "lt2": "FFFFFF",
   "accent1": "66023C",
   "accent2": "990024",
   "accent3": "E5E4E2",
@@ -120,8 +120,8 @@
   "FF800000": "FF990024"
  },
  "FILL_REMAP": {
-  "FFCCFFCC": "FFFFFFF0",
-  "FFFFFFCC": "FFFFFFF0"
+  "FFCCFFCC": "FFFFFFFF",
+  "FFFFFFCC": "FFFFFFFF"
  },
  "FONT_FAMILIES": {
   "<name val=\"Roboto Condensed\"/>": "<name val=\"Aptos Display\"/>",
@@ -162,7 +162,6 @@
   "F8F8F8",
   "FA7D00",
   "FFFFCC",
-  "FFFFF0",
   "FFFFFF"
  ]
 }
