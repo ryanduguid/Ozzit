@@ -1010,6 +1010,88 @@ foreach ($r in @(@("`"income`", $itAll, 2026", $itMeasure),
     Same "IncomeTest refuses ($($r[0]))" "LET(x, $it($($r[0])), $one)" $r[1]
 }
 
+# --- FBT car taxable values (FBTAA ss 9 and 10, compilation 97, read 4 December 2026; the ATO's FBT guide
+# for employers, sections 7.8 and 7.9, and its car FBT guide for small business). The ATO's worked examples,
+# the full-year and leap-year days, the edges and the refusals.
+$fcs = "oz.FBTCarStatutory$L"
+$fcc = "oz.FBTCarCost$L"
+Near 'FBTCarStatutory: the ATO small business guide, $4,900'  "$fcs(30000, 365, 2027, 1100)" '4900'
+Near 'FBTCarStatutory: ATO example 28 before whole dollars'   "$fcs(60000, 182, 2027, 1000)" '4983.56164383562' '0.0000000001'
+Near 'FBTCarStatutory: ATO example 28 step 4 is $5,983'       "INT($fcs(60000, 182, 2027))" '5983'
+Near 'FBTCarStatutory: a full year is 20% of the base value'  "$fcs(40000, 365, 2026)" '8000'
+Near 'FBTCarStatutory: a part year, 274 days'                 "ROUND($fcs(32000, 274, 2026), 2)" '4804.38'
+Near 'FBTCarStatutory: an accessory and a contribution'       "ROUND($fcs(57500.6, 200, 2026, 1000), 2)" '5301.44'
+Near 'FBTCarStatutory: 365 days make 2000 from 100 days'      "$fcs(36500, 100, 2027)" '2000'
+Near 'FBTCarStatutory: 366 days in the year to 31 March 2028' "$fcs(36600, 100, 2028)" '2000'
+Near 'FBTCarStatutory: a full leap year is 20%'               "$fcs(36600, 366, 2028)" '7320'
+Near 'FBTCarStatutory: no days gives 0'                       "$fcs(50000, 0, 2027)" '0'
+Near 'FBTCarStatutory: a nil base value gives 0'              "$fcs(0, 100, 2027)" '0'
+Near 'FBTCarStatutory: a contribution equal to the amount gives 0' "$fcs(36500, 100, 2027, 2000)" '0'
+Near 'FBTCarStatutory: a contribution of 0 changes nothing'   "$fcs(36500, 100, 2027, 0)" '2000'
+Near 'FBTCarStatutory: an error base shows'                   "--ISNA($fcs(NA(), 100, 2027))" '1'
+Near 'FBTCarStatutory: an error day count shows'              "--ISNA($fcs(1000, NA(), 2027))" '1'
+Near 'FBTCarStatutory: an error year shows'                   "--ISNA($fcs(1000, 100, NA()))" '1'
+Near 'FBTCarStatutory: an error contribution shows'           "--ISNA($fcs(1000, 100, 2027, NA()))" '1'
+$fcsYear = 'FBTYear must be one whole year ending 31 March, from 2016 to 9999: 2027 is 1 April 2026 to 31 March 2027.'
+$fcsBase = 'BaseValue must be one number from 0 to under 10,000,000,000,000.'
+$fcsDays = 'DaysAvailable must be one whole number of days from 0 to the days in the FBT year, 365 or 366.'
+$fcPaid = 'EmployeeContribution must be one number from 0 to under 10,000,000,000,000, or left out.'
+$fcWithin = 'EmployeeContribution is not supported: enter a contribution no greater than the taxable value before contributions.'
+foreach ($r in @(@('1000, 100, 2015', $fcsYear),
+                 @('1000, 100, 2027.5', $fcsYear),
+                 @('1000, 100, "2027"', $fcsYear),
+                 @('1000, 100, 10000', $fcsYear),
+                 @('1000, 100, TRUE', $fcsYear),
+                 @('1000, 100, Z1', $fcsYear),
+                 @('1000, 100, {2027,2028}', $fcsYear),
+                 @('-1, 100, 2027', $fcsBase),
+                 @('"1000", 100, 2027', $fcsBase),
+                 @('1E13, 100, 2027', $fcsBase),
+                 @('Z1, 100, 2027', $fcsBase),
+                 @('{1000,2000}, 100, 2027', $fcsBase),
+                 @('1000, 366, 2027', $fcsDays),
+                 @('1000, 367, 2028', $fcsDays),
+                 @('1000, -1, 2027', $fcsDays),
+                 @('1000, 1.5, 2027', $fcsDays),
+                 @('1000, "100", 2027', $fcsDays),
+                 @('1000, Z1, 2027', $fcsDays),
+                 @('1000, 100, 2027, -1', $fcPaid),
+                 @('1000, 100, 2027, "1"', $fcPaid),
+                 @('1000, 100, 2027, 1E13', $fcPaid),
+                 @('1000, 100, 2027, Z1', $fcPaid),
+                 @('36500, 100, 2027, 2001', $fcWithin))) {
+    Same "FBTCarStatutory refuses ($($r[0]))" "LET(x, $fcs($($r[0])), $one)" $r[1]
+}
+Near 'FBTCarCost: ATO example 31, $2,895'                     "$fcc(19580, 0.75, 2000)" '2895'
+Near 'FBTCarCost: the ATO small business guide, $1,770'       "$fcc(11480, 0.75, 1100)" '1770'
+Near 'FBTCarCost: a percentage sign is 0.75'                  "$fcc(19580, 75%, 2000)" '2895'
+Near 'FBTCarCost: no business use is the whole cost'          "$fcc(7500, 0)" '7500'
+Near 'FBTCarCost: wholly business use gives 0'                "$fcc(7500, 1)" '0'
+Near 'FBTCarCost: a contribution equal to the amount gives 0' "$fcc(1000, 0.5, 500)" '0'
+Near 'FBTCarCost: unrounded'                                  "$fcc(1000, 1/3)" '666.666666666667' '0.0000001'
+Near 'FBTCarCost: an error cost shows'                        "--ISNA($fcc(NA(), 0.5))" '1'
+Near 'FBTCarCost: an error percentage shows'                  "--ISNA($fcc(1000, NA()))" '1'
+Near 'FBTCarCost: an error contribution shows'                "--ISNA($fcc(1000, 0.5, NA()))" '1'
+$fccCost = 'OperatingCost must be one number from 0 to under 10,000,000,000,000.'
+$fccUse = 'BusinessUse must be one number from 0 to 1, such as 75% or 0.75.'
+foreach ($r in @(@('-1, 0.5', $fccCost),
+                 @('"1", 0.5', $fccCost),
+                 @('1E13, 0.5', $fccCost),
+                 @('Z1, 0.5', $fccCost),
+                 @('{1000,2000}, 0.5', $fccCost),
+                 @('1000, -0.1', $fccUse),
+                 @('1000, 1.1', $fccUse),
+                 @('1000, "0.5"', $fccUse),
+                 @('1000, TRUE', $fccUse),
+                 @('1000, Z1', $fccUse),
+                 @('1000, 0.5, -1', $fcPaid),
+                 @('1000, 0.5, "1"', $fcPaid),
+                 @('1000, 0.5, 1E13', $fcPaid),
+                 @('1000, 0.5, Z1', $fcPaid),
+                 @('1000, 0.5, 501', $fcWithin))) {
+    Same "FBTCarCost refuses ($($r[0]))" "LET(x, $fcc($($r[0])), $one)" $r[1]
+}
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses

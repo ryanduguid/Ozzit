@@ -11,7 +11,8 @@
 //! roll-up, the debtor ageing and difference check, the balancing adjustment,
 //! the Division 296 tax, the lump sum payment in arrears tax offset, the
 //! income test measures, the Division 7A loan schedule, the PCG 2021/4 professional
-//! firm profit allocation risk assessment and the Division 296 projection.
+//! firm profit allocation risk assessment, the Division 296 projection and the
+//! statutory formula and operating cost taxable values of a car fringe benefit.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -63,7 +64,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 24] = [
+const SPECS: [Spec; 25] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -179,6 +180,11 @@ const SPECS: [Spec; 24] = [
         "division_296_projection",
         "Division 296 projection function",
         "Division 296 projection"
+    ),
+    added!(
+        "fbt_car",
+        "car fringe benefit taxable value functions",
+        "car fringe benefit taxable value"
     ),
 ];
 
@@ -672,6 +678,9 @@ pub fn profit_allocation(args: &[String]) -> Output {
 }
 pub fn division_296_projection(args: &[String]) -> Output {
     command(&SPECS[23], args)
+}
+pub fn fbt_car(args: &[String]) -> Output {
+    command(&SPECS[24], args)
 }
 
 #[cfg(test)]

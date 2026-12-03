@@ -150,6 +150,7 @@ const COMMANDS: &[(&str, Handler)] = &[
         "division_296_projection",
         postbuild::function_pass::division_296_projection,
     ),
+    ("fbt_car", postbuild::function_pass::fbt_car),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);

@@ -319,12 +319,13 @@ fn margin_scheme_gst_pass_reproduces_the_published_financial_module() {
 #[test]
 fn fbt_gross_up_pass_reproduces_the_published_financial_module() {
     // The schedule's row sits between this pass's anchor and heading.
-    reproduces_the_module_before(&SPECS[11], "Financial", &[&SPECS[21]]);
+    reproduces_the_module_before(&SPECS[11], "Financial", &[&SPECS[24], &SPECS[21]]);
 }
 
 #[test]
 fn depreciation_pools_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[12]);
+    // The car functions' About rows sit after this pass's anchor.
+    reproduces_the_module_before(&SPECS[12], "Financial", &[&SPECS[24]]);
 }
 
 #[test]
@@ -380,7 +381,8 @@ fn reword_about_rows_needs_each_row_exactly_once() {
 
 #[test]
 fn income_tests_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[20]);
+    // The car functions' About swap rewords a row this pass rewrote.
+    reproduces_the_module_before(&SPECS[20], "Financial", &[&SPECS[24]]);
 }
 
 #[test]
@@ -396,4 +398,9 @@ fn profit_allocation_pass_reproduces_the_published_financial_module() {
 #[test]
 fn division_296_projection_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[23]);
+}
+
+#[test]
+fn fbt_car_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[24]);
 }
