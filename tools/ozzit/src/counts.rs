@@ -536,6 +536,9 @@ impl Checker<'_> {
             let found = matched.name("count").expect("count");
             let at = statement.at(found.start());
             let Some(&count) = sizes.get(module) else {
+                self.failures.push(format!(
+                    "FAIL: {at}: the module table has a row for {module}, which functions.csv does not list; remove it or update the register in {REGISTER}"
+                ));
                 continue;
             };
             if !seen.insert(module.to_owned()) {

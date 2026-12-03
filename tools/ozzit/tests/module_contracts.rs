@@ -213,7 +213,7 @@ fn tracked_module_is_the_current_join_and_passes_its_inventory_checks() {
 }
 
 #[test]
-fn joined_names_match_workbook_and_index_including_all_five_help_tables() {
+fn joined_names_match_workbook_and_index_including_all_six_help_tables() {
     let text = String::from_utf8(published()).unwrap();
     let declared = module::declared_names(&text);
     let unique = declared.iter().collect::<BTreeSet<_>>();
