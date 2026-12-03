@@ -101,8 +101,8 @@ const DOWNSIDE_CLOSING_CASH: [i64; 13] = [
 ];
 const FORECAST_COLUMNS: &str = "BCDEFGHIJKLMN";
 const TERMINAL_ROWS: [usize; 5] = [46, 48, 49, 50, 51];
-const PALETTE_ANCHORS: [&str; 9] = [
-    "66023C", "000000", "FFFFF0", "E5E4E2", "E8D9E2", "990024", "F0D9DE", "0F4B32", "DBE4E0",
+const PALETTE_ANCHORS: [&str; 8] = [
+    "66023C", "000000", "E5E4E2", "E8D9E2", "990024", "F0D9DE", "0F4B32", "DBE4E0",
 ];
 const BANNED_SOURCE_TEXT: [&str; 5] = [
     "tradepoint",
@@ -161,7 +161,7 @@ const FORMULA_ERROR_COUNT_FORMULA: &str = concat!(
 const STRING_LITERAL: &str = r#""(?:[^"]|"")*""#;
 const PASSING: (&str, &str) = ("FF0F4B32", "FFDBE4E0");
 const FAILING: (&str, &str) = ("FF990024", "FFF0D9DE");
-const INPUT: (&str, &str) = ("FF0000FF", "FFFFFFF0");
+const INPUT: (&str, &str) = ("FF0000FF", "FFE5E4E2");
 
 /// A volatile call, with the class and names matched as `re.IGNORECASE` matches them.
 static VOLATILE_PATTERN: LazyLock<String> = LazyLock::new(|| {
@@ -1041,7 +1041,7 @@ fn start_here_process_legend_and_sheet_list() {
     assert_eq!(
         start.column('A', 24..29),
         texts(&[
-            "Blue text / ivory fill",
+            "Blue text / platinum fill",
             "Black text",
             "Green text",
             "Red text / pale-red fill",
@@ -2008,11 +2008,11 @@ fn dashboard_and_checks_styles() {
     let (dashboard_path, checks_path) = (&map["Dashboard"], &map["Checks & Sources"]);
     assert_eq!(
         style_for_cell(&parts, dashboard_path, "A1"),
-        colours("FFFFFFF0", Some("FF66023C"))
+        colours("FFE5E4E2", Some("FF66023C"))
     );
     assert_eq!(
         style_for_cell(&parts, dashboard_path, "A6"),
-        colours("FFFFFFF0", Some("FF000000"))
+        colours("FFE5E4E2", Some("FF000000"))
     );
     assert_eq!(
         style_for_cell(&parts, dashboard_path, "B7"),
@@ -2020,7 +2020,7 @@ fn dashboard_and_checks_styles() {
     );
     assert_eq!(
         style_for_cell(&parts, checks_path, "A21"),
-        colours("FFFFFFF0", Some("FF000000"))
+        colours("FFE5E4E2", Some("FF000000"))
     );
     let dashboard = conditional_rule_styles(&parts, dashboard_path);
     let checks = conditional_rule_styles(&parts, checks_path);

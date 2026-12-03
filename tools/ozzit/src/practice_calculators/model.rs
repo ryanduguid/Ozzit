@@ -11,7 +11,6 @@ pub const PURPLE: &str = "FF66023C";
 pub const GREEN: &str = "FF0F4B32";
 pub const BLACK: &str = "FF000000";
 pub const WHITE: &str = "FFFFFFFF";
-pub const IVORY: &str = "FFFFFFF0";
 pub const PLATINUM: &str = "FFE5E4E2";
 pub const PALE_PURPLE: &str = "FFE8D9E2";
 pub const CRIMSON: &str = "FF990024";
@@ -331,7 +330,7 @@ impl Sheet {
             cell.value = CellValue::Text((*label).to_owned());
             cell.style.fill = Some(PURPLE);
             cell.style.font.bold = true;
-            cell.style.font.color = Some(IVORY);
+            cell.style.font.color = Some(PLATINUM);
             cell.style.h_align = Some("center");
             cell.style.v_align = Some("center");
             cell.style.wrap = true;

@@ -146,9 +146,26 @@ fn template_run_without_shared_strings_then_nothing_to_do() {
         workbook_palette::run(&f.book, true).unwrap(),
         [
             "xl/theme/theme1.xml: theme colours set",
-            "white text made ivory (1 entries)",
+            "white text made platinum (1 entries)",
         ]
     );
+    f.assert_noop(true);
+}
+
+#[test]
+fn template_run_names_platinum_in_the_input_legend() {
+    let f = Fixture::new();
+    let mut parts = palette_parts("<dxfs></dxfs>");
+    set(
+        &mut parts,
+        "xl/worksheets/sheet1.xml",
+        r#"<worksheet><c t="str"><v>Blue text / ivory fill</v></c></worksheet>"#.into(),
+    );
+    f.write(&parts);
+    let changes = workbook_palette::run(&f.book, true).unwrap();
+    assert!(changes.contains(&"xl/worksheets/sheet1.xml: input legend names platinum".into()));
+    let sheet = text(&read_parts(&f.book).unwrap(), "xl/worksheets/sheet1.xml");
+    assert!(sheet.contains("<v>Blue text / platinum fill</v>"));
     f.assert_noop(true);
 }
 
@@ -164,7 +181,7 @@ fn run_folds_fonts_and_fills_then_finds_nothing_to_do() {
             r#"font family <name val="Arial"/> -> <name val="Aptos"/>"#,
             r#"rich-text font <rFont val="Arial"/> -> <rFont val="Aptos"/>"#,
             "help-label fonts folded to palette (1 entries)",
-            "help-block fills folded to ivory (1 entries)",
+            "help-block fills folded to white (1 entries)",
         ]
     );
     let parts = read_parts(&f.book).unwrap();
@@ -172,7 +189,7 @@ fn run_folds_fonts_and_fills_then_finds_nothing_to_do() {
     let styles = text(&parts, "xl/styles.xml");
     for expected in [
         r#"<name val="Aptos"/><color rgb="FF66023C"/>"#,
-        r#"<fgColor rgb="FFFFFFF0"/>"#,
+        r#"<fgColor rgb="FFFFFFFF"/>"#,
         r#"<color rgb="FF990024"/>"#,
         r#"<bgColor rgb="FFF0D9DE"/>"#,
     ] {

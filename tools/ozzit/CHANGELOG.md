@@ -1,6 +1,7 @@
 # Unreleased
 
 - Relicensed Ryan Duguid's original work under Apache-2.0. Earlier releases keep their original terms.
+- `workbook_palette` retires ivory `#FFFFF0`. Text on dark fills becomes platinum `#E5E4E2`, and so do blue-text input fills, matching the other inputs. Grounds and bands become white: ivory fills, help-block fills and the theme's `lt2` slot. The cash-flow legend reads 'Blue text / platinum fill'. The practice calculator builders draw header text in platinum and `lt2` in white.
 
 # Ozzit tooling changes
 

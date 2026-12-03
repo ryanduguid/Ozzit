@@ -18,6 +18,56 @@ fn recolour_remaps_a_six_digit_theme_value() {
     );
 }
 
+/// Fonts: black, blue input, ivory. Fills: none, ivory. Cell formats: black
+/// on ivory, blue on ivory, ivory on none. One dxf with ivory text and fill.
+fn ivory_styles(fills: &str) -> String {
+    format!(
+        concat!(
+            r#"<styleSheet><fonts count="3"><font><color rgb="FF000000"/></font>"#,
+            r#"<font><color rgb="FF0000FF"/></font><font><color rgb="FFFFFFF0"/></font></fonts>"#,
+            r#"<fills count="2"><fill><patternFill patternType="none"/></fill>"#,
+            r#"<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFF0"/></patternFill></fill>{}</fills>"#,
+            r#"<cellXfs count="3"><xf fontId="0" fillId="1"/><xf fontId="1" fillId="1"/><xf fontId="2" fillId="0"/></cellXfs>"#,
+            r#"<dxfs count="1"><dxf><font><color rgb="FFFFFFF0"/></font>"#,
+            r#"<fill><patternFill><bgColor rgb="FFFFFFF0"/></patternFill></fill></dxf></dxfs></styleSheet>"#,
+        ),
+        fills
+    )
+}
+
+#[test]
+fn ivory_text_turns_platinum_inputs_platinum_and_grounds_white() {
+    let (result, counts) = retire_ivory(&ivory_styles("")).unwrap();
+    assert_eq!(counts, [2, 1, 2]);
+    assert_eq!(
+        result,
+        concat!(
+            r#"<styleSheet><fonts count="3"><font><color rgb="FF000000"/></font>"#,
+            r#"<font><color rgb="FF0000FF"/></font><font><color rgb="FFE5E4E2"/></font></fonts>"#,
+            r#"<fills count="3"><fill><patternFill patternType="none"/></fill>"#,
+            r#"<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>"#,
+            r#"<fill><patternFill patternType="solid"><fgColor rgb="FFE5E4E2"/></patternFill></fill></fills>"#,
+            r#"<cellXfs count="3"><xf fontId="0" fillId="1"/><xf fontId="1" fillId="2"/><xf fontId="2" fillId="0"/></cellXfs>"#,
+            r#"<dxfs count="1"><dxf><font><color rgb="FFE5E4E2"/></font>"#,
+            r#"<fill><patternFill><bgColor rgb="FFFFFFFF"/></patternFill></fill></dxf></dxfs></styleSheet>"#,
+        )
+    );
+    assert_eq!(retire_ivory(&result).unwrap(), (result, [0, 0, 0]));
+}
+
+#[test]
+fn ivory_inputs_reuse_an_existing_platinum_fill() {
+    let platinum =
+        r#"<fill><patternFill patternType="solid"><fgColor rgb="FFE5E4E2"/></patternFill></fill>"#;
+    let (result, counts) = retire_ivory(&ivory_styles(platinum)).unwrap();
+    assert_eq!(counts, [2, 1, 2]);
+    assert!(result.contains(r#"<xf fontId="1" fillId="2"/>"#));
+    assert_eq!(
+        result.matches("FFE5E4E2\"/></patternFill></fill>").count(),
+        1
+    );
+}
+
 #[test]
 fn tab_colours_follow_the_module_roles() {
     for (old, new) in [
@@ -54,16 +104,16 @@ fn theme_slots_keep_the_system_window_colours() {
 }
 
 #[test]
-fn white_text_becomes_ivory_but_white_borders_stay() {
+fn white_text_becomes_platinum_but_white_borders_stay() {
     let styles = concat!(
         r#"<font><color rgb="FFFFFFFF"/></font>"#,
         r#"<border><top><color rgb="FFFFFFFF"/></top></border>"#,
     );
     assert_eq!(
-        ivory_text(styles),
+        platinum_text(styles),
         (
             concat!(
-                r#"<font><color rgb="FFFFFFF0"/></font>"#,
+                r#"<font><color rgb="FFE5E4E2"/></font>"#,
                 r#"<border><top><color rgb="FFFFFFFF"/></top></border>"#,
             )
             .into(),
