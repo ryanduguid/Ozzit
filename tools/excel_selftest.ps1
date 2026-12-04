@@ -1337,23 +1337,15 @@ Near 'FBTMealSplit: cents stay unrounded, credit lost'                          
 Near 'FBTMealSplit: just under the limit'                                           "INDEX($ms(9999999999999, 0), 1, 1)" '4999999999999.5' '0.001'
 Near 'FBTMealSplit: an error expense shows'                                         "--ISNA($ms(NA(), 0))" '1'
 Near 'FBTMealSplit: an error GST shows'                                             "--ISNA($ms(100, NA()))" '1'
-$msE = 'Expense must be one number from 0 to under 10,000,000,000,000.'
-$msG = 'ExpenseGST must be one number from 0 to under 10,000,000,000,000.'
-$msIn = 'ExpenseGST must not be more than Expense.'
-foreach ($r in @(@('-1, 0', $msE),
-                 @('"1000", 0', $msE),
-                 @('1E13, 0', $msE),
-                 @('Z1, 0', $msE),
-                 @('TRUE, 0', $msE),
-                 @('{1000,2000}, 0', $msE),
-                 @('1000, -1', $msG),
-                 @('1000, "100"', $msG),
-                 @('1000, 1E13', $msG),
-                 @('1000, Z1', $msG),
-                 @('1000, {100,200}', $msG),
-                 @('1000, 1000.01', $msIn),
-                 @('0, 0.01', $msIn))) {
-    Same "FBTMealSplit refuses ($($r[0]))" "LET(x, $ms($($r[0])), $one)" $r[1]
+$msMsg = @('Expense must be one number from 0 to under 10,000,000,000,000.', 'ExpenseGST must be one number from 0 to under 10,000,000,000,000.')
+foreach ($bad in @('-1', '"1000"', '1E13', 'Z1', 'TRUE', '{1000,2000}')) {
+    foreach ($at in 0, 1) {
+        $args2 = @('1000', '0'); $args2[$at] = $bad
+        Same "FBTMealSplit refuses ($($args2 -join ', '))" "LET(x, $ms($($args2 -join ', ')), $one)" $msMsg[$at]
+    }
+}
+foreach ($r in @(@('1000, 1000.01'), @('0, 0.01'))) {
+    Same "FBTMealSplit refuses ($($r[0]))" "LET(x, $ms($($r[0])), $one)" 'ExpenseGST must not be more than Expense.'
 }
 Near 'FBTMealActual: GSTR 2001/3 Example 19, $5,500 taxable value'                  "INDEX($ma(5500, 500, 4400, 400), 1, 1)" '5500'
 Near 'FBTMealActual: Example 19, $4,400 with no deduction'                          "INDEX($ma(5500, 500, 4400, 400), 1, 2)" '4400'
@@ -1373,29 +1365,14 @@ Near 'FBTMealActual: an error other GST shows'                                  
 Near 'Meal entertainment: the same spend, split less actual taxable value, minus $550'  "INDEX($ms(9900, 900), 1, 1) - INDEX($ma(5500, 500, 4400, 400), 1, 1)" '-550'
 Near 'Meal entertainment: the same spend, split less actual with no deduction, $550' "INDEX($ms(9900, 900), 1, 2) - INDEX($ma(5500, 500, 4400, 400), 1, 2)" '550'
 Near 'Meal entertainment: the same spend, split less actual credit lost, $50'        "INDEX($ms(9900, 900), 1, 3) - INDEX($ma(5500, 500, 4400, 400), 1, 3)" '50'
-$maFE = 'FBTExpense must be one number from 0 to under 10,000,000,000,000.'
-$maFG = 'FBTGST must be one number from 0 to under 10,000,000,000,000.'
-$maFI = 'FBTGST must not be more than FBTExpense.'
-$maOE = 'OtherExpense must be one number from 0 to under 10,000,000,000,000.'
-$maOG = 'OtherGST must be one number from 0 to under 10,000,000,000,000.'
-$maOI = 'OtherGST must not be more than OtherExpense.'
-foreach ($r in @(@('-1, 0, 0, 0', $maFE),
-                 @('"1", 0, 0, 0', $maFE),
-                 @('1E13, 0, 0, 0', $maFE),
-                 @('Z1, 0, 0, 0', $maFE),
-                 @('{1,2}, 0, 0, 0', $maFE),
-                 @('1, -1, 0, 0', $maFG),
-                 @('1, "0", 0, 0', $maFG),
-                 @('1, Z1, 0, 0', $maFG),
-                 @('1, 1.01, 0, 0', $maFI),
-                 @('0, 0, -1, 0', $maOE),
-                 @('0, 0, "1", 0', $maOE),
-                 @('0, 0, 1E13, 0', $maOE),
-                 @('0, 0, Z1, 0', $maOE),
-                 @('0, 0, 1, -1', $maOG),
-                 @('0, 0, 1, "0"', $maOG),
-                 @('0, 0, 1, Z1', $maOG),
-                 @('0, 0, 1, 1.01', $maOI))) {
+$maNames = @('FBTExpense', 'FBTGST', 'OtherExpense', 'OtherGST')
+foreach ($bad in @('-1', '"1"', '1E13', 'Z1', '{1,2}')) {
+    foreach ($at in 0..3) {
+        $args4 = @('0', '0', '0', '0'); $args4[$at] = $bad
+        Same "FBTMealActual refuses ($($args4 -join ', '))" "LET(x, $ma($($args4 -join ', ')), $one)" "$($maNames[$at]) must be one number from 0 to under 10,000,000,000,000."
+    }
+}
+foreach ($r in @(@('1, 1.01, 0, 0', 'FBTGST must not be more than FBTExpense.'), @('0, 0, 1, 1.01', 'OtherGST must not be more than OtherExpense.'))) {
     Same "FBTMealActual refuses ($($r[0]))" "LET(x, $ma($($r[0])), $one)" $r[1]
 }
 
