@@ -4358,7 +4358,8 @@ ETPTaxλ = LAMBDA(
                     accommodation or travel, or the payment of its expenses.
                     Income Tax Assessment Act 1936, compilation 193 (1 October 2026), read 5 December 2026:
                     https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html
-                    s 51AEA(1): if the employer elects under s 37AA and has not elected Subdivision C, a
+                    s 51AEA(1): if a meal entertainment fringe benefit arises in the FBT year, the employer
+                    elects under s 37AA and does not elect Subdivision C, a
                     deduction equal to 50% of each expense incurred in providing meal entertainment is
                     allowable, and no other deduction is.
                     A New Tax System (Goods and Services Tax) Act 1999, compilation 96 (1 January 2026), read
@@ -4387,12 +4388,12 @@ FBTMealSplitλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTMealSplitλ(Expense, ExpenseGST)¶" &
-                            "DESCRIPTION:   →Meal entertainment under the 50/50 split method: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →For meal entertainment under the 50/50 split method, with Expense the total¶               →expenses of the FBT year, GST included, on all meal entertainment for every¶               →person, clients and exempt benefits too, less contributions the employer¶               →does not reimburse. Returns 3 numbers: the FBT taxable value, 50% of¶               →Expense (FBTAA s 37BA); the amount with no income tax deduction, 50% of¶               →Expense (ITAA 1936 s 51AEA(1)); and the GST credit lost, 50% of ExpenseGST¶               →(GST Act s 69-5(3A)(a)). ExpenseGST is the GST in Expense, at most Expense.¶               →The election, the 12 week register method, salary packaged entertainment¶               →and recreation are yours; the minor benefits exemption does not apply under¶               →this method. Gross the taxable value up with FBTGrossUpλ. Arithmetic only,¶               →unrounded.¶" &
+                            "DESCRIPTION:   →Meal entertainment under the 50/50 split method: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →Use the 50/50 election for an FBT year in which a meal entertainment¶               →fringe benefit arose. Include qualifying purchased meal entertainment¶               →for everyone, including clients and qualifying seminar meals.¶               →Use GST-inclusive expenditure and the GST otherwise creditable to the¶               →employer. Include GST-free costs with zero GST. Use this comparison¶               →only where the employer receives no employee or associate¶               →contributions.¶               →The three separate outputs are half the spending as FBT taxable value¶               →before gross-up, half as GST-inclusive spending denied by the¶               →entertainment rules and half the otherwise available GST credit lost.¶               →Do not add the last two amounts.¶               →The minor benefits exemption does not apply to the elected pool. Handle¶               →GST timing adjustments separately. Salary packaging, tax-exempt body¶               →entertainment, facility leasing and the register method are outside¶               →this calculation.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →5 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Expense        →(Required) The total expenses of the FBT year on meal entertainment, GST included, one number from 0 to under 10,000,000,000,000.¶" &
-                            "ExpenseGST     →(Required) The GST included in Expense, one number from 0 to Expense.¶" &
+                            "ExpenseGST     →(Required) Otherwise creditable GST in Expense, one number from 0 to Expense.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FBTMealSplitλ(5500, 500)¶" &
@@ -4471,14 +4472,14 @@ FBTMealActualλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)¶" &
-                            "DESCRIPTION:   →Meal entertainment on actual cost: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →For meal entertainment valued on actual cost, with no Division 9A election.¶               →FBTExpense is the cost of the entertainment that is a fringe benefit to¶               →employees and their associates, GST included, and its taxable value;¶               →OtherExpense is the rest, GST included: clients, and benefits exempt from¶               →FBT such as minor benefits. Returns 3 numbers: the FBT taxable value,¶               →FBTExpense; the amount with no income tax deduction, OtherExpense (ITAA¶               →1997 ss 32-5 and 32-20); and the GST credit lost, OtherGST (GST Act s¶               →69-5(3)(f)). The GST in each amount is at most that amount. Whether a¶               →benefit is exempt, the taxable value of a benefit that is not its cost,¶               →contributions, and any exception in ss 32-30 to 32-50 are yours. Gross the¶               →taxable value up with FBTGrossUpλ. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Meal entertainment on actual cost: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →Use actual cost for purchased business meals where there is no Division¶               →9A election or employee or associate contribution. The employer could¶               →otherwise deduct the cost and claim any GST entered.¶               →Enter the GST-inclusive cost of taxable employee or associate benefits¶               →in FBTExpense only when cost equals taxable value. OtherExpense is only¶               →spending denied a deduction by the entertainment rules. Keep¶               →independently deductible non-FBT meals outside both buckets.¶               →Enter zero GST on GST-free costs. FBTGST is checked against FBTExpense.¶               →Only OtherGST is lost. Outputs are taxable value before gross-up,¶               →GST-inclusive spending denied by the entertainment rules and otherwise¶               →available GST credit lost. Do not add the last two amounts.¶               →Handle GST timing adjustments separately. Salary packaging, tax-exempt¶               →body entertainment, facility leasing and the register method are¶               →outside this calculation.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →5 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "FBTExpense     →(Required) The cost, GST included, of meal entertainment that is a fringe benefit, one number from 0 to under 10,000,000,000,000.¶" &
-                            "FBTGST         →(Required) The GST included in FBTExpense, one number from 0 to FBTExpense.¶" &
-                            "OtherExpense   →(Required) The cost, GST included, of the rest, one number from 0 to under 10,000,000,000,000.¶" &
-                            "OtherGST       →(Required) The GST included in OtherExpense, one number from 0 to OtherExpense.¶" &
+                            "FBTGST         →(Required) Otherwise creditable GST in FBTExpense, one number from 0 to FBTExpense.¶" &
+                            "OtherExpense   →(Required) GST-inclusive spending denied a deduction by Division 32, one number from 0 to under 10,000,000,000,000.¶" &
+                            "OtherGST       →(Required) Otherwise creditable GST in OtherExpense, one number from 0 to OtherExpense.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FBTMealActualλ(5500, 500, 4400, 400)¶" &
@@ -4508,7 +4509,7 @@ FBTMealActualλ = LAMBDA(
         OtherGSTMessage, "OtherGST must be one number from 0 to under 10,000,000,000,000.",
         OtherExpenseIn?,      IFERROR( OtherGST <= OtherExpense, TRUE),
         OtherExpenseInMessage, "OtherGST must not be more than OtherExpense.",
-    //  Procedure - s 32-20: the fringe benefit is deductible, the rest is not under s 32-5; s 69-5(3)(f): no credit on the rest
+    //  Procedure - s 32-20: the fringe benefit avoids the s 32-5 bar; OtherExpense is denied under s 32-5; s 69-5(3)(f): no credit on the rest
         Shown,          FBTExpense + FBTGST + OtherExpense + OtherGST,
         Result,         IF( ISERROR( Shown), Shown, HSTACK( FBTExpense, OtherExpense, OtherGST)),
     //  Return Result, Help, or the message

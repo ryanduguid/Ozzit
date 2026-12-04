@@ -1320,6 +1320,9 @@ Near 'ETPTax: the same with the transitional amount added to the $50,000 as well
 # The ATO's 2 worked examples, the same spend both ways, the edges and the refusals. Every figure is worked by hand.
 $ms = "oz.FBTMealSplit$L"
 $ma = "oz.FBTMealActual$L"
+Same 'FBTMealSplit: pool with $1,100 of qualifying seminar meals in $6,600' "TEXTJOIN(`",`",FALSE,$ms(6600,600))" '3300,3300,300'
+Near 'FBTMealSplit help includes seminar expenses and the contribution limit' "--LET(h,TEXTJOIN(`" `",TRUE,$ms()),AND(ISNUMBER(SEARCH(`"seminar`",h)),ISNUMBER(SEARCH(`"contributions`",h))))" '1'
+Near 'FBTMealActual help keeps independently deductible meals outside the buckets' "--ISNUMBER(SEARCH(`"independently deductible`",TEXTJOIN(`" `",TRUE,$ma())))" '1'
 Near 'FBTMealSplit: GSTR 2001/3 Example 20, $5,500 and $500, taxable value $2,750'  "INDEX($ms(5500, 500), 1, 1)" '2750'
 Near 'FBTMealSplit: Example 20, 50% deduction, $2,750 with none'                    "INDEX($ms(5500, 500), 1, 2)" '2750'
 Near 'FBTMealSplit: Example 20, credits of $500 less $250 claimable, $250 lost'     "INDEX($ms(5500, 500), 1, 3)" '250'
