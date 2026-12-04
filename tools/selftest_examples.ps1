@@ -192,7 +192,7 @@ Same 'help: DebtSculptVariableLRV${L}' "INDEX(oz.DebtSculptVariableLRV${L}(),1,1
 Same 'help: DebtSculptVariable${L}' "INDEX(oz.DebtSculptVariable${L}(),1,1)" 'FUNCTION:'
 Same 'help: InterestLRV${L}' "INDEX(oz.InterestLRV${L}(),1,1)" 'FUNCTION:'
 
-# --- 200 worked examples that stand on their own, as the help prints them
+# --- 201 worked examples that stand on their own, as the help prints them
 Near 'example: CountDOW${L} #1' "oz.CountDOW${L}(`"23/7/2026`", `"11/8/2026`",  1)" '3.0' '0.5'
 Near 'example: IsBetween${L} #1' "N(oz.IsBetween${L}(1, 2, 4))" '0'
 Near 'example: IsBetween${L} #2' "N(oz.IsBetween${L}(Today(), Today(), Today()+1))" '1'
@@ -332,6 +332,7 @@ Near 'example: FBTCarCost${L} #1' "oz.FBTCarCost${L}(19580, 75%, 2000)" '2895.0'
 Near 'example: FBTCarCost${L} #2' "oz.FBTCarCost${L}(11480, 75%, 1100)" '1770.0' '0.5'
 Near 'example: RedundancyTaxFree${L} #1' "oz.RedundancyTaxFree${L}(200000, 10, 2027)" '81608.0' '0.5'
 Near 'example: RedundancyTaxFree${L} #2' "oz.RedundancyTaxFree${L}(50000, 10, 2027)" '50000.0' '0.5'
+Near 'example: RedundancyTaxFree${L} #3' "oz.RedundancyTaxFree${L}(10000, 0, 2025, 10000)" '2524.0' '0.5'
 Near 'example: ETPTax${L} #1' "COUNT(oz.ETPTax${L}(100000, 2025, FALSE, 85000))" '3'
 Near 'example: ETPTax${L} #1' "SUM(oz.ETPTax${L}(100000, 2025, FALSE, 85000))" '130750.0' '1.5'
 Near 'example: ETPTax${L} #2' "COUNT(oz.ETPTax${L}(300000, 2026, TRUE, 0, TRUE))" '3'

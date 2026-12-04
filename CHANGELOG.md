@@ -7,16 +7,16 @@ release; until then v3.10.0 behaves as it did.
 
 ### Added
 
-- `oz.RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear)` returns the tax-free part of a
+- `oz.RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear, [TaxFreeUsed])` returns the tax-free part of a
   genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170: the payment, or if
   less the base amount plus the service amount x the whole years of service, from the ATO's
-  limits for the income years 2007-08 to 2026-27 (`IncomeYear` 2008 to 2027). `ozzit termination_pay` adds it.
+  limits for the income years 2007-08 to 2026-27 (`IncomeYear` 2008 to 2027). For an instalment of one redundancy, `TaxFreeUsed` is the tax-free amount already allowed on earlier instalments; the result is the lesser of the instalment and the year's limit less that amount, never below nil. `ozzit termination_pay` adds it.
 - `oz.ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])`
   splits a life benefit employment termination payment's taxable component under s 82-10 into
   the amount within the ETP cap (less `CapUsed`) and, unless excluded, the $180,000
   whole-of-income cap (less other taxable income), and the rest, and returns the most tax at 15% or 30%
   and 45%, before the Medicare levy, for 2024-25 to 2026-27. Years outside the ATO's published
-  figures, and a `CapUsed` above the year's ETP cap, are refused. The conditions of ss 83-175, 83-180 and 82-130 are the caller's.
+  figures are refused; a `CapUsed` at or above the year's ETP cap means the cap is fully used. The conditions of ss 83-175, 83-180 and 82-130 are the caller's.
 
 ### Changed
 
