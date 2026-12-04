@@ -1,8 +1,8 @@
 {
-  "git_blob_sha1": "a5b384c23f750129be27452ab7147fbb8f0f337a",
-  "last_workbook_commit": "986ae456ff95640440bce8ffea79f0d88fa52c7f",
+  "git_blob_sha1": "303231ce40cf4fc7415ab327bda5b753bb7fec35",
+  "last_workbook_commit": "7c532363ba611edca980e09fd0f02c4963cef7f4",
   "path": "ozzit.xlsx",
   "schema": 1,
-  "sha256": "03ef70bce36f18fa43b23e3c26cf8ce788b8989e164f9ae1d1a5b7ff3b3df7e7",
-  "size": 650390
+  "sha256": "876c0740e56c2044a50cdcbcfb2025ced4fb232726dce71a4e6eacaef194ab82",
+  "size": 651491
 }
