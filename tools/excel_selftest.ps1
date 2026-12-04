@@ -1300,13 +1300,20 @@ Near 'ETPTax: 2024-25, cap used above the cap, all over the cap, $450' "INDEX($e
 Near 'ETPTax: 2024-25, cap used well above the cap, all over the cap, $450' "INDEX($et(1000, 2025, TRUE, 0, TRUE, 300000), 1, 3)" '450'
 Near 'ETPTax: 2025-26, cap used above the cap, nothing in the cap' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 1)" '0'
 Near 'ETPTax: 2025-26, cap used above the cap, $1,000 over the cap' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 2)" '1000'
+Near 'ETPTax: 2025-26, cap used equal to the cap, all over the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260000), 1, 3)" '450'
+Near 'RedundancyTaxFree: TR 2009/2 para 202, 10 years in 2007-08, $60,000 after $36,000 used' "$rt(60000, 10, 2008, 36000)" '6130'
+Near 'RedundancyTaxFree: TR 2009/2 para 207, $60,000 after $40,703 used' "$rt(60000, 10, 2008, 40703)" '1427'
+Near 'RedundancyTaxFree: TR 2009/2 para 218, $100,000 after $30,000 used' "$rt(100000, 10, 2008, 30000)" '12130'
+Near 'ETPTax: part excluded with a transitional amount, second call, $90,000 within the cap' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 1)" '90000'
+Near 'ETPTax: part excluded with a transitional amount, second call, $60,000 over the cap' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 2)" '60000'
+Near 'ETPTax: part excluded with a transitional amount, second call, at most $27,000 + $27,000' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 3)" '54000'
 Near 'ETPTax: 2025-26, cap used above the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 3)" '450'
 Near 'ETPTax: 2026-27, cap used above the cap, all over the cap, $450' "INDEX($et(1000, 2027, TRUE, 0, TRUE, 270001), 1, 3)" '450'
 Near 'ETPTax: 2025-26, a $300,000 transitional amount used, all over the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 300000), 1, 3)" '450'
 Near 'ETPTax: a cap used of 1E13 is the cap fully used, $450' "INDEX($et(1000, 2025, TRUE, 0, FALSE, 1E13), 1, 3)" '450'
 Near 'RedundancyTaxFree: a tax free amount used of 1E13 leaves nothing' "$rt(100, 0, 2027, 1E13)" '0'
 Near 'ETPTax: excluded $200,000, $50,000 earlier and $100,000 transitional, CapUsed $100,000: first amount' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 1)" '160000'
-Near 'ETPTax: the same with the transitional amount added to the $50,000 as well is $73,500, $7,500 too much' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 150000), 1, 3)" '73500'
+Near 'ETPTax: the same with the transitional amount added to the $50,000 as well is $73,500, the most tax $7,500 too high' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 150000), 1, 3)" '73500'
 
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
