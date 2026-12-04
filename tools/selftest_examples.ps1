@@ -100,6 +100,8 @@ Same 'help: SmallBusinessPool${L}' "INDEX(oz.SmallBusinessPool${L}(),1,1)" 'FUNC
 Same 'help: FBTGrossUp${L}' "INDEX(oz.FBTGrossUp${L}(),1,1)" 'FUNCTION:'
 Same 'help: FBTCarStatutory${L}' "INDEX(oz.FBTCarStatutory${L}(),1,1)" 'FUNCTION:'
 Same 'help: FBTCarCost${L}' "INDEX(oz.FBTCarCost${L}(),1,1)" 'FUNCTION:'
+Same 'help: RedundancyTaxFree${L}' "INDEX(oz.RedundancyTaxFree${L}(),1,1)" 'FUNCTION:'
+Same 'help: ETPTax${L}' "INDEX(oz.ETPTax${L}(),1,1)" 'FUNCTION:'
 Same 'help: MarginSchemeGST${L}' "INDEX(oz.MarginSchemeGST${L}(),1,1)" 'FUNCTION:'
 Same 'help: Div7AMinRepayment${L}' "INDEX(oz.Div7AMinRepayment${L}(),1,1)" 'FUNCTION:'
 Same 'help: Div7ASchedule${L}' "INDEX(oz.Div7ASchedule${L}(),1,1)" 'FUNCTION:'
@@ -190,7 +192,7 @@ Same 'help: DebtSculptVariableLRV${L}' "INDEX(oz.DebtSculptVariableLRV${L}(),1,1
 Same 'help: DebtSculptVariable${L}' "INDEX(oz.DebtSculptVariable${L}(),1,1)" 'FUNCTION:'
 Same 'help: InterestLRV${L}' "INDEX(oz.InterestLRV${L}(),1,1)" 'FUNCTION:'
 
-# --- 196 worked examples that stand on their own, as the help prints them
+# --- 200 worked examples that stand on their own, as the help prints them
 Near 'example: CountDOW${L} #1' "oz.CountDOW${L}(`"23/7/2026`", `"11/8/2026`",  1)" '3.0' '0.5'
 Near 'example: IsBetween${L} #1' "N(oz.IsBetween${L}(1, 2, 4))" '0'
 Near 'example: IsBetween${L} #2' "N(oz.IsBetween${L}(Today(), Today(), Today()+1))" '1'
@@ -328,6 +330,12 @@ Near 'example: FBTCarStatutory${L} #1' "oz.FBTCarStatutory${L}(30000, 365, 2027,
 Near 'example: FBTCarStatutory${L} #2' "oz.FBTCarStatutory${L}(36600, 100, 2028)" '2000.0' '0.5'
 Near 'example: FBTCarCost${L} #1' "oz.FBTCarCost${L}(19580, 75%, 2000)" '2895.0' '0.5'
 Near 'example: FBTCarCost${L} #2' "oz.FBTCarCost${L}(11480, 75%, 1100)" '1770.0' '0.5'
+Near 'example: RedundancyTaxFree${L} #1' "oz.RedundancyTaxFree${L}(200000, 10, 2027)" '81608.0' '0.5'
+Near 'example: RedundancyTaxFree${L} #2' "oz.RedundancyTaxFree${L}(50000, 10, 2027)" '50000.0' '0.5'
+Near 'example: ETPTax${L} #1' "COUNT(oz.ETPTax${L}(100000, 2025, FALSE, 85000))" '3'
+Near 'example: ETPTax${L} #1' "SUM(oz.ETPTax${L}(100000, 2025, FALSE, 85000))" '130750.0' '1.5'
+Near 'example: ETPTax${L} #2' "COUNT(oz.ETPTax${L}(300000, 2026, TRUE, 0, TRUE))" '3'
+Near 'example: ETPTax${L} #2' "SUM(oz.ETPTax${L}(300000, 2026, TRUE, 0, TRUE))" '357000.0' '1.5'
 Near 'example: MarginSchemeGST${L} #1' "COUNT(oz.MarginSchemeGST${L}({640000;180000}, {448000;200000}))" '2'
 Near 'example: MarginSchemeGST${L} #1' "SUM(oz.MarginSchemeGST${L}({640000;180000}, {448000;200000}))" '17454.5455' '0.50005'
 Near 'example: Div7AMinRepayment${L} #1' "COUNT(oz.Div7AMinRepayment${L}({100000;60000}, 8.77%, {5;6}))" '2'

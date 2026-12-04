@@ -1590,10 +1590,10 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "→¶" &
     "FUNCTION→DESCRIPTION¶" & 
     "AboutFinancialλ→Produces this table¶" & 
-    "Corkscrewλ→Simple corkscrew: the closing balance is the opening balance plus independent flows¶" &
-    "CorkScrewReversalλ→Corkscrew whose opening balance reverses in the next period, timed by a timing row¶" &
-    "Cumulativeλ→Creates a row or column of cumulative totals from a total row or column¶" &
-    "IntOnIntλ→Interest on interest: the amount needed to cover a debt plus the interest on it¶" & 
+    "Corkscrewλ→Corkscrew: closing balance is opening balance plus independent flows¶" &
+    "CorkScrewReversalλ→Corkscrew whose opening balance reverses next period, set by a timing row¶" &
+    "Cumulativeλ→Cumulative totals of a total row or column¶" &
+    "IntOnIntλ→Amount needed to cover a debt plus the interest on it¶" & 
     "IRRλ→IRR, corrected for a first investment that is not in the first period¶" & 
     "Movementλ→Create a row of differences from column to column¶" & 
     "Reversalλ→Create a row that reverses input values in the next period.¶" & 
@@ -1601,16 +1601,16 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "RollingMaxλ        →Finds the maximum of the n preceding values along a row.¶" &
     "RollingMinλ        →Finds the minimum of the n preceding values along a row.¶" &
     "RollingSumλ        →Creates totals for preceding values of a set size along a row.¶" &
-    "SumContainsλ→Creates a row of totals for each row in an array where its labels contain a unique letter, word, or phrase.¶" & 
-    "SumPeriodsλ→Groups a Values array's columns by period and totals them, one column for each period¶" & 
+    "SumContainsλ→Row totals where labels contain a letter, word or phrase¶" & 
+    "SumPeriodsλ→Totals a Values array's columns by period¶" & 
     "→¶" &
     "AMORTISATION SUITE→¶" & 
     "Amortiseλ→Creates a corkscrew amortisation schedule.¶" & 
     "LabelAmortiseλ→Create row labels for Amortiseλ result¶" & 
-    "SumAmortiseλ→Create row totals for payments, interest, and principal portion in Amortiseλ results¶" & 
+    "SumAmortiseλ→Row totals of payments, interest and principal in Amortiseλ results¶" & 
     "→¶" &
     "DEPRECIATION SUITE→¶" & 
-    "Depreciateλ→Create a block of CAPEX, Opening Balance, Depreciation Values, and Book Value for each asset¶" & 
+    "Depreciateλ→CAPEX, opening balance, depreciation and book value for each asset¶" & 
     "LabelDepreciateλ→Create row labels for Depreciateλ result¶" & 
     "SumDepreciateλ     →Create row totals for CAPEX, Depreciation, Salvage Value, and Disposal costs in Depreciateλ results¶" & 
     "Allocateλ→Divide one or more amounts equally across smaller periods¶" & 
@@ -1671,6 +1671,8 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "FBTGrossUpλ        →Grossed-up taxable value of type 1 or type 2 fringe benefits at the 47% FBT rate¶" &
                                            "FBTCarStatutoryλ   →Car benefit taxable value, statutory formula method¶" &
                                            "FBTCarCostλ        →Car benefit taxable value, operating cost method¶" &
+                                           "RedundancyTaxFreeλ →Tax-free part of a genuine redundancy or early retirement scheme payment¶" &
+                                           "ETPTaxλ            →Employment termination payment split at the ETP and whole-of-income caps, with tax¶" &
                                            "→¶" &
                                            "DEPRECIATION POOLS →¶" &
                                            "LowValuePoolλ      →Low-value pool roll-forward: opening, decline in value, closing and assessable rows for each income year¶" &
@@ -1703,7 +1705,7 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "SUBROUTINES→Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ→Filter an array by another array that contains specific text¶" & 
     "RangeToDAλ→Create a dynamic array from a static range¶" & 
-    "TimelineOffsetλ→Determines how many columns a date is offset from a timeline's first date¶" & 
+    "TimelineOffsetλ→Columns a date is offset from a timeline's first date¶" & 
     "TimelinePositionλ→Places an array or value appropriately within a model's timeline.¶" &  
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
@@ -5694,6 +5696,187 @@ FBTCarCostλ = LAMBDA(
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidCost?), 3, IF( NOT( ValidUse?), 4, IF( NOT( ValidPaid?), 5, IF( NOT( Within?), 6, 1))))),
         CHOOSE( Return, Result, Help, CostMessage, UseMessage, PaidMessage, WithinMessage)
+    )
+);
+
+
+
+/*  FUNCTION NAME:  RedundancyTaxFreeλ
+    DESCRIPTION:*//**Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170: the payment, or if less the base amount plus the service amount x whole years of service, unrounded*/
+/*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026 to 30 November 2026, register
+                    C2026C00471), read 4 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html
+                    s 83-170(2): so much of the relevant payment as does not exceed the s 83-170(3) amount
+                    is not assessable income and not exempt income; (3): the amount is the base amount plus
+                    the service amount x the years of service (the formula is a graphic in the
+                    compilation); base amount $6,783 and service amount $3,392 for 2006-07, indexed
+                    annually; years of service: the whole years in the period, or the sum of the periods,
+                    of employment to which the payment relates; the remainder is an employment termination
+                    payment where s 82-130 applies; ss 83-175 and 83-180: the conditions of a genuine
+                    redundancy payment and an early retirement scheme payment.
+                    ATO, 'Employment termination payments', last updated 17 April 2026, read 4 December
+                    2026, Table 20, the limit for each income year (base limit, then each complete year of
+                    service): 2007-08 $7,020, $3,511; 2024-25 $12,524, $6,264; 2025-26 $13,100, $6,552;
+                    2026-27 $13,598, $6,801; the 20 years 2007-08 to 2026-27 are all accepted here:
+                    https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/employment-termination-payments
+                    ATO, 'Genuine redundancy payments', last updated 5 June 2026, read 4 December 2026: the
+                    tax-free limit is a whole dollar amount plus an amount for each year of service
+                    completed, indexed on 1 July each year; any amount over the limit is part of the ETP:
+                    https://www.ato.gov.au/individuals-and-families/jobs-and-employment-types/working-as-an-employee/leaving-your-job/genuine-redundancy-payments
+*/
+RedundancyTaxFreeλ = LAMBDA(
+//  Parameter Declaration
+    [Payment],
+    [YearsOfService],
+    [IncomeYear],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear)¶" &
+                            "DESCRIPTION:   →Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170.¶NOTES!         →The part of a genuine redundancy payment or an early retirement scheme¶               →payment that is not assessable income and not exempt income, ITAA 1997 s¶               →83-170: the payment, or if less the base amount plus the service amount x¶               →the whole years of service, for the income year the payment is received.¶               →The limits are the ATO's published figures, 2007-08 to 2026-27: years¶               →ending 30 June 2008 to 2027 only, later years are indexed and refused. The¶               →rest of the payment is an employment termination payment where s 82-130¶               →applies to it: use ETPTaxλ with Excluded TRUE. You judge what the section¶               →requires and this function does not check: that the payment is a genuine¶               →redundancy payment (s 83-175: dismissed before pension age, at arm's length¶               →or no more than arm's length, no arrangement to re-employ) or an early¶               →retirement scheme payment (s 83-180: a scheme the Commissioner approved¶               →beforehand); that it leaves out payments in lieu of superannuation, unused¶               →leave and wages owing; and the whole years in the periods of employment to¶               →which the payment relates. Arithmetic only, unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →4 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Payment        →(Required) The genuine redundancy or early retirement scheme payment, one number from 0 to under 10,000,000,000,000.¶" &
+                            "YearsOfService →(Required) The whole years of employment the payment relates to, a whole number from 0 to 100.¶" &
+                            "IncomeYear     →(Required) The income year the payment is received, ending 30 June, as a year from 2008 to 2027: 2027 is 2026-27.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.RedundancyTaxFreeλ(200000, 10, 2027)¶" &
+                            "→Result¶" &
+                            "→81608¶" &
+                            "→=oz.RedundancyTaxFreeλ(50000, 10, 2027)¶" &
+                            "→Result¶" &
+                            "→50000",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( Payment), ISOMITTED( YearsOfService), ISOMITTED( IncomeYear)),
+    //  Every input is one number; an error passes so it shows
+        ValidPayment?,  IF( IFERROR( ROWS( Payment) * COLUMNS( Payment) > 1, FALSE), FALSE, IF( ISERROR( Payment), TRUE, AND( ISNUMBER( Payment), Payment >= 0, Payment < 1E13))),
+        PaymentMessage, "Payment must be one number from 0 to under 10,000,000,000,000.",
+        ValidYears?,    IF( IFERROR( ROWS( YearsOfService) * COLUMNS( YearsOfService) > 1, FALSE), FALSE, IF( ISERROR( YearsOfService), TRUE, AND( ISNUMBER( YearsOfService), YearsOfService >= 0, YearsOfService <= 100, YearsOfService = INT( YearsOfService)))),
+        YearsMessage,   "YearsOfService must be one whole number of years from 0 to 100; count the whole years only.",
+        ValidYear?,     IF( IFERROR( ROWS( IncomeYear) * COLUMNS( IncomeYear) > 1, FALSE), FALSE, IF( ISERROR( IncomeYear), TRUE, AND( ISNUMBER( IncomeYear), IncomeYear >= 2008, IncomeYear <= 2027, IncomeYear = INT( IncomeYear)))),
+        YearMessage,    "IncomeYear must be one whole year ending 30 June, from 2008 to 2027: 2027 is 2026-27; later limits are indexed and not supported.",
+    //  Procedure - s 83-170(3): the base amount + the service amount x the whole years; the ATO's limits, 2007-08 to 2026-27
+        Base,           INDEX( {7020, 7350, 7732, 8126, 8435, 8806, 9246, 9514, 9780, 9936, 10155, 10399, 10638, 10989, 11341, 11591, 11985, 12524, 13100, 13598}, IncomeYear - 2007),
+        Service,        INDEX( {3511, 3676, 3867, 4064, 4218, 4404, 4624, 4758, 4891, 4969, 5078, 5200, 5320, 5496, 5672, 5797, 5994, 6264, 6552, 6801}, IncomeYear - 2007),
+        Result,         MIN( Payment, Base + Service * YearsOfService),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidPayment?), 3, IF( NOT( ValidYears?), 4, IF( NOT( ValidYear?), 5, 1)))),
+        CHOOSE( Return, Result, Help, PaymentMessage, YearsMessage, YearMessage)
+    )
+);
+
+
+/*  FUNCTION NAME:  ETPTaxλ
+    DESCRIPTION:*//**Split of a life benefit employment termination payment's taxable component at the ETP cap and the whole-of-income cap, ITAA 1997 s 82-10, with the tax at 15% or 30% and 45%, unrounded*/
+/*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026 to 30 November 2026, register
+                    C2026C00471), read 4 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html
+                    s 82-10(3): a tax offset ensures the rate of income tax on the amount in (4) does not
+                    exceed 15% if you are at your preservation age or older on the last day of the income
+                    year, otherwise 30%; the remainder of the taxable component is taxed at the top
+                    marginal rate; (4): the amount is the taxable component up to the smallest of (a) the
+                    ETP cap amount less the amounts for each earlier life benefit termination payment in
+                    the income year, (b) the ETP cap amount less those for the same employment termination
+                    in any income year, and (c) for a payment that is not an excluded payment $180,000 less
+                    taxable income for the year; (5): taxable income for (c) disregards this payment's
+                    taxable component and that of each later one in the year; (6): (c) does not apply to
+                    genuine redundancy payments (including those failing only s 83-175(2)(a)), early
+                    retirement scheme payments, payments including invalidity segments, and compensation
+                    for personal injury, unfair dismissal, harassment or discrimination in a genuine
+                    dispute above what voluntary termination would bring; (7): a part excluded payment is
+                    treated as 2 payments, the excluded part first; (8): the amount must not exceed either
+                    s 82-10(4)(a) or (b) cap balance; s 82-160: the ETP cap amount, indexed annually; s 82-130:
+                    what an employment termination payment is, with the 12 month rule.
+                    Income Tax Rates Act 1986, compilation 66 (1 July 2026, register C2026C00300), read
+                    4 December 2026: Schedule 7, Parts I and II, 45% for the employment termination
+                    remainder of the taxable income, in the tables for the years 2024-25 onward:
+                    https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html
+                    ATO, 'Employment termination payments', last updated 17 April 2026, read 4 December
+                    2026, Table 17, the ETP cap for life benefit termination payments: 2024-25 $245,000,
+                    2025-26 $260,000, 2026-27 $270,000:
+                    https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/employment-termination-payments
+                    ATO, 'Working out the whole-of-income cap amount', last updated 24 July 2025, read
+                    4 December 2026: the cap is $180,000 less other taxable income in the income year,
+                    before or after the ETP; the lesser of the two caps applies to a non-excluded ETP; an
+                    excluded ETP is subject to the ETP cap only; example Emilio: taxable income $100,000
+                    and an ETP of $50,000 are within the cap of $80,000 and taxed at 17% (15% and the
+                    Medicare levy) once he is at preservation age; example Tyrone: other income $85,000
+                    leaves a cap of $95,000 on an ETP of $100,000, $5,000 at the highest rate:
+                    https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/engaging-a-worker/when-a-worker-leaves-your-business/taxation-of-termination-payments/working-out-the-whole-of-income-cap-amount
+                    ATO, 'How ETP components are taxed', last updated 5 June 2026, read 4 December 2026:
+                    amounts over the cap are taxed at 45% plus the Medicare levy of 2%; excluded payments
+                    include a genuine redundancy or early retirement scheme remainder, invalidity and
+                    compensation for personal injury, unfair dismissal, harassment or discrimination:
+                    https://www.ato.gov.au/individuals-and-families/jobs-and-employment-types/working-as-an-employee/leaving-your-job/how-etp-components-are-taxed
+*/
+ETPTaxλ = LAMBDA(
+//  Parameter Declaration
+    [Taxable],
+    [IncomeYear],
+    [AtPreservationAge],
+    [OtherTaxableIncome],
+    [Excluded],
+    [CapUsed],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])¶" &
+                            "DESCRIPTION:   →Split of an employment termination payment at the ETP cap and whole-of-income cap, ITAA 1997 s 82-10.¶NOTES!         →How a life benefit employment termination payment's taxable component¶               →splits under ITAA 1997 s 82-10: first the part taxed at no more than 15%¶               →(preservation age or older on 30 June of the income year) or 30%, then the¶               →rest at the top marginal rate of 45% (Income Tax Rates Act 1986 Sch 7); it¶               →returns that part, the rest and the tax at those rates, a row of 3 numbers.¶               →The first part is the taxable component up to the smaller of the ETP cap¶               →less CapUsed (s 82-10(4)(a) and (b)) and, unless the payment is an excluded¶               →payment, $180,000 less OtherTaxableIncome (s 82-10(4)(c), not indexed). The¶               →ETP cap is the ATO's figure: $245,000 for 2024-25, $260,000 for 2025-26,¶               →$270,000 for 2026-27; other years are refused. Tax is at those rates and¶               →before the Medicare levy: s 82-10(3) limits the rate on the first part to¶               →15% or 30% by an offset, which cannot reduce the tax below nil, so the tax¶               →on it is lower when your ordinary rates on that part are below the rate.¶               →You judge what the function does not check: the taxable component (after¶               →the s 83-170 amount and any tax free component), that the payment is an ETP¶               →(s 82-130, including the 12 month rule) and a life benefit (death benefit¶               →payments, ss 82-65 and 82-70, are not supported); whether it is an excluded¶               →payment, s 82-10(6): a genuine redundancy or early retirement scheme¶               →remainder, an invalidity segment or a dispute compensation payment;¶               →OtherTaxableIncome, the year's taxable income leaving out this payment's¶               →taxable component and those of later life benefit termination payments in¶               →the year (s 82-10(5)); and CapUsed, the larger of the amounts earlier life¶               →benefit termination payments used of the cap in the income year and for the¶               →same termination in any year (for an excluded payment count only excluded¶               →ones in the year). A payment part excluded is 2 payments: excluded part¶               →first (s 82-10(7)). Arithmetic only, unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →4 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Taxable        →(Required) The life benefit termination payment's taxable component, one number from 0 to under 10,000,000,000,000.¶" &
+                            "IncomeYear     →(Required) The income year the payment is received, ending 30 June, as 2025, 2026 or 2027: 2027 is 2026-27.¶" &
+                            "AtPreservationAge→(Required) TRUE if you are at your preservation age or older on 30 June of the income year, otherwise FALSE.¶" &
+                            "OtherTaxableIncome→(Required) The year's taxable income leaving out this payment's taxable component and later ones, one number from 0 to under 10,000,000,000,000; not used when Excluded is TRUE.¶" &
+                            "Excluded       →(Optional) TRUE for an excluded payment, which only the ETP cap limits. Omitted is FALSE.¶" &
+                            "CapUsed        →(Optional) The ETP cap amount already used by earlier payments, one number from 0 to under 10,000,000,000,000. Omitted is 0.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.ETPTaxλ(100000, 2025, FALSE, 85000)¶" &
+                            "→Result¶" &
+                            "→95000¶" &
+                            "→5000¶" &
+                            "→30750¶" &
+                            "→=oz.ETPTaxλ(300000, 2026, TRUE, 0, TRUE)¶" &
+                            "→Result¶" &
+                            "→260000¶" &
+                            "→40000¶" &
+                            "→57000",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( Taxable), ISOMITTED( IncomeYear), ISOMITTED( AtPreservationAge), ISOMITTED( OtherTaxableIncome)),
+    //  Every input is one number or one TRUE or FALSE; an error passes so it shows
+        ExcludedFlag,   IF( ISOMITTED( Excluded), FALSE, Excluded),
+        Used,           IF( ISOMITTED( CapUsed), 0, CapUsed),
+        ValidTaxable?,  IF( IFERROR( ROWS( Taxable) * COLUMNS( Taxable) > 1, FALSE), FALSE, IF( ISERROR( Taxable), TRUE, AND( ISNUMBER( Taxable), Taxable >= 0, Taxable < 1E13))),
+        TaxableMessage, "Taxable must be one number from 0 to under 10,000,000,000,000.",
+        ValidYear?,     IF( IFERROR( ROWS( IncomeYear) * COLUMNS( IncomeYear) > 1, FALSE), FALSE, IF( ISERROR( IncomeYear), TRUE, AND( ISNUMBER( IncomeYear), OR( IncomeYear = 2025, IncomeYear = 2026, IncomeYear = 2027)))),
+        YearMessage,    "IncomeYear must be 2025, 2026 or 2027, the years ending 30 June 2025 to 2027: later ETP caps are indexed and not supported.",
+        ValidAge?,      IF( IFERROR( ROWS( AtPreservationAge) * COLUMNS( AtPreservationAge) > 1, FALSE), FALSE, IF( ISERROR( AtPreservationAge), TRUE, ISLOGICAL( AtPreservationAge))),
+        AgeMessage,     "AtPreservationAge must be TRUE or FALSE.",
+        ValidOther?,    IF( IFERROR( ROWS( OtherTaxableIncome) * COLUMNS( OtherTaxableIncome) > 1, FALSE), FALSE, IF( ISERROR( OtherTaxableIncome), TRUE, AND( ISNUMBER( OtherTaxableIncome), OtherTaxableIncome >= 0, OtherTaxableIncome < 1E13))),
+        OtherMessage,   "OtherTaxableIncome must be one number from 0 to under 10,000,000,000,000.",
+        ValidExcluded?, IF( IFERROR( ROWS( ExcludedFlag) * COLUMNS( ExcludedFlag) > 1, FALSE), FALSE, IF( ISERROR( ExcludedFlag), TRUE, ISLOGICAL( ExcludedFlag))),
+        ExcludedMessage, "Excluded must be TRUE or FALSE, or left out.",
+        ValidUsed?,     IF( IFERROR( ROWS( Used) * COLUMNS( Used) > 1, FALSE), FALSE, IF( ISERROR( Used), TRUE, AND( ISNUMBER( Used), Used >= 0, Used < 1E13))),
+        UsedMessage,    "CapUsed must be one number from 0 to under 10,000,000,000,000, or left out.",
+    //  Procedure - s 82-10(4): the smaller of the ETP cap balance and, unless excluded, $180,000 less other income
+        EtpCap,         INDEX( {245000, 260000, 270000}, IncomeYear - 2024),
+        CapBalance,     MAX( 0, EtpCap - Used),
+        Limit,          IF( ExcludedFlag, CapBalance, MIN( CapBalance, MAX( 0, 180000 - OtherTaxableIncome))),
+        InCap,          MIN( Taxable, Limit),
+        OverCap,        Taxable - InCap,
+        Rate,           IF( AtPreservationAge, 0.15, 0.3),
+        Result,         HSTACK( InCap, OverCap, InCap * Rate + OverCap * 0.45),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidTaxable?), 3, IF( NOT( ValidYear?), 4, IF( NOT( ValidAge?), 5, IF( NOT( ValidOther?), 6, IF( NOT( ValidExcluded?), 7, IF( NOT( ValidUsed?), 8, 1))))))),
+        CHOOSE( Return, Result, Help, TaxableMessage, YearMessage, AgeMessage, OtherMessage, ExcludedMessage, UsedMessage)
     )
 );
 
