@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.11.0, 5 December 2026, termination pay
 
-Changes on `main` since the v3.10.0 cut. They reach the published workbook in the next
-release; until then v3.10.0 behaves as it did.
+Cut on 5 December 2026 from the changes on `main` since v3.10.0. It takes the library
+from 181 to 183 functions.
 
 ### Added
 
