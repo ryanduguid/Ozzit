@@ -75,6 +75,8 @@ oz.EBITDAMarginλ,1,1,0,1
 oz.EPSλ,1,1,0,1
 oz.EquityMultiplierλ,1,1,0,1
 oz.EquityRatioλ,1,1,0,1
+oz.FBTCarCostλ,1,2,13,0
+oz.FBTCarStatutoryλ,1,2,21,0
 oz.FBTGrossUpλ,1,2,16,0
 oz.FCFFBridgeλ,1,2,8,0
 oz.FilterContainsλ,1,1,0,0
