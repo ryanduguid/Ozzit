@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.10.0, 4 December 2026, fringe benefit tax for cars
 
-Changes on `main` since the v3.9.0 cut. They reach the published workbook in the next
-release; until then v3.9.0 behaves as it did.
+Cut on 4 December 2026 from the changes on `main` since v3.9.0. It takes the library
+from 179 to 181 functions.
 
 ### Added
 
@@ -17,6 +17,14 @@ release; until then v3.9.0 behaves as it did.
   percentage), less the employee's contribution, unrounded. Both refuse a contribution above the
   taxable value before contributions, a day count over the year and a business use outside 0 to 1. The ATO's
   worked examples are in the self-test.
+
+### Changed
+
+- The palette retires ivory: platinum takes its place for text and inputs, and white for the
+  header and help bands. The README banners and the social card are drawn in platinum too.
+  Styling only: no formula, value or cached result changes.
+- The function count gate fails a module table row that names a module `functions.csv` does
+  not list, as its comment always said it would.
 
 ## v3.9.0, 1 December 2026, 14 new functions for tax, superannuation, valuation and checks
 
