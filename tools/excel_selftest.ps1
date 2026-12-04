@@ -1018,6 +1018,7 @@ $fcc = "oz.FBTCarCost$L"
 Near 'FBTCarStatutory: the ATO small business guide, $4,900'  "$fcs(30000, 365, 2027, 1100)" '4900'
 Near 'FBTCarStatutory: ATO example 28 before whole dollars'   "$fcs(60000, 182, 2027, 1000)" '4983.56164383562' '0.0000000001'
 Near 'FBTCarStatutory: ATO example 28 step 4 is $5,983'       "INT($fcs(60000, 182, 2027))" '5983'
+Near 'FBTCarStatutory: ATO example 23, $39,000 x 2/3 + $4,000 of later accessories is $30,000' "$fcs(39000 * 2 / 3 + 4000, 365, 2027)" '6000'
 Near 'FBTCarStatutory: a full year is 20% of the base value'  "$fcs(40000, 365, 2026)" '8000'
 Near 'FBTCarStatutory: a part year, 274 days'                 "ROUND($fcs(32000, 274, 2026), 2)" '4804.38'
 Near 'FBTCarStatutory: an accessory and a contribution'       "ROUND($fcs(57500.6, 200, 2026, 1000), 2)" '5301.44'
@@ -1032,12 +1033,14 @@ Near 'FBTCarStatutory: an error base shows'                   "--ISNA($fcs(NA(),
 Near 'FBTCarStatutory: an error day count shows'              "--ISNA($fcs(1000, NA(), 2027))" '1'
 Near 'FBTCarStatutory: an error year shows'                   "--ISNA($fcs(1000, 100, NA()))" '1'
 Near 'FBTCarStatutory: an error contribution shows'           "--ISNA($fcs(1000, 100, 2027, NA()))" '1'
-$fcsYear = 'FBTYear must be one whole year ending 31 March, from 2016 to 9999: 2027 is 1 April 2026 to 31 March 2027.'
+$fcsYear = 'FBTYear must be one whole year ending 31 March, from 2018 to 9999: 2027 is 1 April 2026 to 31 March 2027.'
 $fcsBase = 'BaseValue must be one number from 0 to under 10,000,000,000,000.'
 $fcsDays = 'DaysAvailable must be one whole number of days from 0 to the days in the FBT year, 365 or 366.'
 $fcPaid = 'EmployeeContribution must be one number from 0 to under 10,000,000,000,000, or left out.'
-$fcWithin = 'EmployeeContribution is not supported: enter a contribution no greater than the taxable value before contributions.'
-foreach ($r in @(@('1000, 100, 2015', $fcsYear),
+$fcWithin = 'EmployeeContribution exceeds the taxable value before contributions; enter the amount that reduces it to nil.'
+foreach ($r in @(@('1000, 100, 2017', $fcsYear),
+                 @('1000, 100, 2016', $fcsYear),
+                 @('1000, 100, 2015', $fcsYear),
                  @('1000, 100, 2027.5', $fcsYear),
                  @('1000, 100, "2027"', $fcsYear),
                  @('1000, 100, 10000', $fcsYear),
@@ -1055,10 +1058,12 @@ foreach ($r in @(@('1000, 100, 2015', $fcsYear),
                  @('1000, 1.5, 2027', $fcsDays),
                  @('1000, "100", 2027', $fcsDays),
                  @('1000, Z1, 2027', $fcsDays),
+                 @('1000, {100,200}, 2027', $fcsDays),
                  @('1000, 100, 2027, -1', $fcPaid),
                  @('1000, 100, 2027, "1"', $fcPaid),
                  @('1000, 100, 2027, 1E13', $fcPaid),
                  @('1000, 100, 2027, Z1', $fcPaid),
+                 @('1000, 100, 2027, {1,2}', $fcPaid),
                  @('36500, 100, 2027, 2001', $fcWithin))) {
     Same "FBTCarStatutory refuses ($($r[0]))" "LET(x, $fcs($($r[0])), $one)" $r[1]
 }
@@ -1068,6 +1073,8 @@ Near 'FBTCarCost: a percentage sign is 0.75'                  "$fcc(19580, 75%, 
 Near 'FBTCarCost: no business use is the whole cost'          "$fcc(7500, 0)" '7500'
 Near 'FBTCarCost: wholly business use gives 0'                "$fcc(7500, 1)" '0'
 Near 'FBTCarCost: a contribution equal to the amount gives 0' "$fcc(1000, 0.5, 500)" '0'
+Near 'FBTCarCost: a contribution equal to 1000 x (1 - 0.9) gives 0' "$fcc(1000, 0.9, 100)" '0'
+Near 'FBTCarCost: leaving the employee''s $2,000 out of the cost is $500 too low' "$fcc(17580, 0.75, 2000)" '2395'
 Near 'FBTCarCost: unrounded'                                  "$fcc(1000, 1/3)" '666.666666666667' '0.0000001'
 Near 'FBTCarCost: an error cost shows'                        "--ISNA($fcc(NA(), 0.5))" '1'
 Near 'FBTCarCost: an error percentage shows'                  "--ISNA($fcc(1000, NA()))" '1'
@@ -1084,10 +1091,12 @@ foreach ($r in @(@('-1, 0.5', $fccCost),
                  @('1000, "0.5"', $fccUse),
                  @('1000, TRUE', $fccUse),
                  @('1000, Z1', $fccUse),
+                 @('1000, {0.5,0.6}', $fccUse),
                  @('1000, 0.5, -1', $fcPaid),
                  @('1000, 0.5, "1"', $fcPaid),
                  @('1000, 0.5, 1E13', $fcPaid),
                  @('1000, 0.5, Z1', $fcPaid),
+                 @('1000, 0.5, {1,2}', $fcPaid),
                  @('1000, 0.5, 501', $fcWithin))) {
     Same "FBTCarCost refuses ($($r[0]))" "LET(x, $fcc($($r[0])), $one)" $r[1]
 }

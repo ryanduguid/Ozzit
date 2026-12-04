@@ -11,11 +11,11 @@ release; until then v3.9.0 behaves as it did.
   taxable value of a car fringe benefit by the statutory formula method, FBTAA s 9: the base
   value x 20% x the days the car was used or available for private use / the days in the FBT
   year (365, or 366 when the year ending 31 March contains 29 February), less the employee's
-  contribution, unrounded. `ozzit fbt_car` adds it.
+  contribution, unrounded, for the FBT years from 2018, as `oz.FBTGrossUpλ`. `ozzit fbt_car` adds it.
 - `oz.FBTCarCostλ(OperatingCost, BusinessUse, [EmployeeContribution])` returns the taxable value
   by the operating cost method, FBTAA s 10: the operating cost x (1 - the business use
   percentage), less the employee's contribution, unrounded. Both refuse a contribution above the
-  amount it reduces, a day count over the year and a business use outside 0 to 1. The ATO's
+  taxable value before contributions, a day count over the year and a business use outside 0 to 1. The ATO's
   worked examples are in the self-test.
 
 ## v3.9.0, 1 December 2026, 14 new functions for tax, superannuation, valuation and checks

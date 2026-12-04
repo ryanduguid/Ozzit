@@ -5541,12 +5541,20 @@ FBTGrossUpλ = LAMBDA(
                     year of tax is the formula's amount, a graphic in the compilation; s 9(2)(a): the base
                     value is the cost price (the leased car value for a leased car) times two thirds when
                     the year starts after the fourth anniversary of the earliest holding time, otherwise
-                    1, plus the cost price of each fitted non-business accessory; s 9(2)(e): the
-                    recipient's payment.
+                    1, plus (iii) the cost price of each non-business accessory fitted after the
+                    earliest holding time, with no fraction; s 9(2)(e): the recipient's payment.
+                    Fringe Benefits Tax Act 1986, compilation 9 (19 June 2018, the latest), read 4 December
+                    2026: s 6 sets 47%; s 6A adds 2 percentage points for the years of tax starting 1 April
+                    2015 and 1 April 2016 (FBTYear 2016 and 2017, refused here):
+                    https://api.prod.legislation.gov.au/v1/Versions (titleId C2004A03281, isLatest)
                     ATO, 'FBT guide for employers', chapter 7, section 7.8, read 4 December 2026: the steps
                     are base value x 0.2, x days used or available for private use, / days in the FBT year
                     (365, or 366 in a leap year), less recipient's payments; the 20% flat rate applies to
-                    every car benefit apart from a commitment made before 7.30 pm AEST on 10 May 2011:
+                    every car benefit apart from a commitment made before 7.30 pm AEST on 10 May 2011;
+                    the one-third reduction does not apply to non-business accessories added after the
+                    car was acquired, and example 23 (a leased car of $39,000 with $4,000 of accessories
+                    added in year 2) reduces the base value by $13,000, one third of $39,000, so the base
+                    value after 4 years is $26,000 + $4,000 = $30,000:
                     https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008
                     ATO, 'Taxable value of a car fringe benefit', last updated 6 March 2025, read 4 December
                     2026: the statutory percentage is 20%:
@@ -5554,6 +5562,10 @@ FBTGrossUpλ = LAMBDA(
                     ATO, 'Car fringe benefits tax (FBT) guide' for small business, read 4 December 2026:
                     base value $30,000, 365 days of 365, 20% and contributions of $1,100 give $4,900:
                     https://www.ato.gov.au/api/public/content/1e05625c-774c-4631-84ef-f2c1f4537bad_n75353_Car_fringe_benefits_guide_for_small_business_pdf
+                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026: where
+                    the employee agreed to pay only to the extent of reducing the taxable value to nil,
+                    an excess is not a recipient's payment in that year:
+                    https://www.ato.gov.au/law/view/document?docid=AID/AID2005210/00001
 */
 FBTCarStatutoryλ = LAMBDA(
 //  Parameter Declaration
@@ -5565,14 +5577,14 @@ FBTCarStatutoryλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTCarStatutoryλ(BaseValue, DaysAvailable, FBTYear, [EmployeeContribution])¶" &
-                            "DESCRIPTION:   →Taxable value of a car fringe benefit, statutory formula method, FBTAA s 9.¶NOTES!         →The taxable value of a car fringe benefit under the statutory formula¶               →method, FBTAA s 9: base value x 20% x days the car was used or available¶               →for private use / days in the FBT year, less the employee's contribution¶               →(the recipient's payment). FBTYear is the year ending 31 March, 2027 for 1¶               →April 2026 to 31 March 2027, and gives 365 days, or 366 when it contains 29¶               →February. The base value is yours to work out: cost price with fitted¶               →non-business accessories and delivery, two thirds of it once the year¶               →starts more than 4 years after the car was first held (s 9(2)(a)).¶               →Arrangements from before 7.30 pm AEST on 10 May 2011 keep the kilometre¶               →bands and are not included, nor are the contribution's records or the FBT¶               →payable: gross the taxable value up with FBTGrossUpλ. A contribution above¶               →the amount it reduces is not supported: enter a contribution no greater¶               →than the taxable value before contributions. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Taxable value of a car fringe benefit, statutory formula method, FBTAA s 9.¶NOTES!         →The taxable value of a car fringe benefit under the statutory formula¶               →method, FBTAA s 9: base value x 20% x days the car was used or available¶               →for private use / days in the FBT year, less the employee's contribution¶               →(the recipient's payment). FBTYear is the year ending 31 March, 2027 for 1¶               →April 2026 to 31 March 2027, and gives 365 days, or 366 when it contains 29¶               →February; years from 2018 only, the years FBTGrossUpλ covers at 47%. The¶               →base value is yours to work out: the cost price (the leased car value for a¶               →leased car) with delivery and any accessories fitted when the car was¶               →acquired, two thirds of it once the year starts after the fourth¶               →anniversary of first holding, plus in full any non-business accessory¶               →fitted later (s 9(2)(a)). Arrangements from before 7.30 pm AEST on 10 May¶               →2011 keep the kilometre bands and are not included, nor are exemptions, the¶               →contribution's records or the FBT payable: gross the taxable value up with¶               →FBTGrossUpλ. A contribution above the taxable value before contributions is¶               →refused, not set to nil: ss 9(1) and 10(2) set no floor, and where the¶               →employee agreed to pay only to that extent, ATO ID 2005/210 treats an¶               →excess as not a recipient's payment for the year. Enter the amount that¶               →reduces it to nil. Arithmetic only, unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "BaseValue      →(Required) The car's base value, one number from 0 to under 10,000,000,000,000.¶" &
                             "DaysAvailable  →(Required) Days in the FBT year the car was used or available for private use, a whole number from 0 to the days in the year.¶" &
-                            "FBTYear        →(Required) The FBT year ending 31 March, as a year from 2016: 2027 is 1 April 2026 to 31 March 2027.¶" &
-                            "EmployeeContribution→(Optional) The recipient's payment, one number from 0 to under 10,000,000,000,000 and not more than the amount it reduces. Omitted is 0.¶" &
+                            "FBTYear        →(Required) The FBT year ending 31 March, as a year from 2018: 2027 is 1 April 2026 to 31 March 2027.¶" &
+                            "EmployeeContribution→(Optional) The recipient's payment, one number from 0 to under 10,000,000,000,000 and not more than the taxable value before it. Omitted is 0.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FBTCarStatutoryλ(30000, 365, 2027, 1100)¶" &
@@ -5589,8 +5601,8 @@ FBTCarStatutoryλ = LAMBDA(
         Contribution,   IF( ISOMITTED( EmployeeContribution), 0, EmployeeContribution),
         YearDays,       DATE( FBTYear, 4, 1) - DATE( FBTYear - 1, 4, 1),
         YearLimit,      IFERROR( YearDays, 365),
-        ValidYear?,     IF( IFERROR( ROWS( FBTYear) * COLUMNS( FBTYear) > 1, FALSE), FALSE, IF( ISERROR( FBTYear), TRUE, AND( ISNUMBER( FBTYear), FBTYear >= 2016, FBTYear <= 9999, FBTYear = INT( FBTYear)))),
-        YearMessage,    "FBTYear must be one whole year ending 31 March, from 2016 to 9999: 2027 is 1 April 2026 to 31 March 2027.",
+        ValidYear?,     IF( IFERROR( ROWS( FBTYear) * COLUMNS( FBTYear) > 1, FALSE), FALSE, IF( ISERROR( FBTYear), TRUE, AND( ISNUMBER( FBTYear), FBTYear >= 2018, FBTYear <= 9999, FBTYear = INT( FBTYear)))),
+        YearMessage,    "FBTYear must be one whole year ending 31 March, from 2018 to 9999: 2027 is 1 April 2026 to 31 March 2027.",
         ValidBase?,     IF( IFERROR( ROWS( BaseValue) * COLUMNS( BaseValue) > 1, FALSE), FALSE, IF( ISERROR( BaseValue), TRUE, AND( ISNUMBER( BaseValue), BaseValue >= 0, BaseValue < 1E13))),
         BaseMessage,    "BaseValue must be one number from 0 to under 10,000,000,000,000.",
         ValidDays?,     IF( IFERROR( ROWS( DaysAvailable) * COLUMNS( DaysAvailable) > 1, FALSE), FALSE, IF( ISERROR( DaysAvailable), TRUE, AND( ISNUMBER( DaysAvailable), DaysAvailable >= 0, DaysAvailable <= YearLimit, DaysAvailable = INT( DaysAvailable)))),
@@ -5600,7 +5612,7 @@ FBTCarStatutoryλ = LAMBDA(
     //  Procedure - s 9: base value x 20% x days / days in the year, less the contribution
         Amount,         BaseValue * 0.2 * DaysAvailable / YearDays,
         Within?,        IFERROR( Contribution <= Amount, TRUE),
-        WithinMessage,  "EmployeeContribution is not supported: enter a contribution no greater than the taxable value before contributions.",
+        WithinMessage,  "EmployeeContribution exceeds the taxable value before contributions; enter the amount that reduces it to nil.",
         Result,         Amount - Contribution,
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidYear?), 3, IF( NOT( ValidBase?), 4, IF( NOT( ValidDays?), 5, IF( NOT( ValidPaid?), 6, IF( NOT( Within?), 7, 1)))))),
@@ -5617,7 +5629,10 @@ FBTCarStatutoryλ = LAMBDA(
                     the operating cost of the car during the holding period, BP, the business use
                     percentage (nil when ss 10A or 10B give no reduction) and R, the recipient's payment;
                     s 10(3): the operating cost; ss 10A and 10B: the records a business use percentage
-                    needs; s 10(5): the cost basis does not apply where it exceeds the s 9 amount.
+                    needs; s 10(5): the cost basis does not apply where it exceeds the s 9 amount;
+                    s 10(3)(a)(i) and (ii): car, registration and insurance expenses count 'whether the
+                    expenses are incurred by the provider or by any other person'; s 10(3)(c): the
+                    recipient's payment.
                     ATO, 'FBT guide for employers', chapter 7, section 7.9, read 4 December 2026: operating
                     costs x the private use percentage, less recipient's payments; example 31, operating
                     costs $19,580, business use 75% and $2,000 paid by the employee give $2,895:
@@ -5625,6 +5640,13 @@ FBTCarStatutoryλ = LAMBDA(
                     ATO, 'Car fringe benefits tax (FBT) guide' for small business, read 4 December 2026:
                     operating costs $11,480, 25% private use and contributions of $1,100 give $1,770:
                     https://www.ato.gov.au/api/public/content/1e05625c-774c-4631-84ef-f2c1f4537bad_n75353_Car_fringe_benefits_guide_for_small_business_pdf
+                    ATO guide step 1.1 (same chapter, section 7.9): 'Include all operating costs you incur,
+                    or are deemed to have incurred, as well as all expenses incurred by the employee who
+                    receives the car.'
+                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026: where
+                    the employee agreed to pay only to the extent of reducing the taxable value to nil,
+                    an excess is not a recipient's payment in that year:
+                    https://www.ato.gov.au/law/view/document?docid=AID/AID2005210/00001
 */
 FBTCarCostλ = LAMBDA(
 //  Parameter Declaration
@@ -5635,13 +5657,13 @@ FBTCarCostλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTCarCostλ(OperatingCost, BusinessUse, [EmployeeContribution])¶" &
-                            "DESCRIPTION:   →Taxable value of a car fringe benefit, operating cost method, FBTAA s 10.¶NOTES!         →The taxable value of a car fringe benefit under the operating cost method,¶               →FBTAA s 10: the operating cost x (1 - the business use percentage), less¶               →the employee's contribution (the recipient's payment). OperatingCost is¶               →yours to work out as s 10(3) and the ATO's steps say: car expenses,¶               →registration and insurance, or the lease charges, and for an owned car the¶               →deemed depreciation and interest. BusinessUse is the percentage the log¶               →book and odometer records support (ss 10A and 10B), nil without them: 75%¶               →is 0.75. The election, its records and the FBT payable are not decided¶               →here: gross the taxable value up with FBTGrossUpλ. A contribution above the¶               →amount it reduces is not supported: enter a contribution no greater than¶               →the taxable value before contributions. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Taxable value of a car fringe benefit, operating cost method, FBTAA s 10.¶NOTES!         →The taxable value of a car fringe benefit under the operating cost method,¶               →FBTAA s 10: the operating cost x (1 - the business use percentage), less¶               →the employee's contribution (the recipient's payment). OperatingCost is¶               →yours to work out as s 10(3) and the ATO's steps say: car expenses,¶               →including any the employee paid, registration and insurance, or the lease¶               →charges, and for an owned car the deemed depreciation and interest. An¶               →expense the employee paid is also the recipient's payment where s 10(3)(c)¶               →treats it so: it goes in both OperatingCost and EmployeeContribution (ATO¶               →example 31). BusinessUse is the percentage the log book and odometer¶               →records support (ss 10A and 10B), nil without them: 75% is 0.75. The¶               →election, its records and the FBT payable are not decided here: gross the¶               →taxable value up with FBTGrossUpλ. A contribution above the taxable value¶               →before contributions is refused, not set to nil: ss 9(1) and 10(2) set no¶               →floor, and where the employee agreed to pay only to that extent, ATO ID¶               →2005/210 treats an excess as not a recipient's payment for the year. Enter¶               →the amount that reduces it to nil. Arithmetic only, unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "OperatingCost  →(Required) The car's operating cost for the holding period, one number from 0 to under 10,000,000,000,000.¶" &
+                            "OperatingCost  →(Required) The car's operating cost for the holding period, including expenses the employee paid, one number from 0 to under 10,000,000,000,000.¶" &
                             "BusinessUse    →(Required) The business use percentage, one number from 0 to 1: 75% is 0.75.¶" &
-                            "EmployeeContribution→(Optional) The recipient's payment, one number from 0 to under 10,000,000,000,000 and not more than the amount it reduces. Omitted is 0.¶" &
+                            "EmployeeContribution→(Optional) The recipient's payment, one number from 0 to under 10,000,000,000,000 and not more than the taxable value before it. Omitted is 0.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FBTCarCostλ(19580, 75%, 2000)¶" &
@@ -5665,7 +5687,7 @@ FBTCarCostλ = LAMBDA(
     //  Procedure - s 10(2): operating cost x (1 - business use percentage), less the contribution
         Amount,         OperatingCost * ( 1 - BusinessUse),
         Within?,        IFERROR( Contribution <= Amount, TRUE),
-        WithinMessage,  "EmployeeContribution is not supported: enter a contribution no greater than the taxable value before contributions.",
+        WithinMessage,  "EmployeeContribution exceeds the taxable value before contributions; enter the amount that reduces it to nil.",
         Result,         Amount - Contribution,
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidCost?), 3, IF( NOT( ValidUse?), 4, IF( NOT( ValidPaid?), 5, IF( NOT( Within?), 6, 1))))),
