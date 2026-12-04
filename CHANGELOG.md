@@ -14,9 +14,9 @@ release; until then v3.10.0 behaves as it did.
 - `oz.ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])`
   splits a life benefit employment termination payment's taxable component under s 82-10 into
   the amount within the ETP cap (less `CapUsed`) and, unless excluded, the $180,000
-  whole-of-income cap (less other taxable income), and the rest, and returns the tax at 15% or 30%
+  whole-of-income cap (less other taxable income), and the rest, and returns the most tax at 15% or 30%
   and 45%, before the Medicare levy, for 2024-25 to 2026-27. Years outside the ATO's published
-  figures are refused. The conditions of ss 83-175, 83-180 and 82-130 are the caller's.
+  figures, and a `CapUsed` above the year's ETP cap, are refused. The conditions of ss 83-175, 83-180 and 82-130 are the caller's.
 
 ### Changed
 
