@@ -65,7 +65,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 26] = [
+const SPECS: [Spec; 27] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -191,6 +191,11 @@ const SPECS: [Spec; 26] = [
         "termination_pay",
         "termination pay functions",
         "termination pay"
+    ),
+    added!(
+        "meal_entertainment",
+        "meal entertainment functions",
+        "meal entertainment"
     ),
 ];
 
@@ -691,6 +696,10 @@ pub fn fbt_car(args: &[String]) -> Output {
 
 pub fn termination_pay(args: &[String]) -> Output {
     command(&SPECS[25], args)
+}
+
+pub fn meal_entertainment(args: &[String]) -> Output {
+    command(&SPECS[26], args)
 }
 
 #[cfg(test)]

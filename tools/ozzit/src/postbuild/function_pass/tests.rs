@@ -322,14 +322,18 @@ fn fbt_gross_up_pass_reproduces_the_published_financial_module() {
     reproduces_the_module_before(
         &SPECS[11],
         "Financial",
-        &[&SPECS[24], &SPECS[21], &SPECS[25]],
+        &[&SPECS[24], &SPECS[21], &SPECS[25], &SPECS[26]],
     );
 }
 
 #[test]
 fn depreciation_pools_pass_reproduces_the_published_financial_module() {
     // The car functions' About rows sit after this pass's anchor.
-    reproduces_the_module_before(&SPECS[12], "Financial", &[&SPECS[24], &SPECS[25]]);
+    reproduces_the_module_before(
+        &SPECS[12],
+        "Financial",
+        &[&SPECS[24], &SPECS[25], &SPECS[26]],
+    );
 }
 
 #[test]
@@ -386,7 +390,11 @@ fn reword_about_rows_needs_each_row_exactly_once() {
 #[test]
 fn income_tests_pass_reproduces_the_published_financial_module() {
     // The car functions' About swap rewords a row this pass rewrote.
-    reproduces_the_module_before(&SPECS[20], "Financial", &[&SPECS[24], &SPECS[25]]);
+    reproduces_the_module_before(
+        &SPECS[20],
+        "Financial",
+        &[&SPECS[24], &SPECS[25], &SPECS[26]],
+    );
 }
 
 #[test]
@@ -407,10 +415,16 @@ fn division_296_projection_pass_reproduces_the_published_financial_module() {
 #[test]
 fn fbt_car_pass_reproduces_the_published_financial_module() {
     // The termination pay rows and blocks sit before the same follower, after this pass's.
-    reproduces_the_module_before(&SPECS[24], "Financial", &[&SPECS[25]]);
+    reproduces_the_module_before(&SPECS[24], "Financial", &[&SPECS[25], &SPECS[26]]);
 }
 
 #[test]
 fn termination_pay_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[25]);
+    // The meal entertainment rows and blocks sit before the same follower, after this pass's.
+    reproduces_the_module_before(&SPECS[25], "Financial", &[&SPECS[26]]);
+}
+
+#[test]
+fn meal_entertainment_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[26]);
 }

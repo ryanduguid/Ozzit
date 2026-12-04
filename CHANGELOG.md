@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+Changes on `main` since the v3.11.0 cut. They reach the published workbook in the next
+release; until then v3.11.0 behaves as it did.
+
+### Added
+
+- `oz.FBTMealSplitλ(Expense, ExpenseGST)` returns 3 numbers for meal entertainment under the 50/50 split method: the
+  FBT taxable value, 50% of the expenses (FBTAA s 37BA); the amount with no income tax deduction, 50% (ITAA 1936
+  s 51AEA(1)); and the GST credit lost, 50% of the GST in them (GST Act s 69-5(3A)(a)). `ozzit meal_entertainment` adds it.
+- `oz.FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)` returns the same 3 numbers for meal entertainment
+  on actual cost: the fringe benefit to employees and their associates is the taxable value and stays deductible
+  (ITAA 1997 s 32-20), and the rest, clients and benefits exempt from FBT, has no deduction (s 32-5) and no GST credit
+  (GST Act s 69-5(3)(f)).
+
+### Changed
+
+- The About table lists 185 functions, and 19 About rows are shorter to stay under the 8,000-character name limit.
+
 ## v3.11.0, 5 December 2026, termination pay
 
 Cut on 5 December 2026 from the changes on `main` since v3.10.0. It takes the library

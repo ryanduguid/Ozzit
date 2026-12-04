@@ -1315,6 +1315,90 @@ Near 'RedundancyTaxFree: a tax free amount used of 1E13 leaves nothing' "$rt(100
 Near 'ETPTax: excluded $200,000, $50,000 earlier and $100,000 transitional, CapUsed $100,000: first amount' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 1)" '160000'
 Near 'ETPTax: the same with the transitional amount added to the $50,000 as well is $73,500, the most tax $7,500 too high' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 150000), 1, 3)" '73500'
 
+# --- Meal entertainment (FBTAA ss 37AA to 37BA, compilation 97; ITAA 1936 s 51AEA, compilation 193; ITAA 1997 ss 32-5
+# and 32-20, compilation 268; GST Act s 69-5, compilation 96; GSTR 2001/3 Examples 19 and 20; read 5 December 2026).
+# The ATO's 2 worked examples, the same spend both ways, the edges and the refusals. Every figure is worked by hand.
+$ms = "oz.FBTMealSplit$L"
+$ma = "oz.FBTMealActual$L"
+Near 'FBTMealSplit: GSTR 2001/3 Example 20, $5,500 and $500, taxable value $2,750'  "INDEX($ms(5500, 500), 1, 1)" '2750'
+Near 'FBTMealSplit: Example 20, 50% deduction, $2,750 with none'                    "INDEX($ms(5500, 500), 1, 2)" '2750'
+Near 'FBTMealSplit: Example 20, credits of $500 less $250 claimable, $250 lost'     "INDEX($ms(5500, 500), 1, 3)" '250'
+Near 'FBTMealSplit: 3 numbers in a row'                                             "ROWS($ms(5500, 500)) * 10 + COLUMNS($ms(5500, 500))" '13'
+Near 'FBTMealSplit: $9,900 and $900, taxable value $4,950'                          "INDEX($ms(9900, 900), 1, 1)" '4950'
+Near 'FBTMealSplit: $9,900 and $900, $4,950 with no deduction'                      "INDEX($ms(9900, 900), 1, 2)" '4950'
+Near 'FBTMealSplit: $9,900 and $900, $450 of credit lost'                           "INDEX($ms(9900, 900), 1, 3)" '450'
+Near 'FBTMealSplit: nothing spent'                                                  "SUM($ms(0, 0))" '0'
+Near 'FBTMealSplit: GST-free spend, taxable value $500'                             "INDEX($ms(1000, 0), 1, 1)" '500'
+Near 'FBTMealSplit: GST-free spend, no credit lost'                                 "INDEX($ms(1000, 0), 1, 3)" '0'
+Near 'FBTMealSplit: $1,100 and $100, $550 and $550 and $50'                         "SUM($ms(1100, 100))" '1150'
+Near 'FBTMealSplit: GST equal to the expense is allowed, $50 lost'                  "INDEX($ms(100, 100), 1, 3)" '50'
+Near 'FBTMealSplit: cents stay unrounded, taxable value'                            "INDEX($ms(333.33, 30.3), 1, 1)" '166.665' '0.000000001'
+Near 'FBTMealSplit: cents stay unrounded, credit lost'                              "INDEX($ms(333.33, 30.3), 1, 3)" '15.15' '0.000000001'
+Near 'FBTMealSplit: just under the limit'                                           "INDEX($ms(9999999999999, 0), 1, 1)" '4999999999999.5' '0.001'
+Near 'FBTMealSplit: an error expense shows'                                         "--ISNA($ms(NA(), 0))" '1'
+Near 'FBTMealSplit: an error GST shows'                                             "--ISNA($ms(100, NA()))" '1'
+$msE = 'Expense must be one number from 0 to under 10,000,000,000,000.'
+$msG = 'ExpenseGST must be one number from 0 to under 10,000,000,000,000.'
+$msIn = 'ExpenseGST must not be more than Expense.'
+foreach ($r in @(@('-1, 0', $msE),
+                 @('"1000", 0', $msE),
+                 @('1E13, 0', $msE),
+                 @('Z1, 0', $msE),
+                 @('TRUE, 0', $msE),
+                 @('{1000,2000}, 0', $msE),
+                 @('1000, -1', $msG),
+                 @('1000, "100"', $msG),
+                 @('1000, 1E13', $msG),
+                 @('1000, Z1', $msG),
+                 @('1000, {100,200}', $msG),
+                 @('1000, 1000.01', $msIn),
+                 @('0, 0.01', $msIn))) {
+    Same "FBTMealSplit refuses ($($r[0]))" "LET(x, $ms($($r[0])), $one)" $r[1]
+}
+Near 'FBTMealActual: GSTR 2001/3 Example 19, $5,500 taxable value'                  "INDEX($ma(5500, 500, 4400, 400), 1, 1)" '5500'
+Near 'FBTMealActual: Example 19, $4,400 with no deduction'                          "INDEX($ma(5500, 500, 4400, 400), 1, 2)" '4400'
+Near 'FBTMealActual: Example 19, the $400 credit lost'                              "INDEX($ma(5500, 500, 4400, 400), 1, 3)" '400'
+Near 'FBTMealActual: 3 numbers in a row'                                            "ROWS($ma(1, 0, 1, 0)) * 10 + COLUMNS($ma(1, 0, 1, 0))" '13'
+Near 'FBTMealActual: nothing spent'                                                 "SUM($ma(0, 0, 0, 0))" '0'
+Near 'FBTMealActual: employees only, all deductible, no credit lost'                "SUM($ma(1000, 100, 0, 0))" '1000'
+Near 'FBTMealActual: clients only, nothing taxable'                                 "INDEX($ma(0, 0, 1100, 100), 1, 1)" '0'
+Near 'FBTMealActual: clients only, $1,100 with no deduction'                        "INDEX($ma(0, 0, 1100, 100), 1, 2)" '1100'
+Near 'FBTMealActual: clients only, $100 of credit lost'                             "INDEX($ma(0, 0, 1100, 100), 1, 3)" '100'
+Near 'FBTMealActual: GST equal to the expense is allowed'                           "INDEX($ma(100, 100, 100, 100), 1, 3)" '100'
+Near 'FBTMealActual: the credit lost is only the other GST'                         "INDEX($ma(5500, 500, 0, 0), 1, 3)" '0'
+Near 'FBTMealActual: an error FBT expense shows'                                    "--ISNA($ma(NA(), 0, 0, 0))" '1'
+Near 'FBTMealActual: an error FBT GST shows'                                        "--ISNA($ma(0, NA(), 0, 0))" '1'
+Near 'FBTMealActual: an error other expense shows'                                  "--ISNA($ma(0, 0, NA(), 0))" '1'
+Near 'FBTMealActual: an error other GST shows'                                      "--ISNA($ma(0, 0, 0, NA()))" '1'
+Near 'Meal entertainment: the same spend, split less actual taxable value, minus $550'  "INDEX($ms(9900, 900), 1, 1) - INDEX($ma(5500, 500, 4400, 400), 1, 1)" '-550'
+Near 'Meal entertainment: the same spend, split less actual with no deduction, $550' "INDEX($ms(9900, 900), 1, 2) - INDEX($ma(5500, 500, 4400, 400), 1, 2)" '550'
+Near 'Meal entertainment: the same spend, split less actual credit lost, $50'        "INDEX($ms(9900, 900), 1, 3) - INDEX($ma(5500, 500, 4400, 400), 1, 3)" '50'
+$maFE = 'FBTExpense must be one number from 0 to under 10,000,000,000,000.'
+$maFG = 'FBTGST must be one number from 0 to under 10,000,000,000,000.'
+$maFI = 'FBTGST must not be more than FBTExpense.'
+$maOE = 'OtherExpense must be one number from 0 to under 10,000,000,000,000.'
+$maOG = 'OtherGST must be one number from 0 to under 10,000,000,000,000.'
+$maOI = 'OtherGST must not be more than OtherExpense.'
+foreach ($r in @(@('-1, 0, 0, 0', $maFE),
+                 @('"1", 0, 0, 0', $maFE),
+                 @('1E13, 0, 0, 0', $maFE),
+                 @('Z1, 0, 0, 0', $maFE),
+                 @('{1,2}, 0, 0, 0', $maFE),
+                 @('1, -1, 0, 0', $maFG),
+                 @('1, "0", 0, 0', $maFG),
+                 @('1, Z1, 0, 0', $maFG),
+                 @('1, 1.01, 0, 0', $maFI),
+                 @('0, 0, -1, 0', $maOE),
+                 @('0, 0, "1", 0', $maOE),
+                 @('0, 0, 1E13, 0', $maOE),
+                 @('0, 0, Z1, 0', $maOE),
+                 @('0, 0, 1, -1', $maOG),
+                 @('0, 0, 1, "0"', $maOG),
+                 @('0, 0, 1, Z1', $maOG),
+                 @('0, 0, 1, 1.01', $maOI))) {
+    Same "FBTMealActual refuses ($($r[0]))" "LET(x, $ma($($r[0])), $one)" $r[1]
+}
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
