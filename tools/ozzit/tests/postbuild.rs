@@ -30,7 +30,7 @@ fn snapshot(dir: &Path) -> Vec<(String, Vec<u8>)> {
 }
 
 /// The passes that take the workbook, `src/` and functions.csv, in run order.
-const FUNCTION_PASSES: [&str; 26] = [
+const FUNCTION_PASSES: [&str; 27] = [
     "aasb16_leases",
     "rate_date_helpers",
     "working_capital_days",
@@ -57,6 +57,7 @@ const FUNCTION_PASSES: [&str; 26] = [
     "profit_allocation",
     "division_296_projection",
     "fbt_car",
+    "termination_pay",
 ];
 
 #[test]

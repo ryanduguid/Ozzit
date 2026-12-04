@@ -12,7 +12,8 @@
 //! the Division 296 tax, the lump sum payment in arrears tax offset, the
 //! income test measures, the Division 7A loan schedule, the PCG 2021/4 professional
 //! firm profit allocation risk assessment, the Division 296 projection and the
-//! statutory formula and operating cost taxable values of a car fringe benefit.
+//! statutory formula and operating cost taxable values of a car fringe benefit, the
+//! tax-free part of a redundancy payment and the employment termination payment caps.
 //!
 //! Each adds functions and About rows to `src/`, the defined names and the About
 //! tables to the workbook, and rows to functions.csv, in one recoverable step.
@@ -64,7 +65,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 25] = [
+const SPECS: [Spec; 26] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -185,6 +186,11 @@ const SPECS: [Spec; 25] = [
         "fbt_car",
         "car fringe benefit taxable value functions",
         "car fringe benefit taxable value"
+    ),
+    added!(
+        "termination_pay",
+        "termination pay functions",
+        "termination pay"
     ),
 ];
 
@@ -681,6 +687,10 @@ pub fn division_296_projection(args: &[String]) -> Output {
 }
 pub fn fbt_car(args: &[String]) -> Output {
     command(&SPECS[24], args)
+}
+
+pub fn termination_pay(args: &[String]) -> Output {
+    command(&SPECS[25], args)
 }
 
 #[cfg(test)]

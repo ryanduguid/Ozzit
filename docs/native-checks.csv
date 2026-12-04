@@ -73,6 +73,7 @@ oz.Division296Projectionλ,1,2,18,0
 oz.Division296Taxλ,1,2,20,0
 oz.EBITDAMarginλ,1,1,0,1
 oz.EPSλ,1,1,0,1
+oz.ETPTaxλ,1,4,65,0
 oz.EquityMultiplierλ,1,1,0,1
 oz.EquityRatioλ,1,1,0,1
 oz.FBTCarCostλ,1,2,13,0
@@ -154,6 +155,7 @@ oz.RangeToDAλ,1,0,2,0
 oz.RateAtDateλ,1,1,10,0
 oz.ReceivableDaysλ,1,2,11,0
 oz.ReceivablesTurnoverRatioλ,1,1,1,1
+oz.RedundancyTaxFreeλ,1,3,38,0
 oz.RetentionRatioλ,1,1,0,1
 oz.Reversalλ,1,2,0,2
 oz.RollingAvgλ,1,2,0,0

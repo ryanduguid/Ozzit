@@ -1103,6 +1103,218 @@ foreach ($r in @(@('-1, 0.5', $fccCost),
     Same "FBTCarCost refuses ($($r[0]))" "LET(x, $fcc($($r[0])), $one)" $r[1]
 }
 
+# --- Termination pay (ITAA 1997 ss 83-170 and 82-10 and 82-160, compilation 268, read 4 December 2026; Income Tax
+# Rates Act 1986 Sch 7, compilation 66; the ATO's employment termination payments page, Tables 17 and 20, and its
+# whole-of-income cap page). The limits and caps by year, the ATO's worked examples re-run for supported years, each
+# cap, the excluded and non-excluded payments, the edges and the refusals. Every figure is worked by hand from the law.
+$rt = "oz.RedundancyTaxFree$L"
+$et = "oz.ETPTax$L"
+Near 'RedundancyTaxFree: 2026-27, 10 years, $13,598 + 10 x $6,801'   "$rt(200000, 10, 2027)" '81608'
+Near 'RedundancyTaxFree: a payment under the limit is wholly tax free' "$rt(50000, 10, 2027)" '50000'
+Near 'RedundancyTaxFree: a payment equal to the limit'               "$rt(81608, 10, 2027)" '81608'
+Near 'RedundancyTaxFree: 2025-26, 5 years, $13,100 + 5 x $6,552'     "$rt(100000, 5, 2026)" '45860'
+Near 'RedundancyTaxFree: 2024-25, no years, the base amount'         "$rt(30000, 0, 2025)" '12524'
+Near 'RedundancyTaxFree: 2024-25, 20 years, $12,524 + 20 x $6,264'   "$rt(500000, 20, 2025)" '137804'
+Near 'RedundancyTaxFree: 2007-08 is the first year, $7,020 + 3 x $3,511' "$rt(100000, 3, 2008)" '17553'
+Near 'RedundancyTaxFree: 2008-09, $7,350 + $3,676'                   "$rt(50000, 1, 2009)" '11026'
+Near 'RedundancyTaxFree: 100 years is the most, $13,598 + 100 x $6,801' "$rt(1E9, 100, 2027)" '693698'
+Near 'RedundancyTaxFree: no payment gives 0'                         "$rt(0, 10, 2027)" '0'
+Near 'RedundancyTaxFree: no years, a small payment'                  "$rt(5000, 0, 2027)" '5000'
+# Each year's limits on its own line: the ATO's Table 20, the base amount and the service amount
+foreach ($row in @(
+                 @(2008, 7020, 3511),
+                 @(2009, 7350, 3676),
+                 @(2010, 7732, 3867),
+                 @(2011, 8126, 4064),
+                 @(2012, 8435, 4218),
+                 @(2013, 8806, 4404),
+                 @(2014, 9246, 4624),
+                 @(2015, 9514, 4758),
+                 @(2016, 9780, 4891),
+                 @(2017, 9936, 4969),
+                 @(2018, 10155, 5078),
+                 @(2019, 10399, 5200),
+                 @(2020, 10638, 5320),
+                 @(2021, 10989, 5496),
+                 @(2022, 11341, 5672),
+                 @(2023, 11591, 5797),
+                 @(2024, 11985, 5994),
+                 @(2025, 12524, 6264),
+                 @(2026, 13100, 6552),
+                 @(2027, 13598, 6801))) {
+    $ty = $row[0]; $tb = $row[1]; $ts = $row[2]
+    Near "RedundancyTaxFree: $ty base amount, no years of service" "$rt(1E9, 0, $ty)" "$tb"
+    Near "RedundancyTaxFree: $ty base amount plus 10 years of service" "$rt(1E9, 10, $ty)" "$($tb + 10 * $ts)"
+}
+Near 'RedundancyTaxFree: an error payment shows'                     "--ISNA($rt(NA(), 1, 2027))" '1'
+Near 'RedundancyTaxFree: an error number of years shows'            "--ISNA($rt(1000, NA(), 2027))" '1'
+Near 'RedundancyTaxFree: an error year shows'                       "--ISNA($rt(1000, 1, NA()))" '1'
+Near 'RedundancyTaxFree: an error tax free amount used shows'       "--ISNA($rt(1000, 1, 2027, NA()))" '1'
+Near 'RedundancyTaxFree: the remainder is the ETP, $118,392 of $200,000' "200000 - $rt(200000, 10, 2027)" '118392'
+$rtPay = 'Payment must be one number from 0 to under 10,000,000,000,000.'
+$rtYears = 'YearsOfService must be one whole number of years from 0 to 100; count the whole years only.'
+$rtYear = 'IncomeYear must be one whole year ending 30 June, from 2008 to 2027: 2027 is 2026-27; later limits are indexed and not supported.'
+$rtUsed = 'TaxFreeUsed must be one number of 0 or more, or left out.'
+foreach ($r in @(@('-1, 1, 2027', $rtPay),
+                 @('"1", 1, 2027', $rtPay),
+                 @('1E13, 1, 2027', $rtPay),
+                 @('Z1, 1, 2027', $rtPay),
+                 @('{1,2}, 1, 2027', $rtPay),
+                 @('1000, -1, 2027', $rtYears),
+                 @('1000, 1.5, 2027', $rtYears),
+                 @('1000, 101, 2027', $rtYears),
+                 @('1000, "1", 2027', $rtYears),
+                 @('1000, Z1, 2027', $rtYears),
+                 @('1000, "abc", 2027', $rtYears),
+                 @('1000, {1,2}, 2027', $rtYears),
+                 @('1000, 1, 2007', $rtYear),
+                 @('1000, 1, 2028', $rtYear),
+                 @('1000, 1, 2026.5', $rtYear),
+                 @('1000, 1, "2027"', $rtYear),
+                 @('1000, 1, Z1', $rtYear),
+                 @('1000, 1, "abc"', $rtYear),
+                 @('1000, 1, {2026,2027}', $rtYear),
+                 @('1000, 1, 2027, -1', $rtUsed),
+                 @('1000, 1, 2027, "1"', $rtUsed),
+                 @('1000, 1, 2027, "abc"', $rtUsed),
+                 @('1000, 1, 2027, Z1', $rtUsed),
+                 @('1000, 1, 2027, {1,2}', $rtUsed))) {
+    Same "RedundancyTaxFree refuses ($($r[0]))" "LET(x, $rt($($r[0])), $one)" $r[1]
+}
+Near 'ETPTax: 3 numbers in a row'                                    "ROWS($et(1000, 2025, TRUE, 0)) * 10 + COLUMNS($et(1000, 2025, TRUE, 0))" '13'
+Near 'ETPTax: ATO Emilio re-run for 2024-25, in the whole-of-income cap, 15%'   "INDEX($et(50000, 2025, TRUE, 100000), 1, 1)" '50000'
+Near 'ETPTax: ATO Emilio, nothing over the cap'                     "INDEX($et(50000, 2025, TRUE, 100000), 1, 2)" '0'
+Near 'ETPTax: ATO Emilio, 15% of $50,000'                           "INDEX($et(50000, 2025, TRUE, 100000), 1, 3)" '7500'
+Near 'ETPTax: ATO Tyrone re-run, whole-of-income cap $95,000'       "INDEX($et(100000, 2025, FALSE, 85000), 1, 1)" '95000'
+Near 'ETPTax: ATO Tyrone, $5,000 over the cap'                      "INDEX($et(100000, 2025, FALSE, 85000), 1, 2)" '5000'
+Near 'ETPTax: ATO Tyrone, 30% of $95,000 and 45% of $5,000'         "INDEX($et(100000, 2025, FALSE, 85000), 1, 3)" '30750'
+Near 'ETPTax: excluded payment, 2025-26 ETP cap $260,000'           "INDEX($et(300000, 2026, TRUE, 0, TRUE), 1, 1)" '260000'
+Near 'ETPTax: excluded payment, $40,000 over the cap'               "INDEX($et(300000, 2026, TRUE, 0, TRUE), 1, 2)" '40000'
+Near 'ETPTax: excluded payment, 15% and 45%'                        "INDEX($et(300000, 2026, TRUE, 0, TRUE), 1, 3)" '57000'
+Near 'ETPTax: ATO Lloyd re-run, cap $245,000 less $130,000 used'    "INDEX($et(120000, 2025, FALSE, 0, TRUE, 130000), 1, 1)" '115000'
+Near 'ETPTax: ATO Lloyd, $5,000 over the cap'                       "INDEX($et(120000, 2025, FALSE, 0, TRUE, 130000), 1, 2)" '5000'
+Near 'ETPTax: ATO Lloyd, 30% and 45%'                               "INDEX($et(120000, 2025, FALSE, 0, TRUE, 130000), 1, 3)" '36750'
+Near 'ETPTax: other income above $180,000 leaves no concessional cap' "INDEX($et(10000, 2027, FALSE, 200000), 1, 1)" '0'
+Near 'ETPTax: other income above $180,000, all at 45%'              "INDEX($et(10000, 2027, FALSE, 200000), 1, 3)" '4500'
+Near 'ETPTax: other income of exactly $180,000 leaves no cap'       "INDEX($et(1000, 2026, FALSE, 180000), 1, 1)" '0'
+Near 'ETPTax: 2026-27 ETP cap $270,000 met exactly by an excluded payment' "INDEX($et(270000, 2027, FALSE, 0, TRUE), 1, 2)" '0'
+Near 'ETPTax: 2026-27 excluded, 30% of $270,000'                    "INDEX($et(270000, 2027, FALSE, 0, TRUE), 1, 3)" '81000'
+Near 'ETPTax: 2026-27 non-excluded, the $180,000 whole-of-income cap is the smaller'  "INDEX($et(270000, 2027, TRUE, 0), 1, 1)" '180000'
+Near 'ETPTax: 2026-27 non-excluded, 15% of $180,000 and 45% of $90,000' "INDEX($et(270000, 2027, TRUE, 0), 1, 3)" '67500'
+Near 'ETPTax: ETP cap balance $30,000 beats the whole-of-income cap'  "INDEX($et(50000, 2026, FALSE, 0, FALSE, 230000), 1, 1)" '30000'
+Near 'ETPTax: ETP cap balance $30,000, 30% and 45%'                 "INDEX($et(50000, 2026, FALSE, 0, FALSE, 230000), 1, 3)" '18000'
+Near 'ETPTax: cap used equal to the cap leaves nothing'             "INDEX($et(1000, 2025, FALSE, 0, TRUE, 245000), 1, 1)" '0'
+Near 'ETPTax: cap used equal to the cap, all over the cap'          "INDEX($et(1000, 2025, FALSE, 0, TRUE, 245000), 1, 2)" '1000'
+Near 'ETPTax: 2025-26, cap used equal to the cap leaves nothing'  "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260000), 1, 1)" '0'
+Near 'ETPTax: 2025-26, cap used equal to the cap, all over the cap' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260000), 1, 2)" '1000'
+Near 'ETPTax: 2026-27, cap used equal to the cap leaves nothing'  "INDEX($et(1000, 2027, FALSE, 0, TRUE, 270000), 1, 1)" '0'
+Near 'ETPTax: 2026-27, cap used equal to the cap, all over the cap' "INDEX($et(1000, 2027, FALSE, 0, TRUE, 270000), 1, 2)" '1000'
+Near 'ETPTax: excluded after a $100,000 gratuity, cap $260,000 less $100,000 (s 82-10(8))' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 1)" '160000'
+Near 'ETPTax: excluded after a $100,000 gratuity, $40,000 over the cap' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 2)" '40000'
+Near 'ETPTax: excluded after a $100,000 gratuity, at most $48,000 + $18,000' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 3)" '66000'
+Near 'ETPTax: part excluded, first call the excluded $120,000'     "INDEX($et(120000, 2026, FALSE, 20000, TRUE), 1, 1)" '120000'
+Near 'ETPTax: part excluded, first call at most 30% of $120,000'   "INDEX($et(120000, 2026, FALSE, 20000, TRUE), 1, 3)" '36000'
+Near 'ETPTax: part excluded, second call, smaller of $140,000 and $180,000 less $140,000' "INDEX($et(50000, 2026, FALSE, 140000, FALSE, 120000), 1, 1)" '40000'
+Near 'ETPTax: part excluded, second call, $10,000 over the cap'    "INDEX($et(50000, 2026, FALSE, 140000, FALSE, 120000), 1, 2)" '10000'
+Near 'ETPTax: part excluded, second call, at most $12,000 + $4,500' "INDEX($et(50000, 2026, FALSE, 140000, FALSE, 120000), 1, 3)" '16500'
+Near 'ETPTax: part excluded, the 2 calls chained as the help says' "INDEX($et(50000, 2026, FALSE, 20000 + 120000, FALSE, INDEX($et(120000, 2026, FALSE, 20000, TRUE), 1, 1)), 1, 3)" '16500'
+Near 'ETPTax: a payment equal to the whole-of-income cap is all in'  "INDEX($et(80000, 2025, TRUE, 100000), 1, 2)" '0'
+Near 'ETPTax: an excluded payment ignores other income'             "INDEX($et(50000, 2025, TRUE, 500000, TRUE), 1, 3)" '7500'
+Near 'ETPTax: no payment gives 0 tax'                               "INDEX($et(0, 2025, TRUE, 0), 1, 3)" '0'
+Near 'ETPTax: the redundancy remainder, $118,392 at 30% is at most $35,517.60' "INDEX($et(200000 - $rt(200000, 10, 2027), 2027, FALSE, 0, TRUE), 1, 3)" '35517.6'
+Near 'ETPTax: an error payment shows'                               "--ISNA(INDEX($et(NA(), 2025, TRUE, 0), 1, 1))" '1'
+Near 'ETPTax: an error year shows'                                  "--ISNA(INDEX($et(1000, NA(), TRUE, 0), 1, 1))" '1'
+Near 'ETPTax: an error year is one error, as an error payment is'  "--AND(ISERROR($et(1000, NA(), TRUE, 0)), ISERROR($et(NA(), 2025, TRUE, 0)))" '1'
+Near 'ETPTax: an error age flag shows'                              "--ISNA(INDEX($et(1000, 2025, NA(), 0), 1, 1))" '1'
+Near 'ETPTax: an error other income shows'                          "--ISNA(INDEX($et(1000, 2025, TRUE, NA()), 1, 1))" '1'
+Near 'ETPTax: an error excluded flag shows'                         "--ISNA(INDEX($et(1000, 2025, TRUE, 0, NA()), 1, 1))" '1'
+Near 'ETPTax: an error cap used shows'                              "--ISNA(INDEX($et(1000, 2025, TRUE, 0, TRUE, NA()), 1, 1))" '1'
+$etTaxable = 'Taxable must be one number from 0 to under 10,000,000,000,000.'
+$etYear = 'IncomeYear must be 2025, 2026 or 2027, the years ending 30 June 2025 to 2027: later ETP caps are indexed and not supported.'
+$etAge = 'AtPreservationAge must be TRUE or FALSE.'
+$etOther = 'OtherTaxableIncome must be one number from 0 to under 10,000,000,000,000.'
+$etExcl = 'Excluded must be TRUE or FALSE, or left out.'
+$etUsed = 'CapUsed must be one number of 0 or more, or left out.'
+foreach ($r in @(@('-1, 2025, TRUE, 0', $etTaxable),
+                 @('"1", 2025, TRUE, 0', $etTaxable),
+                 @('1E13, 2025, TRUE, 0', $etTaxable),
+                 @('Z1, 2025, TRUE, 0', $etTaxable),
+                 @('{1,2}, 2025, TRUE, 0', $etTaxable),
+                 @('1000, 2024, TRUE, 0', $etYear),
+                 @('1000, 2028, TRUE, 0', $etYear),
+                 @('1000, 2025.5, TRUE, 0', $etYear),
+                 @('1000, "2025", TRUE, 0', $etYear),
+                 @('1000, Z1, TRUE, 0', $etYear),
+                 @('1000, {2025,2026}, TRUE, 0', $etYear),
+                 @('1000, 2025, 1, 0', $etAge),
+                 @('1000, 2025, "TRUE", 0', $etAge),
+                 @('1000, 2025, Z1, 0', $etAge),
+                 @('1000, 2025, {TRUE,FALSE}, 0', $etAge),
+                 @('1000, 2025, TRUE, -1', $etOther),
+                 @('1000, 2025, TRUE, "1"', $etOther),
+                 @('1000, 2025, TRUE, 1E13', $etOther),
+                 @('1000, 2025, TRUE, Z1', $etOther),
+                 @('1000, 2025, TRUE, {1,2}', $etOther),
+                 @('1000, 2025, TRUE, 0, 1', $etExcl),
+                 @('1000, 2025, TRUE, 0, "TRUE"', $etExcl),
+                 @('1000, 2025, TRUE, 0, Z1', $etExcl),
+                 @('1000, 2025, TRUE, 0, {TRUE,FALSE}', $etExcl),
+                 @('1000, 2025, TRUE, 0, FALSE, -1', $etUsed),
+                 @('1000, 2025, TRUE, 0, FALSE, "1"', $etUsed),
+                 @('1000, 2025, TRUE, 0, FALSE, Z1', $etUsed),
+                 @('1000, 2025, TRUE, 0, FALSE, {1,2}', $etUsed))) {
+    Same "ETPTax refuses ($($r[0]))" "LET(x, $et($($r[0])), $one)" $r[1]
+}
+
+# Outside review of 4 December 2026: instalments of one dismissal, and the 5 inputs the guide tells the caller to pass.
+Near 'RedundancyTaxFree: instalment 1 of 2 for one dismissal, 2025, no years: $10,000' "$rt(10000, 0, 2025)" '10000'
+Near 'RedundancyTaxFree: both instalments are one payment of $20,000, limited to $12,524' "$rt(20000, 0, 2025)" '12524'
+Near 'RedundancyTaxFree: instalment 2 is tax free to $2,524 only, not $10,000' "$rt(20000, 0, 2025) - $rt(10000, 0, 2025)" '2524'
+Near 'ETPTax: $1,000.01 at 30% is $300.003, not rounded before the caller chooses' "INDEX($et(1000.01, 2026, FALSE, 0), 1, 3)" '300.003'
+foreach ($c in @(
+        @('a payment failing only s 82-150(1)(c), excluded: $150,000, nil, $22,500', '150000, 2026, TRUE, 100000, TRUE', @('150000', '0', '22500')),
+        @('a standalone $100,000 award above the voluntary benchmark, excluded whole', '100000, 2026, FALSE, 180000, TRUE', @('100000', '0', '30000')),
+        @('$100,000 used last year for the same termination, other income $20,000 of this year', '100000, 2026, FALSE, 20000, FALSE, 100000', @('100000', '0', '30000')),
+        @('a taxable $10,000 payment with nothing earlier', '10000, 2026, FALSE, 0', @('10000', '0', '3000')),
+        @('$200,000 excluded after a $100,000 transitional concessional amount', '200000, 2026, FALSE, 0, TRUE, 100000', @('160000', '40000', '66000')))) {
+    for ($k = 1; $k -le 3; $k++) {
+        Near "ETPTax: $($c[0]), number $k" "INDEX($et($($c[1])), 1, $k)" $c[2][$k - 1]
+    }
+}
+
+# Outside reviews of 5 December 2026: an instalment is the lesser of itself and the year's limit less the tax free amount already allowed
+# (TR 2009/2 paragraphs 76 to 78); a CapUsed at or above the cap is the cap fully used; a transitional concessional amount
+# goes in the total of the same termination only (s 82-10(4)(b), Transitional Provisions Act s 82-10H).
+Near 'RedundancyTaxFree: instalment 2 of 2 of $10,000 each, 2025, no years: $2,524 tax free' "$rt(10000, 0, 2025, 10000)" '2524'
+Near 'RedundancyTaxFree: a tax free amount used of 0 is the same as left out' "$rt(10000, 0, 2025, 0)" '10000'
+Near 'RedundancyTaxFree: a tax free amount used left empty is 0' "$rt(10000, 0, 2025, )" '10000'
+Near 'RedundancyTaxFree: the 2 instalments together are the limit, $12,524' "$rt(10000, 0, 2025) + $rt(10000, 0, 2025, 10000)" '12524'
+Near 'RedundancyTaxFree: $20,000 in 2025 is limited to $12,524' "$rt(20000, 0, 2025)" '12524'
+Near 'RedundancyTaxFree: a further $100 in 2026 after $12,524, within $13,100 less $12,524 = $576' "$rt(100, 0, 2026, 12524)" '100'
+Near 'RedundancyTaxFree: a further $1,000 in 2026 after $12,524 is limited to $576' "$rt(1000, 0, 2026, 12524)" '576'
+Near 'RedundancyTaxFree: an instalment after the 2026 limit is used is nil' "$rt(100, 0, 2026, 13100)" '0'
+Near 'RedundancyTaxFree: a tax free amount used above the limit is nil, not negative' "$rt(100, 0, 2025, 99999)" '0'
+Near 'RedundancyTaxFree: 10 years, $24,000 voluntary, instalment 1 of $60,000 is $36,000 tax free' "$rt(60000 - 24000, 10, 2025)" '36000'
+Near 'RedundancyTaxFree: instalment 2 of $60,000 in 2026 is $78,620 less $36,000' "$rt(60000, 10, 2026, 36000)" '42620'
+Near 'ETPTax: 2024-25, cap used above the cap, all over the cap, $450' "INDEX($et(1000, 2025, TRUE, 0, TRUE, 245001), 1, 3)" '450'
+Near 'ETPTax: 2024-25, cap used well above the cap, all over the cap, $450' "INDEX($et(1000, 2025, TRUE, 0, TRUE, 300000), 1, 3)" '450'
+Near 'ETPTax: 2025-26, cap used above the cap, nothing in the cap' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 1)" '0'
+Near 'ETPTax: 2025-26, cap used above the cap, $1,000 over the cap' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 2)" '1000'
+Near 'ETPTax: 2025-26, cap used equal to the cap, all over the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260000), 1, 3)" '450'
+Near 'RedundancyTaxFree: TR 2009/2 para 202, 10 years in 2007-08, $60,000 after $36,000 used' "$rt(60000, 10, 2008, 36000)" '6130'
+Near 'RedundancyTaxFree: TR 2009/2 para 207, $60,000 after $40,703 used' "$rt(60000, 10, 2008, 40703)" '1427'
+Near 'RedundancyTaxFree: TR 2009/2 para 218, $100,000 after $30,000 used' "$rt(100000, 10, 2008, 30000)" '12130'
+Near 'ETPTax: part excluded with a transitional amount, second call, $90,000 within the cap' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 1)" '90000'
+Near 'ETPTax: part excluded with a transitional amount, second call, $60,000 over the cap' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 2)" '60000'
+Near 'ETPTax: part excluded with a transitional amount, second call, at most $27,000 + $27,000' "INDEX($et(150000, 2026, FALSE, 20000, FALSE, 170000), 1, 3)" '54000'
+Near 'ETPTax: 2025-26, cap used above the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 260001), 1, 3)" '450'
+Near 'ETPTax: 2026-27, cap used above the cap, all over the cap, $450' "INDEX($et(1000, 2027, TRUE, 0, TRUE, 270001), 1, 3)" '450'
+Near 'ETPTax: 2025-26, a $300,000 transitional amount used, all over the cap, $450' "INDEX($et(1000, 2026, FALSE, 0, TRUE, 300000), 1, 3)" '450'
+Near 'ETPTax: a cap used of 1E13 is the cap fully used, $450' "INDEX($et(1000, 2025, TRUE, 0, FALSE, 1E13), 1, 3)" '450'
+Near 'RedundancyTaxFree: a tax free amount used of 1E13 leaves nothing' "$rt(100, 0, 2027, 1E13)" '0'
+Near 'ETPTax: excluded $200,000, $50,000 earlier and $100,000 transitional, CapUsed $100,000: first amount' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 100000), 1, 1)" '160000'
+Near 'ETPTax: the same with the transitional amount added to the $50,000 as well is $73,500, the most tax $7,500 too high' "INDEX($et(200000, 2026, FALSE, 0, TRUE, 150000), 1, 3)" '73500'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
