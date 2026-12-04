@@ -7,13 +7,14 @@ release; until then v3.11.0 behaves as it did.
 
 ### Added
 
-- `oz.FBTMealSplitλ(Expense, ExpenseGST)` returns 3 numbers for meal entertainment under the 50/50 split method: the
-  FBT taxable value, 50% of the expenses (FBTAA s 37BA); the amount with no income tax deduction, 50% (ITAA 1936
-  s 51AEA(1)); and the GST credit lost, 50% of the GST in them (GST Act s 69-5(3A)(a)). `ozzit meal_entertainment` adds it.
-- `oz.FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)` returns the same 3 numbers for meal entertainment
-  on actual cost: the fringe benefit to employees and their associates is the taxable value and stays deductible
-  (ITAA 1997 s 32-20), and the rest, clients and benefits exempt from FBT, has no deduction (s 32-5) and no GST credit
-  (GST Act s 69-5(3)(f)).
+- `oz.FBTMealSplitλ(Expense, ExpenseGST)` applies the 50/50 election to all qualifying meal entertainment, including
+  qualifying seminar meals. Half the spending is FBT taxable value (FBTAA s 37BA), half is denied a deduction
+  (ITAA 1936 s 51AEA) and half the otherwise available GST credit is lost (GST Act s 69-5).
+- `oz.FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)` returns the same 3 amounts under actual cost.
+  Enter taxable employee and associate benefits where cost equals taxable value (ITAA 1997 s 32-20). The second
+  bucket holds only spending denied a deduction under Division 32, such as ordinary client meals. Account separately
+  for independently deductible non-FBT meals. Both functions assume purchased business meals and no employee contributions.
+  `ozzit meal_entertainment` adds both functions.
 
 ### Changed
 
