@@ -1163,12 +1163,14 @@ foreach ($r in @(@('-1, 1, 2027', $rtPay),
                  @('1000, 101, 2027', $rtYears),
                  @('1000, "1", 2027', $rtYears),
                  @('1000, Z1, 2027', $rtYears),
+                 @('1000, "abc", 2027', $rtYears),
                  @('1000, {1,2}, 2027', $rtYears),
                  @('1000, 1, 2007', $rtYear),
                  @('1000, 1, 2028', $rtYear),
                  @('1000, 1, 2026.5', $rtYear),
                  @('1000, 1, "2027"', $rtYear),
                  @('1000, 1, Z1', $rtYear),
+                 @('1000, 1, "abc"', $rtYear),
                  @('1000, 1, {2026,2027}', $rtYear))) {
     Same "RedundancyTaxFree refuses ($($r[0]))" "LET(x, $rt($($r[0])), $one)" $r[1]
 }
@@ -1260,6 +1262,22 @@ foreach ($r in @(@('-1, 2025, TRUE, 0', $etTaxable),
                  @('1000, 2026, TRUE, 0, TRUE, 260001', $etUsed),
                  @('1000, 2027, TRUE, 0, TRUE, 270001', $etUsed))) {
     Same "ETPTax refuses ($($r[0]))" "LET(x, $et($($r[0])), $one)" $r[1]
+}
+
+# Outside review of 4 December 2026: instalments of one dismissal, and the 5 inputs the guide tells the caller to pass.
+Near 'RedundancyTaxFree: instalment 1 of 2 for one dismissal, 2025, no years: $10,000' "$rt(10000, 0, 2025)" '10000'
+Near 'RedundancyTaxFree: both instalments are one payment of $20,000, limited to $12,524' "$rt(20000, 0, 2025)" '12524'
+Near 'RedundancyTaxFree: instalment 2 is tax free to $2,524 only, not $10,000' "$rt(20000, 0, 2025) - $rt(10000, 0, 2025)" '2524'
+Near 'ETPTax: $1,000.01 at 30% is $300.003, not rounded before the caller chooses' "INDEX($et(1000.01, 2026, FALSE, 0), 1, 3)" '300.003'
+foreach ($c in @(
+        @('a payment failing only s 82-150(1)(c), excluded: $150,000, nil, $22,500', '150000, 2026, TRUE, 100000, TRUE', @('150000', '0', '22500')),
+        @('a standalone $100,000 award above the voluntary benchmark, excluded whole', '100000, 2026, FALSE, 180000, TRUE', @('100000', '0', '30000')),
+        @('$100,000 used last year for the same termination, other income $20,000 of this year', '100000, 2026, FALSE, 20000, FALSE, 100000', @('100000', '0', '30000')),
+        @('a taxable $10,000 payment with nothing earlier', '10000, 2026, FALSE, 0', @('10000', '0', '3000')),
+        @('$200,000 excluded after a $100,000 transitional concessional amount', '200000, 2026, FALSE, 0, TRUE, 100000', @('160000', '40000', '66000')))) {
+    for ($k = 1; $k -le 3; $k++) {
+        Near "ETPTax: $($c[0]), number $k" "INDEX($et($($c[1])), 1, $k)" $c[2][$k - 1]
+    }
 }
 
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;

@@ -4125,15 +4125,27 @@ FBTCarCostλ = LAMBDA(
 /*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026 to 30 November 2026, register
                     C2026C00471), read 4 December 2026:
                     https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html
-                    s 83-170(2): so much of the relevant payment as does not exceed the s 83-170(3) amount
-                    is not assessable income and not exempt income; (3): the amount is the base amount plus
-                    the service amount x the years of service (the formula is a graphic in the
-                    compilation); base amount $6,783 and service amount $3,392 for 2006-07, indexed
-                    annually; years of service: the whole years in the period, or the sum of the periods,
-                    of employment to which the payment relates; the remainder is an employment termination
-                    payment where s 82-130 applies; ss 83-175 and 83-180: the conditions of a genuine
-                    redundancy payment and an early retirement scheme payment, and (1) only so much of the
-                    payment as exceeds what a voluntary termination would bring.
+                    s 83-170(2): so much of the relevant payment as does not exceed the s 83-170(3)
+                    amount is not assessable income and not exempt income; (3): the amount is the base
+                    amount plus the service amount x the years of service (the formula is a graphic in
+                    the compilation); base amount $6,783 and service amount $3,392 for 2006-07, indexed
+                    annually; years of service: the whole years in the period, or the sum of the
+                    periods, of employment to which the payment relates; the remainder is an employment
+                    termination payment where s 82-130 applies; ss 83-175 and 83-180: the conditions of
+                    a genuine redundancy payment and an early retirement scheme payment, (1) only so
+                    much of the payment as exceeds what a voluntary termination would bring, (2)(a)(i) a
+                    dismissal or retirement before the day the employee reached pension age; for a
+                    dismissal or retirement before 1 July 2019 the day he or she turned 65 (Treasury
+                    Laws Amendment (2019 Measures No. 2) Act 2019, Schedule 1 items 1 to 3, read 4
+                    December 2026: https://www.legislation.gov.au/C2019A00094/asmade/text); s 82-135(c)
+                    and (d): unused annual leave and unused long service leave payments are not
+                    employment termination payments.
+                    ATO, Taxation Ruling TR 2009/2 paragraphs 73 to 78, read 4 December 2026: payments
+                    for one redundancy made in instalments are one sum, assessed against a single
+                    voluntary termination amount worked out at the dismissal; the tax free amount of a
+                    genuine redundancy payment can be claimed once for a termination; the total tax free
+                    amount is that for the latest income year in which an amount is received:
+                    https://www.ato.gov.au/law/view/document?docid=TXR/TR20092/NAT/ATO/00001
                     ATO, 'Employment termination payments', last updated 17 April 2026, read 4 December
                     2026, Table 20, the limit for each income year (base limit, then each complete year of
                     service): 2007-08 $7,020, $3,511; 2024-25 $12,524, $6,264; 2025-26 $13,100, $6,552;
@@ -4153,7 +4165,7 @@ RedundancyTaxFreeλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear)¶" &
-                            "DESCRIPTION:   →Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170.¶NOTES!         →The part of a genuine redundancy payment or an early retirement scheme¶               →payment that is not assessable income and not exempt income, ITAA 1997 s¶               →83-170: the payment, or if less the base amount plus the service amount x¶               →the whole years of service, for the income year the payment is received.¶               →The limits are the ATO's published figures, 2007-08 to 2026-27: years¶               →ending 30 June 2008 to 2027 only, later years are indexed and refused. The¶               →rest of the genuine redundancy or early retirement scheme payment is an¶               →employment termination payment where s 82-130 applies to it: use ETPTaxλ¶               →with Excluded TRUE. You judge what the sections require and this function¶               →does not check: that Payment is only so much of the payment as exceeds what¶               →could reasonably be expected on a voluntary termination (ss 83-175(1) and¶               →83-180(1)); that it is a genuine redundancy payment (s 83-175) or an early¶               →retirement scheme payment (s 83-180: a scheme the Commissioner approved¶               →beforehand), each needing a dismissal or retirement before pension age and¶               →before any earlier age or period of service at which the employment would¶               →have ended, at arm's length or with a payment no more than arm's length¶               →would bring, and no arrangement to re-employ (ss 83-175(2) and 83-180(2));¶               →that it leaves out payments in lieu of superannuation, unused leave and¶               →wages owing; and the whole years in the periods of employment to which the¶               →payment relates. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170.¶NOTES!         →The part of a genuine redundancy payment or an early retirement scheme¶               →payment that is not assessable income and not exempt income, ITAA 1997 s¶               →83-170: the payment, or if less the base amount plus the service amount x¶               →the whole years of service, for the income year the payment is received.¶               →The limits are the ATO's published figures, 2007-08 to 2026-27: years¶               →ending 30 June 2008 to 2027 only, later years are indexed and refused. The¶               →rest of the genuine redundancy or early retirement scheme payment is an¶               →employment termination payment where s 82-130 applies to it: use ETPTaxλ¶               →with Excluded TRUE. Instalments of one dismissal share one tax free amount¶               →(ATO TR 2009/2 paras 73 to 78): do not fill down. Payment is the total¶               →received for it so far, less the voluntary termination amount once;¶               →IncomeYear is that of the latest instalment; its tax free part is this¶               →result less the tax free parts already allowed. Example: 2 instalments of¶               →10000, no whole years, 2025: 10000, then RedundancyTaxFreeλ(20000, 0, 2025)¶               →less 10000 = 2524. You judge what the sections require and this function¶               →does not check: that Payment is only so much of the payment as exceeds what¶               →could reasonably be expected on a voluntary termination (ss 83-175(1) and¶               →83-180(1)); that it is a genuine redundancy payment (s 83-175) or an early¶               →retirement scheme payment (s 83-180: a scheme the Commissioner approved¶               →beforehand), each needing a dismissal or retirement before pension age¶               →(before turning 65 if the dismissal or retirement was before 1 July 2019)¶               →and before any earlier age or period of service at which the employment¶               →would have ended, at arm's length or with a payment no more than arm's¶               →length would bring, and no arrangement to re-employ (ss 83-175(2) and¶               →83-180(2)); that it leaves out payments in lieu of superannuation, unused¶               →annual leave and long service leave (s 82-135(c), (d)) and wages owing; and¶               →the whole years in the periods of employment to which the payment relates.¶               →Arithmetic only, unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -4175,9 +4187,9 @@ RedundancyTaxFreeλ = LAMBDA(
     //  Every input is one number; an error passes so it shows
         ValidPayment?,  IF( IFERROR( ROWS( Payment) * COLUMNS( Payment) > 1, FALSE), FALSE, IF( ISERROR( Payment), TRUE, AND( ISNUMBER( Payment), Payment >= 0, Payment < 1E13))),
         PaymentMessage, "Payment must be one number from 0 to under 10,000,000,000,000.",
-        ValidYears?,    IF( IFERROR( ROWS( YearsOfService) * COLUMNS( YearsOfService) > 1, FALSE), FALSE, IF( ISERROR( YearsOfService), TRUE, AND( ISNUMBER( YearsOfService), YearsOfService >= 0, YearsOfService <= 100, YearsOfService = INT( YearsOfService)))),
+        ValidYears?,    IF( IFERROR( ROWS( YearsOfService) * COLUMNS( YearsOfService) > 1, FALSE), FALSE, IF( ISERROR( YearsOfService), TRUE, IF( ISNUMBER( YearsOfService), AND( YearsOfService >= 0, YearsOfService <= 100, YearsOfService = INT( YearsOfService)), FALSE))),
         YearsMessage,   "YearsOfService must be one whole number of years from 0 to 100; count the whole years only.",
-        ValidYear?,     IF( IFERROR( ROWS( IncomeYear) * COLUMNS( IncomeYear) > 1, FALSE), FALSE, IF( ISERROR( IncomeYear), TRUE, AND( ISNUMBER( IncomeYear), IncomeYear >= 2008, IncomeYear <= 2027, IncomeYear = INT( IncomeYear)))),
+        ValidYear?,     IF( IFERROR( ROWS( IncomeYear) * COLUMNS( IncomeYear) > 1, FALSE), FALSE, IF( ISERROR( IncomeYear), TRUE, IF( ISNUMBER( IncomeYear), AND( IncomeYear >= 2008, IncomeYear <= 2027, IncomeYear = INT( IncomeYear)), FALSE))),
         YearMessage,    "IncomeYear must be one whole year ending 30 June, from 2008 to 2027: 2027 is 2026-27; later limits are indexed and not supported.",
     //  Procedure - s 83-170(3): the base amount + the service amount x the whole years; the ATO's limits, 2007-08 to 2026-27
         Base,           INDEX( {7020, 7350, 7732, 8126, 8435, 8806, 9246, 9514, 9780, 9936, 10155, 10399, 10638, 10989, 11341, 11591, 11985, 12524, 13100, 13598}, IncomeYear - 2007),
@@ -4195,27 +4207,41 @@ RedundancyTaxFreeλ = LAMBDA(
 /*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026 to 30 November 2026, register
                     C2026C00471), read 4 December 2026:
                     https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html
-                    s 82-10(3): a tax offset ensures the rate of income tax on the amount in (4) does not
-                    exceed 15% if you are at your preservation age or older on the last day of the income
-                    year, otherwise 30%; the remainder of the taxable component is taxed at the top
-                    marginal rate; (4): the amount is the taxable component up to the smallest of (a) the
-                    ETP cap amount less the amounts for each earlier life benefit termination payment in
-                    the income year, (b) the ETP cap amount less those for the same employment termination
-                    in any income year, and (c) for a payment that is not an excluded payment $180,000 less
-                    taxable income for the year; (5): taxable income for (c) disregards this payment's
+                    s 82-10(3): a tax offset ensures the rate of income tax on the amount in (4) does
+                    not exceed 15% if you are at your preservation age or older on the last day of the
+                    income year, otherwise 30%; the remainder of the taxable component is taxed at the
+                    top marginal rate; (4): the amount is the taxable component up to the smallest of
+                    (a) the ETP cap amount less the amounts for each earlier life benefit termination
+                    payment in the income year, (b) the ETP cap amount less those for the same
+                    employment termination in any income year, and (c) for a payment that is not an
+                    excluded payment $180,000 less taxable income for the income year in which the
+                    payment is made (note 3: certain other life benefit termination payments before 1
+                    July 2012 may count as earlier payments under (4)(b), see the Transitional
+                    Provisions Act s 82-10H); (5): taxable income for (c) disregards this payment's
                     taxable component and that of each later one in the year; (6): (c) does not apply to
-                    genuine redundancy payments (including those failing only s 83-175(2)(a)), early
-                    retirement scheme payments, payments including invalidity segments, and compensation
-                    for personal injury, unfair dismissal, harassment or discrimination in a genuine
-                    dispute above what voluntary termination would bring; (7): a part excluded payment is
-                    treated as 2 payments, the excluded part first, and for the second payment (5) disregards
-                    only the taxable component of the part that is not excluded; (8): despite (4) and (7) the
-                    amount must not exceed the ETP cap amount less the (4) amounts of all earlier life benefit
-                    termination payments, excluded or not, in the income year, or for the same termination in
-                    any income year; s 82-160: the ETP cap amount, indexed annually; s 82-130:
-                    what an employment termination payment is, with the 12 month rule.
+                    life benefit termination payments that are genuine redundancy payments (or would be
+                    but for s 83-175(2)(a)), early retirement scheme payments, include invalidity
+                    segments (or what would be but for s 82-150(1)(c)), or (d) that are in connection
+                    with a genuine dispute, are principally compensation for personal injury, unfair
+                    dismissal, harassment, discrimination or a matter prescribed by the regulations, and
+                    exceed what could reasonably be expected on a voluntary termination (all 3
+                    conditions; the whole payment, no subtraction); (7): a part excluded payment is
+                    treated as 2 payments, the excluded part first, and for the second payment (5)
+                    disregards only the taxable component of the part that is not excluded; (8): despite
+                    (4) and (7) the amount must not exceed the ETP cap amount less the (4) amounts of
+                    all earlier life benefit termination payments, excluded or not, in the income year,
+                    or for the same termination in any income year; s 82-160: the ETP cap amount,
+                    indexed annually; s 82-130: what an employment termination payment is, with the 12
+                    month rule; s 82-135(c) and (d): unused annual leave and unused long service leave
+                    payments are not employment termination payments.
+                    Income Tax (Transitional Provisions) Act 1997, compilation 104 (1 October 2026,
+                    register C2026C00450), read 4 December 2026, s 82-10H: for (4)(b) in income years
+                    from 1 July 2012 the ETP cap amount is further reduced by the concessional amount,
+                    the part of the taxable component of a transitional termination payment for the same
+                    termination that earned a tax offset under s 82-10A or 82-10C:
+                    https://www.legislation.gov.au/C2004A05128/2026-10-01/2026-10-01/text
                     Income Tax Rates Act 1986, compilation 66 (1 July 2026, register C2026C00300), read
-                    4 December 2026: Schedule 7, Parts I and II, 45% for the employment termination
+                    4 December 2026: Schedule 7, Part I (residents) and Part II (non-residents), clause 1(aa), 45% for the employment termination
                     remainder of the taxable income, in the tables for the years 2024-25 onward:
                     https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html
                     ATO, 'Employment termination payments', last updated 17 April 2026, read 4 December
@@ -4248,7 +4274,7 @@ ETPTaxλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])¶" &
-                            "DESCRIPTION:   →Split of an employment termination payment at the ETP cap and whole-of-income cap, ITAA 1997 s 82-10.¶NOTES!         →How a life benefit employment termination payment's taxable component¶               →splits under ITAA 1997 s 82-10: first the part taxed at no more than 15%¶               →(preservation age or older on 30 June of the income year) or 30%, then the¶               →rest at the top marginal rate of 45% (Income Tax Rates Act 1986 Sch 7). It¶               →returns that part, the rest and the most tax at those rates, a row of 3¶               →numbers. The first part is the taxable component up to the smaller of the¶               →ETP cap less CapUsed (s 82-10(4)(a), (b) and (8)) and, unless the payment¶               →is an excluded payment, $180,000 less OtherTaxableIncome (s 82-10(4)(c),¶               →not indexed). The ETP cap is the ATO's figure: $245,000 for 2024-25,¶               →$260,000 for 2025-26, $270,000 for 2026-27; other years are refused. The¶               →third number is a ceiling, before the Medicare levy: s 82-10(3) limits the¶               →rate on the first part to 15% or 30% by an offset that cannot reduce the¶               →tax below nil, so the tax is lower where your ordinary rates on that part¶               →are lower. You judge what the function does not check: the taxable¶               →component (after the s 83-170 amount and any tax free component), that the¶               →payment is an ETP (s 82-130, including the 12 month rule) and a life¶               →benefit (death benefit payments, ss 82-65 to 82-75, are not supported);¶               →whether it is an excluded payment, s 82-10(6): a genuine redundancy payment¶               →(or one failing only the age or service test, s 83-175(2)(a)), an early¶               →retirement scheme payment, a payment that includes an invalidity segment,¶               →or compensation for personal injury, unfair dismissal, harassment or¶               →discrimination in a genuine dispute, so far as it exceeds what a voluntary¶               →termination would bring; OtherTaxableIncome, the year's taxable income¶               →leaving out this payment's taxable component and those of later life¶               →benefit termination payments in the year (s 82-10(5)); and CapUsed, the¶               →larger of 2 totals of the amount s 82-10(4) gives for every earlier life¶               →benefit termination payment, excluded or not (this function's first¶               →number): those received earlier in the income year, and those for the same¶               →termination in any year (s 82-10(8)). An earlier payment reduces the ETP cap¶               →by that first number and the $180,000 cap by its whole taxable component,¶               →which stays in OtherTaxableIncome. A payment part excluded is 2 payments,¶               →the excluded part first (s 82-10(7)): call the excluded part with Excluded¶               →TRUE; then call the rest with Excluded FALSE, CapUsed plus the first number¶               →of the first call, and OtherTaxableIncome including the excluded part's¶               →taxable component. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Split of an employment termination payment at the ETP cap and whole-of-income cap, ITAA 1997 s 82-10.¶NOTES!         →How a life benefit employment termination payment's taxable component¶               →splits under ITAA 1997 s 82-10: first the part taxed at no more than 15%¶               →(preservation age or older on 30 June of the income year) or 30%, then the¶               →rest at the top marginal rate of 45% (Income Tax Rates Act 1986 Sch 7). It¶               →returns that part, the rest and the most tax at those rates (3 numbers).¶               →The first part is the taxable component up to the smaller of the ETP cap¶               →less CapUsed (s 82-10(4)(a), (b) and (8)) and, unless the payment is an¶               →excluded payment, $180,000 less OtherTaxableIncome (s 82-10(4)(c), not¶               →indexed). The ETP cap is the ATO's figure: $245,000 for 2024-25, $260,000¶               →for 2025-26, $270,000 for 2026-27; other years are refused. The third¶               →number is a ceiling, before the Medicare levy: s 82-10(3) limits the rate¶               →on that part to 15% or 30% by an offset that cannot reduce the tax below¶               →nil, so the tax is lower where your ordinary rates on that part are lower.¶               →You judge what the function does not check: the taxable component (after¶               →the s 83-170 amount and any tax free component), that the payment is an ETP¶               →(s 82-130, with the 12 month rule; not unused annual or long service leave,¶               →s 82-135) and a life benefit (death benefit payments, ss 82-65 to 82-75,¶               →are not supported); whether it is an excluded payment, s 82-10(6): a¶               →genuine redundancy payment (or one failing only the age or service test, s¶               →83-175(2)(a)), an early retirement scheme payment, a payment that includes¶               →an invalidity segment (or would but for s 82-150(1)(c)), or one in¶               →connection with a genuine dispute that is principally compensation for¶               →personal injury, unfair dismissal, harassment, discrimination or a¶               →prescribed matter and exceeds what a voluntary termination would bring (all¶               →3); OtherTaxableIncome, this income year's taxable income leaving out this¶               →payment's taxable component and later ones (s 82-10(5)); and CapUsed, the¶               →larger of 2 totals of the amount s 82-10(4) gives for every earlier life¶               →benefit termination payment, excluded or not (this function's first¶               →number): those received earlier in the income year, and those for the same¶               →termination in any year (s 82-10(8)), the second with any transitional¶               →concessional amount (Transitional Provisions Act s 82-10H). An earlier¶               →payment reduces the ETP cap by that first number and, in the same income¶               →year, the $180,000 cap by its whole taxable component (kept in¶               →OtherTaxableIncome); an earlier year's income does not. A payment part¶               →excluded is 2 payments (s 82-10(7)): see the guide. Arithmetic only,¶               →unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
