@@ -20,7 +20,7 @@ fn published() -> usize {
 }
 fn good_line() -> String {
     format!(
-        "OK: cover label states 4 December 2026 and {} functions",
+        "OK: cover label states 5 December 2026 and {} functions",
         published()
     )
 }
@@ -228,7 +228,7 @@ fn current_looking_decoy_does_not_rescue_the_stale_displayed_cell() {
             "Version {date}    -    {functions} functions    -    Microsoft 365 or Excel 2024 and later"
         )
     };
-    let current = label("4 December 2026", published);
+    let current = label("5 December 2026", published);
     let stale = label("20 August 2026", 133);
     f.rewrite(
         "xl/sharedStrings.xml",
@@ -244,7 +244,7 @@ fn current_looking_decoy_does_not_rescue_the_stale_displayed_cell() {
         f.run(),
         &[
             format!("FAIL: cover says 133 functions; functions.csv publishes {published}").as_str(),
-            "FAIL: cover is dated 20 August 2026; the changelog's current cut is 4 December 2026",
+            "FAIL: cover is dated 20 August 2026; the changelog's current cut is 5 December 2026",
         ],
     );
 }
@@ -293,15 +293,15 @@ fn missing_function_names_fail_without_a_false_count() {
 fn stale_changelog_date_fails() {
     let f = Fixture::published();
     let text = std::fs::read_to_string(&f.changelog).unwrap();
-    assert!(text.contains("4 December 2026"));
+    assert!(text.contains("5 December 2026"));
     std::fs::write(
         &f.changelog,
-        text.replacen("4 December 2026", "5 December 2026", 1),
+        text.replacen("5 December 2026", "6 December 2026", 1),
     )
     .unwrap();
     failure(
         f.run(),
-        &["FAIL: cover is dated 4 December 2026; the changelog's current cut is 5 December 2026"],
+        &["FAIL: cover is dated 5 December 2026; the changelog's current cut is 6 December 2026"],
     );
 }
 
