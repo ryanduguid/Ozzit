@@ -52,7 +52,10 @@ struct Spec {
 
 /// A pass that inserts its blocks before a follower, needs the index and always lists it.
 macro_rules! added {
-    ($stem:literal, $what:literal, $rows:literal) => {
+    ($stem:literal, $rows:literal) => {
+        added!($stem, concat!($rows, " functions"), $rows)
+    };
+    ($stem:literal, $what:expr, $rows:literal) => {
         Spec {
             stem: $stem,
             data: include_str!(concat!("../data/postbuild/", $stem, ".json")),
@@ -84,11 +87,7 @@ const SPECS: [Spec; 27] = [
         index: IndexRule::Optional,
         always_index: false,
     },
-    added!(
-        "ato_benchmarks_rate_lookup",
-        "benchmark and rate functions",
-        "benchmark and rate"
-    ),
+    added!("ato_benchmarks_rate_lookup", "benchmark and rate"),
     added!(
         "variance_fy_periods",
         "variance and financial-year period functions",
@@ -131,22 +130,10 @@ const SPECS: [Spec; 27] = [
         "depreciation pool functions",
         "depreciation pools"
     ),
-    added!(
-        "index_factor_bullet_loan",
-        "index factor and bullet loan functions",
-        "index factor and bullet loan"
-    ),
-    added!(
-        "valuation_sensitivity",
-        "valuation and sensitivity functions",
-        "valuation and sensitivity"
-    ),
-    added!("check_rollup", "check roll-up functions", "check roll-up"),
-    added!(
-        "ageing_difference",
-        "debtor ageing and difference check functions",
-        "debtor ageing and difference check"
-    ),
+    added!("index_factor_bullet_loan", "index factor and bullet loan"),
+    added!("valuation_sensitivity", "valuation and sensitivity"),
+    added!("check_rollup", "check roll-up"),
+    added!("ageing_difference", "debtor ageing and difference check"),
     added!(
         "balancing_adjustment",
         "balancing adjustment function",
@@ -182,21 +169,9 @@ const SPECS: [Spec; 27] = [
         "Division 296 projection function",
         "Division 296 projection"
     ),
-    added!(
-        "fbt_car",
-        "car fringe benefit taxable value functions",
-        "car fringe benefit taxable value"
-    ),
-    added!(
-        "termination_pay",
-        "termination pay functions",
-        "termination pay"
-    ),
-    added!(
-        "meal_entertainment",
-        "meal entertainment functions",
-        "meal entertainment"
-    ),
+    added!("fbt_car", "car fringe benefit taxable value"),
+    added!("termination_pay", "termination pay"),
+    added!("meal_entertainment", "meal entertainment"),
 ];
 
 struct Function {
