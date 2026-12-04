@@ -1023,6 +1023,8 @@ Near 'FBTCarStatutory: a full year is 20% of the base value'  "$fcs(40000, 365, 
 Near 'FBTCarStatutory: a part year, 274 days'                 "ROUND($fcs(32000, 274, 2026), 2)" '4804.38'
 Near 'FBTCarStatutory: an accessory and a contribution'       "ROUND($fcs(57500.6, 200, 2026, 1000), 2)" '5301.44'
 Near 'FBTCarStatutory: 365 days make 2000 from 100 days'      "$fcs(36500, 100, 2027)" '2000'
+Near 'FBTCarStatutory: 2018 is the first year, 365 days from 1 April 2017' "$fcs(36500, 100, 2018)" '2000'
+Near 'FBTCarStatutory: 9999 is the last year, 365 days' "$fcs(36500, 100, 9999)" '2000'
 Near 'FBTCarStatutory: 366 days in the year to 31 March 2028' "$fcs(36600, 100, 2028)" '2000'
 Near 'FBTCarStatutory: a full leap year is 20%'               "$fcs(36600, 366, 2028)" '7320'
 Near 'FBTCarStatutory: no days gives 0'                       "$fcs(50000, 0, 2027)" '0'

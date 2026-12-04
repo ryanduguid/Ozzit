@@ -5546,7 +5546,7 @@ FBTGrossUpλ = LAMBDA(
                     Fringe Benefits Tax Act 1986, compilation 9 (19 June 2018, the latest), read 4 December
                     2026: s 6 sets 47%; s 6A adds 2 percentage points for the years of tax starting 1 April
                     2015 and 1 April 2016 (FBTYear 2016 and 2017, refused here):
-                    https://api.prod.legislation.gov.au/v1/Versions (titleId C2004A03281, isLatest)
+                    https://www.legislation.gov.au/C2004A03281/2018-06-19/2018-06-19/text/1/epub/OEBPS/document_1/document_1.html
                     ATO, 'FBT guide for employers', chapter 7, section 7.8, read 4 December 2026: the steps
                     are base value x 0.2, x days used or available for private use, / days in the FBT year
                     (365, or 366 in a leap year), less recipient's payments; the 20% flat rate applies to
@@ -5562,9 +5562,10 @@ FBTGrossUpλ = LAMBDA(
                     ATO, 'Car fringe benefits tax (FBT) guide' for small business, read 4 December 2026:
                     base value $30,000, 365 days of 365, 20% and contributions of $1,100 give $4,900:
                     https://www.ato.gov.au/api/public/content/1e05625c-774c-4631-84ef-f2c1f4537bad_n75353_Car_fringe_benefits_guide_for_small_business_pdf
-                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026: where
-                    the employee agreed to pay only to the extent of reducing the taxable value to nil,
-                    an excess is not a recipient's payment in that year:
+                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026,
+                    decided on the statutory formula method (s 9(2)(e)(i)): where the employee agreed to
+                    pay only to the extent of reducing the taxable value to nil, an excess is not a
+                    recipient's payment in that year:
                     https://www.ato.gov.au/law/view/document?docid=AID/AID2005210/00001
 */
 FBTCarStatutoryλ = LAMBDA(
@@ -5577,7 +5578,7 @@ FBTCarStatutoryλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTCarStatutoryλ(BaseValue, DaysAvailable, FBTYear, [EmployeeContribution])¶" &
-                            "DESCRIPTION:   →Taxable value of a car fringe benefit, statutory formula method, FBTAA s 9.¶NOTES!         →The taxable value of a car fringe benefit under the statutory formula¶               →method, FBTAA s 9: base value x 20% x days the car was used or available¶               →for private use / days in the FBT year, less the employee's contribution¶               →(the recipient's payment). FBTYear is the year ending 31 March, 2027 for 1¶               →April 2026 to 31 March 2027, and gives 365 days, or 366 when it contains 29¶               →February; years from 2018 only, the years FBTGrossUpλ covers at 47%. The¶               →base value is yours to work out: the cost price (the leased car value for a¶               →leased car) with delivery and any accessories fitted when the car was¶               →acquired, two thirds of it once the year starts after the fourth¶               →anniversary of first holding, plus in full any non-business accessory¶               →fitted later (s 9(2)(a)). Arrangements from before 7.30 pm AEST on 10 May¶               →2011 keep the kilometre bands and are not included, nor are exemptions, the¶               →contribution's records or the FBT payable: gross the taxable value up with¶               →FBTGrossUpλ. A contribution above the taxable value before contributions is¶               →refused, not set to nil: ss 9(1) and 10(2) set no floor, and where the¶               →employee agreed to pay only to that extent, ATO ID 2005/210 treats an¶               →excess as not a recipient's payment for the year. Enter the amount that¶               →reduces it to nil. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Taxable value of a car fringe benefit, statutory formula method, FBTAA s 9.¶NOTES!         →The taxable value of a car fringe benefit under the statutory formula¶               →method, FBTAA s 9: base value x 20% x days the car was used or available¶               →for private use / days in the FBT year, less the employee's contribution¶               →(the recipient's payment). FBTYear is the year ending 31 March, 2027 for 1¶               →April 2026 to 31 March 2027, and gives 365 days, or 366 when it contains 29¶               →February; years from 2018 only, the years FBTGrossUpλ covers at 47%. The¶               →base value is yours to work out: the cost price (the leased car value for a¶               →leased car) with delivery and any non-business accessories fitted when the¶               →car was acquired, two thirds of it once the year starts after the fourth¶               →anniversary of first holding, plus in full any non-business accessory¶               →fitted later (s 9(2)(a)). Arrangements from before 7.30 pm AEST on 10 May¶               →2011 keep the kilometre bands and are not included, nor are exemptions, the¶               →contribution's records or the FBT payable: gross the taxable value up with¶               →FBTGrossUpλ. A contribution above the taxable value before contributions is¶               →refused, not set to nil: ss 9(1) and 10(2) set no floor, and where the¶               →employee agreed to pay only to that extent, ATO ID 2005/210, decided on¶               →this method, treats an excess as not a recipient's payment for the year.¶               →Enter the amount that reduces it to nil. Arithmetic only, unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -5643,9 +5644,10 @@ FBTCarStatutoryλ = LAMBDA(
                     ATO guide step 1.1 (same chapter, section 7.9): 'Include all operating costs you incur,
                     or are deemed to have incurred, as well as all expenses incurred by the employee who
                     receives the car.'
-                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026: where
-                    the employee agreed to pay only to the extent of reducing the taxable value to nil,
-                    an excess is not a recipient's payment in that year:
+                    ATO ID 2005/210, decision current (amended 20 March 2026), read 4 December 2026,
+                    decided on the statutory formula method, not this one: where the employee agreed to
+                    pay only to the extent of reducing the taxable value to nil, an excess is not a
+                    recipient's payment in that year:
                     https://www.ato.gov.au/law/view/document?docid=AID/AID2005210/00001
 */
 FBTCarCostλ = LAMBDA(
@@ -5657,7 +5659,7 @@ FBTCarCostλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →FBTCarCostλ(OperatingCost, BusinessUse, [EmployeeContribution])¶" &
-                            "DESCRIPTION:   →Taxable value of a car fringe benefit, operating cost method, FBTAA s 10.¶NOTES!         →The taxable value of a car fringe benefit under the operating cost method,¶               →FBTAA s 10: the operating cost x (1 - the business use percentage), less¶               →the employee's contribution (the recipient's payment). OperatingCost is¶               →yours to work out as s 10(3) and the ATO's steps say: car expenses,¶               →including any the employee paid, registration and insurance, or the lease¶               →charges, and for an owned car the deemed depreciation and interest. An¶               →expense the employee paid is also the recipient's payment where s 10(3)(c)¶               →treats it so: it goes in both OperatingCost and EmployeeContribution (ATO¶               →example 31). BusinessUse is the percentage the log book and odometer¶               →records support (ss 10A and 10B), nil without them: 75% is 0.75. The¶               →election, its records and the FBT payable are not decided here: gross the¶               →taxable value up with FBTGrossUpλ. A contribution above the taxable value¶               →before contributions is refused, not set to nil: ss 9(1) and 10(2) set no¶               →floor, and where the employee agreed to pay only to that extent, ATO ID¶               →2005/210 treats an excess as not a recipient's payment for the year. Enter¶               →the amount that reduces it to nil. Arithmetic only, unrounded.¶" &
+                            "DESCRIPTION:   →Taxable value of a car fringe benefit, operating cost method, FBTAA s 10.¶NOTES!         →The taxable value of a car fringe benefit under the operating cost method,¶               →FBTAA s 10: the operating cost x (1 - the business use percentage), less¶               →the employee's contribution (the recipient's payment). OperatingCost is¶               →yours to work out as s 10(3) and the ATO's steps say, the sum of car¶               →expenses (including any the employee paid), registration and insurance, and¶               →for a leased car the lease charges or for an owned car the deemed¶               →depreciation and interest; expenses the lessor incurs under the lease are¶               →left out. An expense the employee paid is also the recipient's payment¶               →where s 10(3)(c) treats it so: it goes in both OperatingCost and¶               →EmployeeContribution (ATO example 31). Where this result exceeds the amount¶               →s 9 would give for the car and year (FBTCarStatutoryλ), s 10(5) applies s 9¶               →instead: use the lower. BusinessUse is the percentage the log book and¶               →odometer records support (ss 10A and 10B), nil without them: 75% is 0.75.¶               →The election, its records and the FBT payable are not decided here: gross¶               →the taxable value up with FBTGrossUpλ. A contribution above the taxable¶               →value before contributions is refused, not set to nil: ss 9(1) and 10(2)¶               →set no floor, and where the employee agreed to pay only to that extent, ATO¶               →ID 2005/210, decided on the statutory formula method, treats an excess as¶               →not a recipient's payment for the year. Enter the amount that reduces it to¶               →nil. Arithmetic only, unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →4 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
