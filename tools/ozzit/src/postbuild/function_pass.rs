@@ -462,8 +462,8 @@ fn refresh_index(
             .map(|c| (c.name.clone(), c.module.clone()))
             .collect();
         // The pass runs only when `index_state` found none of its names in the
-        // index, and `compile_book` has just added them all to the book, so the
-        // rendered index always differs from the file.
+        // index, and `compile_book` refuses unless it added them all to the
+        // book, so the rendered index always differs from the file.
         let text = compiler::render_index(&path.fs(), book, &modules)?
             .expect("the pass adds names the index lacks");
         write_bytes(&path.fs(), text.as_bytes())?;
@@ -490,6 +490,17 @@ fn compile_book(
     qualified: &[String],
 ) -> Result<(String, Vec<compiler::Compiled>)> {
     let compiled = compiler::compile_sources(src)?;
+    let missing = qualified
+        .iter()
+        .filter(|name| !compiled.iter().any(|c| &c.name == *name))
+        .cloned()
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(format!(
+            "src/ does not declare {} after the pass added them",
+            missing.join(", ")
+        ));
+    }
     let added = compiled
         .iter()
         .filter(|c| qualified.contains(&c.name))
