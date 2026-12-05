@@ -1076,3 +1076,47 @@ fn corrupt_deflate_data_is_refused_as_zipfile_refuses_it() {
         );
     }
 }
+#[test]
+fn a_shipped_name_without_a_comment_takes_the_declared_comment() {
+    let mut name = compiled("oz.Alpha");
+    name.comment = "Note".into();
+    let result = compiler::insert_names(
+        "<definedNames><definedName name=\"oz.Aa\">1</definedName><definedName name=\"oz.Alpha\">3</definedName></definedNames>",
+        &[name],
+    )
+    .unwrap();
+    let doc = roxmltree::Document::parse(&result).unwrap();
+    let alpha = doc
+        .root_element()
+        .children()
+        .filter(|n| n.is_element())
+        .nth(1)
+        .unwrap();
+    assert_eq!(alpha.attribute("comment"), Some("Note"));
+    assert_eq!(alpha.text(), Some("3"));
+}
+#[test]
+fn an_oversized_character_reference_in_a_name_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("book.xlsx");
+    let xml = format!(
+        "<workbook><definedNames><definedName name=\"oz.&#{};\">1</definedName></definedNames></workbook>",
+        "1".repeat(4301)
+    );
+    archive::write_deterministic(&path, &[(archive::BOOK.into(), xml.into_bytes())].into())
+        .unwrap();
+    assert_eq!(
+        compiler::workbook_names(&path).unwrap_err(),
+        ozzit::py::int_digits_error(4301)
+    );
+}
+#[test]
+fn malformed_let_and_if_calls_are_skipped() {
+    assert!(formula::unread_bindings("LET(x, 1)").is_empty());
+    assert!(formula::unread_bindings("LET(x, 1, y, 2)").is_empty());
+    assert_eq!(
+        formula::unread_bindings("LET(x, 1, y, 2, y)"),
+        ["x".to_owned()].into()
+    );
+    assert!(formula::collapsed_defaults("LAMBDA(a, IF(a))").is_empty());
+}

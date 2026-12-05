@@ -458,3 +458,36 @@ fn both_original_unreadable_workbooks_fail_without_tracebacks_or_writes() {
         assert!(!text.contains("Traceback") && !text.contains("OK:"));
     }
 }
+
+#[test]
+fn an_absolute_task_pane_target_resolves_from_the_package_root() {
+    let f = Fixture::published();
+    let mut parts = f.parts();
+    replace(
+        &mut parts,
+        "xl/webextensions/_rels/taskpanes.xml.rels",
+        "Target=\"webextension1.xml\"",
+        "Target=\"/xl/webextensions/webextension1.xml\"",
+    );
+    f.write(&parts);
+    let run = f.run();
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+}
+
+#[test]
+fn an_undecodable_defined_name_is_a_failure() {
+    let f = Fixture::published();
+    let mut parts = f.parts();
+    replace(
+        &mut parts,
+        BOOK,
+        "</definedNames>",
+        &format!(
+            "<definedName name=\"fixture\">&#{}65;</definedName></definedNames>",
+            // XML reads the leading zeros; Python's int() refuses 4,301 digits.
+            "0".repeat(4299)
+        ),
+    );
+    f.write(&parts);
+    f.refuses(&format!("fixture: {}", ozzit::py::int_digits_error(4301)));
+}

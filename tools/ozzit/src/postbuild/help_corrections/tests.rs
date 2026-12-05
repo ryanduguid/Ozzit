@@ -165,3 +165,25 @@ fn a_partial_source_stage_failure_preserves_both_stores_and_cleans_all_stages() 
         );
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_destination_that_cannot_be_replaced_fails_the_run() {
+    let f = Fixture::new();
+    let mut blocked = None;
+    let result = run_with(&f.workbook, &f.src, &mut |path, bytes| {
+        let staged = stage_bytes(path, bytes)?;
+        if path != f.workbook && blocked.is_none() {
+            // A folder where the source file was: a file cannot be renamed over it.
+            std::fs::remove_file(path).unwrap();
+            std::fs::create_dir(path).unwrap();
+            blocked = Some(path.to_path_buf());
+        }
+        Ok(staged)
+    });
+    let blocked = blocked.expect("a source module is staged");
+    let error = result.unwrap_err();
+    assert!(error.starts_with("[Errno 21] "), "{error}");
+    assert!(error.contains(&display(&blocked)), "{error}");
+    assert!(blocked.is_dir());
+}

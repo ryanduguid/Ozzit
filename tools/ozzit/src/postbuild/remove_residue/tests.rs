@@ -188,3 +188,31 @@ fn other_binary_parts_keep_the_default_content_type() {
     assert!(!parts.contains_key("xl/customProperty1.bin"));
     assert_eq!(parts[printer], b"fabricated");
 }
+
+#[test]
+fn an_index_beyond_i64_is_out_of_range() {
+    assert_eq!(int("9223372036854775807").unwrap(), i64::MAX);
+    assert_eq!(
+        int("9223372036854775808").unwrap_err(),
+        "index out of range"
+    );
+}
+
+#[test]
+fn a_missing_sheet_or_table_part_is_a_key_error() {
+    let mut parts = Parts::new();
+    parts.insert(
+        "xl/worksheets/_rels/sheet1.xml.rels".into(),
+        br#"<Relationships><Relationship Target="../tables/table9.xml"/></Relationships>"#.to_vec(),
+    );
+    parts.insert("xl/worksheets/sheet1.xml".into(), b"<worksheet/>".to_vec());
+    let mut without_sheet = Parts::new();
+    assert_eq!(
+        remove_sheet_parts(&mut without_sheet, "xl/worksheets/sheet1.xml").unwrap_err(),
+        py::repr_str("xl/worksheets/sheet1.xml")
+    );
+    assert_eq!(
+        remove_sheet_parts(&mut parts, "xl/worksheets/sheet1.xml").unwrap_err(),
+        py::repr_str("xl/tables/table9.xml")
+    );
+}

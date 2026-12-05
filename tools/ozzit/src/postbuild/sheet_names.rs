@@ -114,3 +114,6 @@ pub fn command(args: &[String]) -> Output {
         "sheet names",
     )
 }
+
+#[cfg(test)]
+mod tests;

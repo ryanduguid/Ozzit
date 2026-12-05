@@ -482,3 +482,67 @@ fn extra_declaration_is_reported_against_both_inventories_before_writing() {
     );
     assert!(!fixture.output.exists());
 }
+
+#[test]
+fn arguments_after_a_double_dash_are_positional() {
+    let fixture = Fixture::new();
+    let args = [vec!["--".to_owned()], fixture.args()].concat();
+    let wrote = module::command(&args);
+    assert_eq!(wrote.code, 0, "{:?}", wrote.err);
+    assert!(wrote.out[0].starts_with("wrote "), "{:?}", wrote.out);
+    assert_eq!(std::fs::read(&fixture.output).unwrap(), published());
+}
+
+#[test]
+fn an_absent_destination_is_stale_and_an_unwritable_one_fails() {
+    let fixture = Fixture::new();
+    let mut args = fixture.args();
+    args.push("--check".into());
+    let stale = module::command(&args);
+    assert_eq!(stale.code, 1);
+    assert_eq!(
+        stale.out,
+        [format!(
+            "FAIL: {} is stale; run ozzit build_module",
+            display(&fixture.output)
+        )]
+    );
+    // The source directory is no file to write.
+    let mut args = fixture.args();
+    args[1] = display(&fixture.src);
+    let refused = module::command(&args);
+    assert_eq!(refused.code, 1);
+    assert!(refused.out.is_empty(), "{:?}", refused.out);
+    assert_eq!(refused.err.len(), 1, "{:?}", refused.err);
+}
+
+#[test]
+fn missing_sources_or_workbook_fail_before_publishing() {
+    let fixture = Fixture::new();
+    for position in [0, 2] {
+        let mut args = fixture.args();
+        args[position] = display(&fixture.directory.path().join("missing"));
+        let failed = module::command(&args);
+        assert_eq!(failed.code, 1);
+        assert!(failed.out.is_empty(), "{:?}", failed.out);
+        assert_eq!(failed.err.len(), 1, "{:?}", failed.err);
+        assert!(!fixture.output.exists());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_destination_fails_the_check() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = Fixture::new();
+    std::fs::write(&fixture.output, published()).unwrap();
+    std::fs::set_permissions(&fixture.output, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&fixture.output).is_ok() {
+        return; // A superuser reads it regardless; nothing to test.
+    }
+    let mut args = fixture.args();
+    args.push("--check".into());
+    let failed = module::command(&args);
+    assert_eq!(failed.code, 1);
+    assert!(failed.err[0].starts_with("[Errno 13] "), "{:?}", failed.err);
+}

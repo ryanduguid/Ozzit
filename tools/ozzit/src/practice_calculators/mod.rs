@@ -134,12 +134,12 @@ fn resolved(path: &Path) -> Option<PathBuf> {
         let head = if n == 0 { PathBuf::from(".") } else { head };
         let mut out = head.canonicalize().ok()?;
         for part in &parts[n..] {
-            match part {
-                Component::ParentDir => {
-                    out.pop();
-                }
-                Component::Normal(name) => out.push(name),
-                _ => {}
+            // Only names and `..` follow the deepest existing ancestor: a root, a
+            // prefix or `.` begins the path and always exists.
+            if *part == Component::ParentDir {
+                out.pop();
+            } else {
+                out.push(part);
             }
         }
         Some(out)
