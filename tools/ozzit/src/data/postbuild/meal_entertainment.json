@@ -19,7 +19,88 @@
    null,
    19,
    "/*  FUNCTION NAME:  MarginSchemeGSTλ",
-   []
+   [
+    [
+     "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate. A modelling schedule, not a tax calculation.¶\" &",
+     "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of straight-line. A modelling schedule, not a tax calculation.¶\" &"
+    ],
+    [
+     "\"PrimeCostλ→Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶\" &",
+     "\"PrimeCostλ→Straight-line depreciation schedule for one asset or class, in whole years. A modelling schedule, not a tax calculation.¶\" &"
+    ],
+    [
+     "\"MarginSchemeGSTλ   →GST under the margin scheme: 1/11 of the consideration less the margin base, nil for no margin¶\" &",
+     "\"MarginSchemeGSTλ   →Margin scheme GST: 1/11 of the consideration less margin base, nil for none¶\" &"
+    ],
+    [
+     "\"LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing rows¶\" &",
+     "\"LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing¶\" &"
+    ],
+    [
+     "\"LeaseRemeasureλ    →Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶\" &",
+     "\"LeaseRemeasureλ    →Remeasures a lease liability for revised payments, adjusting the right-of-use asset¶\" &"
+    ],
+    [
+     "\"LeaseJournalλ      →Journal lines for an AASB 16 lease from its liability and right-of-use schedules¶\" &",
+     "\"LeaseJournalλ      →Journal lines for an AASB 16 lease from its liability and ROU schedules¶\" &"
+    ],
+    [
+     "\"HPScheduleλ        →Hire purchase or chattel mortgage schedule in cents, the last payment taking the rounding¶\" &",
+     "\"HPScheduleλ        →Hire purchase or chattel mortgage schedule in cents, last payment takes rounding¶\" &"
+    ],
+    [
+     "\"FinanceCompareλ    →Present value of each option's cash flows, such as a lease, hire purchase or loan, pre-tax¶\" &",
+     "\"FinanceCompareλ    →Present value of each option's cash flows, (lease, hire purchase, loan), pre-tax¶\" &"
+    ],
+    [
+     "\"CGTParcelsλ        →Capital gain or loss on each parcel a sale takes, first in, first out, with the 12-month test¶\" &",
+     "\"CGTParcelsλ        →Capital gain or loss on each parcel sold, first in first out, with the 12-month test¶\" &"
+    ],
+    [
+     "\"NetCapitalGainλ    →Net capital gain after capital losses and the CGT discount, for 2025-26 or 2026-27¶\" &",
+     "\"NetCapitalGainλ    →Net capital gain after capital losses and the CGT discount, 2025-26 or 2026-27¶\" &"
+    ],
+    [
+     "\"IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2026-27, before the Medicare levy and offsets¶\" &",
+     "\"IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2026-27, before Medicare levy and offsets¶\" &"
+    ],
+    [
+     "\"ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm profit allocation¶\" &",
+     "\"ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm allocation¶\" &"
+    ],
+    [
+     "\"Div7AMinRepaymentλ →Division 7A minimum yearly repayment from the unpaid balance, benchmark rate and remaining term¶\" &",
+     "\"Div7AMinRepaymentλ →Division 7A minimum yearly repayment from balance, benchmark rate and remaining term¶\" &"
+    ],
+    [
+     "\"Div7AScheduleλ     →Division 7A loan schedule by income year: minimum repayment, interest, principal, shortfall and closing balance¶\" &",
+     "\"Div7AScheduleλ     →Division 7A loan schedule: minimum repayment, interest, principal, shortfall, closing balance¶\" &"
+    ],
+    [
+     "\"FBTGrossUpλ        →Grossed-up taxable value of type 1 or type 2 fringe benefits at the 47% FBT rate¶\" &",
+     "\"FBTGrossUpλ        →Grossed-up taxable value of type 1 or 2 fringe benefits at the 47% FBT rate¶\" &"
+    ],
+    [
+     "\"LowValuePoolλ      →Low-value pool roll-forward: opening, decline in value, closing and assessable rows for each income year¶\" &",
+     "\"LowValuePoolλ      →Low-value pool roll-forward: opening, decline, closing and assessable rows by year¶\" &"
+    ],
+    [
+     "\"SmallBusinessPoolλ →General small business pool roll-forward: opening, deduction, closing and assessable rows for each income year¶\" &",
+     "\"SmallBusinessPoolλ →Small business pool roll-forward: opening, deduction, closing and assessable rows by year¶\" &"
+    ],
+    [
+     "\"FCFFBridgeλ        →Free cash flow to the firm from EBIT, tax, depreciation, capital expenditure and working capital¶\" &",
+     "\"FCFFBridgeλ        →Free cash flow to the firm from EBIT, tax, depreciation, capex and working capital¶\" &"
+    ],
+    [
+     "\"Division296Projectionλ→Division 296 tax by income year from 2026-27, later thresholds indexed from the CPI given¶\" &",
+     "\"Division296Projectionλ→Division 296 tax by income year from 2026-27, thresholds indexed by the CPI given¶\" &"
+    ],
+    [
+     "\"DESCRIPTION:   →Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶\" &",
+     "\"DESCRIPTION:   →Straight-line depreciation schedule for one asset or class, in whole years. A modelling schedule, not a tax calculation.¶\" &"
+    ]
+   ]
   ]
  }
 }

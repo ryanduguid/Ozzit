@@ -1341,6 +1341,7 @@ Near 'FBTMealSplit: just under the limit'                                       
 Near 'FBTMealSplit: an error expense shows'                                         "--ISNA($ms(NA(), 0))" '1'
 Near 'FBTMealSplit: an error GST shows'                                             "--ISNA($ms(100, NA()))" '1'
 $msMsg = @('Expense must be one number from 0 to under 10,000,000,000,000.', 'ExpenseGST must be one number from 0 to under 10,000,000,000,000.')
+Same 'FBTMealSplit: invalid GST takes precedence over an expense error' "LET(x, $ms(NA(), -1), $one)" $msMsg[1]
 foreach ($bad in @('-1', '"1000"', '1E13', 'Z1', 'TRUE', '{1000,2000}')) {
     foreach ($at in 0, 1) {
         $args2 = @('1000', '0'); $args2[$at] = $bad
@@ -1369,6 +1370,7 @@ Near 'Meal entertainment: the same spend, split less actual taxable value, minus
 Near 'Meal entertainment: the same spend, split less actual with no deduction, $550' "INDEX($ms(9900, 900), 1, 2) - INDEX($ma(5500, 500, 4400, 400), 1, 2)" '550'
 Near 'Meal entertainment: the same spend, split less actual credit lost, $50'        "INDEX($ms(9900, 900), 1, 3) - INDEX($ma(5500, 500, 4400, 400), 1, 3)" '50'
 $maNames = @('FBTExpense', 'FBTGST', 'OtherExpense', 'OtherGST')
+Same 'FBTMealActual: excessive other GST takes precedence over an FBT expense error' "LET(x, $ma(NA(), 0, 100, 101), $one)" 'OtherGST must not be more than OtherExpense.'
 foreach ($bad in @('-1', '"1"', '1E13', 'Z1', '{1,2}')) {
     foreach ($at in 0..3) {
         $args4 = @('0', '0', '0', '0'); $args4[$at] = $bad

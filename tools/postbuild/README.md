@@ -69,6 +69,9 @@ tools/ozzit/target/release/ozzit income_tests ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit div7a_schedule ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit profit_allocation ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit division_296_projection ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit fbt_car ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit termination_pay ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit meal_entertainment ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt

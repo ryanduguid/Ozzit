@@ -236,16 +236,19 @@ fn reproduces_the_module_before(spec: &Spec, module: &str, later: &[&Spec]) {
     let current = later
         .iter()
         .rev()
-        .fold(published, |text, &s| without(s, module, &text));
-    let absent = without(spec, module, &current);
+        // Historical pass tables already emit the shorter meal-entertainment wording.
+        .fold(published, |text, &s| {
+            without(s, module, &text, s.stem != "meal_entertainment")
+        });
+    let absent = without(spec, module, &current, true);
     assert_eq!(
         add_to_src(spec, &tables(spec), module, &absent).unwrap(),
         current
     );
 }
 
-/// The module text with the pass's About rows and blocks removed and its swaps undone.
-fn without(spec: &Spec, module: &str, current: &str) -> String {
+/// Remove the added rows and blocks; optionally restore the original row wording.
+fn without(spec: &Spec, module: &str, current: &str, restore_wording: bool) -> String {
     let t = tables(spec);
     let about = lookup_about(&t.about, module);
     let at = current.find(&about.anchor).unwrap();
@@ -283,8 +286,10 @@ fn without(spec: &Spec, module: &str, current: &str) -> String {
             f.name
         );
     }
-    for (old, new) in &about.swaps {
-        absent = absent.replacen(new, old, 1);
+    if restore_wording {
+        for (old, new) in &about.swaps {
+            absent = absent.replacen(new, old, 1);
+        }
     }
     absent
 }
@@ -378,8 +383,9 @@ fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
 fn reword_about_rows_needs_each_row_exactly_once() {
     let swaps = [("a".to_string(), "b".to_string())];
     assert_eq!(reword_about_rows("xa", "src/M.txt", &swaps).unwrap(), "xb");
-    for text in ["x", "aa"] {
-        let hits = text.matches('a').count();
+    assert_eq!(reword_about_rows("xb", "src/M.txt", &swaps).unwrap(), "xb");
+    for text in ["x", "aa", "bb", "ab"] {
+        let hits = text.matches(['a', 'b']).count();
         assert_eq!(
             reword_about_rows(text, "src/M.txt", &swaps).unwrap_err(),
             format!("src/M.txt: About row to reword found {hits} times, expected 1")
@@ -426,5 +432,16 @@ fn termination_pay_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn meal_entertainment_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[26]);
+    let spec = &SPECS[26];
+    let current = std::fs::read_to_string(root().join("src/Financial.txt")).unwrap();
+    let base = without(spec, "Financial", &current, true);
+    // src/Financial.txt from the 183-function release base at 8c1e358c.
+    assert_eq!(
+        crate::common::sha256_hex(base.as_bytes()),
+        "de27fa5337f9bad8a786488c5184e8e4617329876924126f79a8f4d605880a7d"
+    );
+    assert_eq!(
+        add_to_src(spec, &tables(spec), "Financial", &base).unwrap(),
+        current
+    );
 }

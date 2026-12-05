@@ -294,10 +294,11 @@ fn lookup_about<'a>(about: &'a [(String, About)], module: &str) -> &'a About {
     &about.iter().find(|(m, _)| m == module).expect("module").1
 }
 
-/// Applies the About-row swaps, each of which must be found exactly once.
+/// Each row must occur exactly once, in its original or current wording.
+/// A released workbook and a replay of earlier passes can use different wording.
 fn reword_about_rows(text: &str, place: &str, swaps: &[(String, String)]) -> Result<String> {
-    for (old, _) in swaps {
-        let hits = count(text, old);
+    for (old, new) in swaps {
+        let hits = count(text, old) + count(text, new);
         if hits != 1 {
             return Err(format!(
                 "{place}: About row to reword found {hits} times, expected 1"
