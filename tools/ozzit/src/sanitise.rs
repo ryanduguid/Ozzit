@@ -319,6 +319,10 @@ pub fn thousands(n: u64) -> String {
 }
 
 pub fn command(args: &[String]) -> Output {
+    command_with(args, sanitise)
+}
+
+fn command_with(args: &[String], sanitise: impl Fn(&Path) -> Result<Vec<String>>) -> Output {
     let [workbook] = args else {
         return Output::stderr("FAIL: usage: ozzit sanitise_workbook ozzit.xlsx");
     };
@@ -353,6 +357,48 @@ mod tests {
         assert_eq!(
             re(&bounded(CELL_RE)).find(cell).unwrap().unwrap().as_str(),
             cell
+        );
+    }
+
+    #[test]
+    fn an_unterminated_relationships_tag_is_not_empty() {
+        assert!(!empty_relationships(b"<Relationships"));
+        assert!(empty_relationships(
+            b"<Relationships x=\"1\"> </Relationships>"
+        ));
+    }
+
+    #[test]
+    fn a_workbook_without_a_view_keeps_its_other_session_pins() {
+        let mut parts = Parts::new();
+        parts.insert("docProps/core.xml".into(), b"<cp:coreProperties/>".to_vec());
+        parts.insert(
+            BOOK.into(),
+            br#"<workbook><fileVersion appName="xl" rupBuild="1"/></workbook>"#.to_vec(),
+        );
+        let mut log = Vec::new();
+        pin_session(&mut parts, &mut log).unwrap();
+        assert_eq!(
+            parts[BOOK],
+            br#"<workbook><fileVersion appName="xl"/></workbook>"#
+        );
+        assert_eq!(log, ["pinned session state in 1 part(s)"]);
+    }
+
+    #[test]
+    fn a_workbook_gone_after_sanitising_fails_the_size_report() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("book.xlsx");
+        std::fs::write(&path, b"x").unwrap();
+        let output = command_with(&[path.display().to_string()], |p| {
+            std::fs::remove_file(p).map_err(|e| e.to_string())?;
+            Ok(vec![])
+        });
+        assert_eq!(output.code, 1);
+        assert!(
+            output.out[0].starts_with("FAIL: [Errno 2] "),
+            "{:?}",
+            output.out
         );
     }
 }

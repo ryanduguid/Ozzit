@@ -480,3 +480,16 @@ fn physical_command_rejects_surplus_inputs_before_reading_or_writing() {
     );
     assert_eq!(std::fs::read_dir(f.dir.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn a_claimed_baseline_name_without_a_module_prefix_is_refused() {
+    let f = Fixture::new();
+    f.write(FIELDS, &[(2, "Bare")], false, false, false);
+    let baseline = f.dir.path().join("baseline.txt");
+    let names = std::fs::read_to_string(root().join("tools/released-names-v1.2.6.txt")).unwrap();
+    std::fs::write(&baseline, names + "\nBare\n").unwrap();
+    let output = index::previous_names(&[display(&f.index), display(&baseline)]);
+    assert_eq!(output.code, 1);
+    assert!(output.out.is_empty(), "{:?}", output.out);
+    assert_eq!(output.err, ["previous baseline name has no module prefix"]);
+}

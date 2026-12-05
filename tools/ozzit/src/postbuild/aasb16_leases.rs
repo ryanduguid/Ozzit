@@ -14,6 +14,8 @@ use std::sync::LazyLock;
 const MODULE: &str = "Financial";
 
 #[cfg(test)]
+mod refusal_tests;
+#[cfg(test)]
 mod tests;
 
 struct Function {
