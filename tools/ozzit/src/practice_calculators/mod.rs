@@ -134,8 +134,10 @@ fn resolved(path: &Path) -> Option<PathBuf> {
         let head = if n == 0 { PathBuf::from(".") } else { head };
         let mut out = head.canonicalize().ok()?;
         for part in &parts[n..] {
-            // Only names and `..` follow the deepest existing ancestor: a root, a
-            // prefix or `.` begins the path and always exists.
+            // A root or `.` begins the path and always exists, so on Unix only
+            // names and `..` follow the deepest existing ancestor. On Windows a
+            // missing drive or share follows the working directory, and pushing
+            // it replaces that, keeping the path as written.
             if *part == Component::ParentDir {
                 out.pop();
             } else {

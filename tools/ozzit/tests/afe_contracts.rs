@@ -120,6 +120,24 @@ impl Fixture {
 }
 
 #[test]
+fn every_alphabet_run_of_a_valid_length_decodes_whatever_its_trailing_bits() {
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for data in (1..=12).filter(|n| n % 4 != 1) {
+        for &last in alphabet {
+            let mut encoded = vec![b'A'; data - 1];
+            encoded.push(last);
+            encoded.resize(data + (4 - data % 4) % 4, b'=');
+            assert_eq!(
+                afe::base64_decode_strict(&encoded).map(|b| b.len()),
+                Ok(data * 3 / 4),
+                "{}",
+                String::from_utf8_lossy(&encoded)
+            );
+        }
+    }
+}
+
+#[test]
 fn blob_selection_uses_longest_run_and_first_tie_without_decoding_xml() {
     assert_eq!(
         afe::find_blob(b"<store>short</store>").unwrap_err(),

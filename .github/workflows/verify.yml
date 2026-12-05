@@ -270,9 +270,10 @@ jobs:
 
   # Fails on any line the native tools' tests leave unrun and keeps the report
   # for the Codecov upload. It counts uncovered lines as the report does; the
-  # summary's line percentage counts lines another way and read 98.87% on
+  # summary's line percentage counts lines another way and read about 98.9% on
   # 6 December 2026 with every reported line run. It sits with the CI-only jobs
   # because it needs cargo-llvm-cov, which the contributor commands above do not.
+  # As no job runs on Windows, it also type-checks the Windows build.
   rust-coverage:
     timeout-minutes: 30
     runs-on: ubuntu-latest
@@ -298,6 +299,10 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
+      - name: Type-check the native tools for Windows
+        run: |
+          rustup target add x86_64-pc-windows-gnu
+          cargo check --locked --manifest-path tools/ozzit/Cargo.toml --target x86_64-pc-windows-gnu --all-targets
       - name: Run the native tools' tests under line coverage
         env:
           # The VERSION gate's base, as in rust.

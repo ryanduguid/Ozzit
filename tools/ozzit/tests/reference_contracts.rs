@@ -29,6 +29,38 @@ Result         →Formula (oz is assumed to be the module's name)¶\
                →2)";
 
 #[test]
+fn every_short_sequence_of_rows_parses_and_each_unknown_heading_opens_a_section() {
+    const ROWS: [&str; 11] = [
+        "CUSTOM:→",
+        "CUSTOM:→t",
+        "NOTE!→n",
+        "#DIV/0!→",
+        "→more",
+        "→",
+        "L→=f",
+        "→Result",
+        "EXAMPLES:→",
+        "NOTE:→n",
+        "PARAMETERS:→",
+    ];
+    let mut sequences = vec![vec![]];
+    for _ in 0..4 {
+        let longer = sequences
+            .iter()
+            .filter(|s: &&Vec<&str>| s.len() == sequences.last().unwrap().len())
+            .flat_map(|s| ROWS.map(|row| [s.as_slice(), &[row]].concat()))
+            .collect::<Vec<_>>();
+        sequences.extend(longer);
+    }
+    assert_eq!(sequences.len(), 1 + 11 + 121 + 1331 + 14641);
+    for rows in sequences {
+        let block = reference::parse(&rows.join("¶"));
+        let opened = rows.iter().filter(|r| r.starts_with("CUSTOM:")).count();
+        assert_eq!(block.extra.len(), opened, "{rows:?}");
+    }
+}
+
+#[test]
 fn a_help_block_reads_into_its_parts() {
     let block = reference::parse(HELP);
     assert_eq!(block.signature.as_deref(), Some("Thisλ(Values, [Mode])"));

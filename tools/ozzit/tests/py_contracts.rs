@@ -56,6 +56,21 @@ fn numbers_parse_with_prefixes_signs_and_python_messages() {
 }
 
 #[test]
+fn every_signed_infinity_and_nan_spelling_parses() {
+    for sign in ["", "+", "-"] {
+        for word in ["inf", "INF", "Infinity", "iNfInItY", "nan", "NaN"] {
+            let value = py::parse_float(&format!(" {sign}{word} ")).unwrap();
+            if word.eq_ignore_ascii_case("nan") {
+                assert!(value.is_nan(), "{sign}{word}");
+            } else {
+                assert!(value.is_infinite(), "{sign}{word}");
+            }
+            assert_eq!(value.is_sign_negative(), sign == "-", "{sign}{word}");
+        }
+    }
+}
+
+#[test]
 fn an_anchored_part_replaces_the_path_it_joins() {
     assert_eq!(PyPath::new("a").join("/b"), PyPath::new("/b"));
     #[cfg(not(windows))]

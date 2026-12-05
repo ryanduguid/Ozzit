@@ -94,16 +94,19 @@ fn an_unwritable_stdout_fails_the_run() {
 #[test]
 fn a_supported_output_encoding_runs_the_afe_command_unchanged() {
     let dir = tempfile::tempdir().unwrap();
-    let plain = ozzit(&["verify_afe"])
+    let plain = ozzit(&["verify_afe", "ozzλ.xlsx"])
         .current_dir(dir.path())
         .env_remove("PYTHONIOENCODING")
         .output()
         .unwrap();
-    let utf8 = ozzit(&["verify_afe"])
+    let utf8 = ozzit(&["verify_afe", "ozzλ.xlsx"])
         .current_dir(dir.path())
         .env("PYTHONIOENCODING", "utf-8")
         .output()
         .unwrap();
+    assert_eq!(utf8.status.code(), Some(1));
+    let text = String::from_utf8([utf8.stdout.clone(), utf8.stderr.clone()].concat()).unwrap();
+    assert!(text.contains("AFE problem(s) in ozzλ.xlsx"), "{text}");
     assert_eq!(utf8.status.code(), plain.status.code());
     assert_eq!(utf8.stdout, plain.stdout);
     assert_eq!(utf8.stderr, plain.stderr);

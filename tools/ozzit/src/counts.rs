@@ -37,7 +37,9 @@ use std::{
 
 pub const REPOSITORY: &str = "ryanduguid/Ozzit";
 const TIMEOUT: Duration = Duration::from_secs(30);
-/// `re` sets no backtrack limit, so running a pattern cannot fail.
+/// Only the sweep phrases use fancy-regex's own engine, for 2 fixed-width
+/// lookbehinds; it hands every other pattern, and the rest of those 2, to
+/// `regex`, so running a pattern cannot fail.
 const EXECUTION: &str = "regular expression execution";
 const REGISTER: &str = "tools/ozzit/src/counts.rs";
 const BANNER: &str = r#"<title id="t">Ozzit: (?P<functions>\d+) native Excel LAMBDAs\."#;
