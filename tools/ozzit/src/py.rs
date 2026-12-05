@@ -488,9 +488,9 @@ pub fn parse_float(s: &str) -> Result<f64, String> {
     };
     let lower = body.to_ascii_lowercase();
     if matches!(lower.as_str(), "inf" | "infinity" | "nan") {
-        return format!("{sign}{lower}")
+        return Ok(format!("{sign}{lower}")
             .parse::<f64>()
-            .map_err(|_| invalid());
+            .expect("inf, infinity and nan parse"));
     }
     // Digits with single underscores between them, an optional fraction and
     // an optional exponent: the grammar float() accepts.
@@ -617,10 +617,10 @@ pub enum OsStyle {
 }
 
 fn strip_os_suffix(message: &str) -> &str {
-    match message.rfind(" (os error ") {
-        Some(i) => &message[..i],
-        None => message,
-    }
+    // Only OS errors reach here, and std always ends their text with this.
+    message
+        .rfind(" (os error ")
+        .map_or(message, |i| &message[..i])
 }
 
 #[cfg(windows)]
@@ -778,9 +778,12 @@ impl PyPath {
     }
 
     pub fn is_absolute(&self) -> bool {
-        if cfg!(windows) {
+        #[cfg(windows)]
+        {
             self.anchor.len() > 2 || self.anchor.starts_with("\\\\")
-        } else {
+        }
+        #[cfg(not(windows))]
+        {
             !self.anchor.is_empty()
         }
     }
@@ -796,14 +799,18 @@ impl std::fmt::Display for PyPath {
 pub fn resolve(path: &Path) -> PathBuf {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let resolved = std::fs::canonicalize(&absolute).unwrap_or(absolute);
-    let text = resolved.to_string_lossy();
-    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
-        PathBuf::from(format!(r"\\{rest}"))
-    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
-        PathBuf::from(rest)
-    } else {
-        resolved
+    // Only Windows canonicalises to a verbatim path.
+    #[cfg(windows)]
+    {
+        let text = resolved.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
     }
+    resolved
 }
 
 /// A `datetime.date`.
@@ -873,13 +880,12 @@ impl Date {
         if !(1..=MAX_DATE.ordinal()).contains(&ordinal) {
             return None;
         }
-        // Estimate the year, then correct it.
+        // Estimate the year, then correct it upwards. The estimate is never
+        // too high: the days before year y + 1 are under 365.2425 * y + 1, so
+        // an ordinal in year y gives (ordinal - 1) * 400 / 146_097 < y.
         let mut year = ((ordinal - 1) * 400 / 146_097 + 1) as i32;
         while days_before_year(year + 1) < ordinal {
             year += 1;
-        }
-        while days_before_year(year) >= ordinal {
-            year -= 1;
         }
         let mut rest = ordinal - days_before_year(year);
         let mut month = 1;

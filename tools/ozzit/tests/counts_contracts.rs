@@ -932,3 +932,180 @@ fn sync_counts_leaves_a_wrong_statement_naming_a_release_failing() {
     fails_with(&output, &[&format!("the {what} says {wrong} functions")]);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), changed);
 }
+
+#[test]
+fn a_tag_number_too_large_to_order_is_no_release() {
+    let tags = ["v99999999999999999999.0.0".to_owned(), "v1.2.3".to_owned()];
+    assert_eq!(counts::newest_release(&tags).as_deref(), Some("1.2.3"));
+}
+
+#[test]
+fn a_tag_whose_index_cannot_be_read_skips_its_sizes_or_fails_when_strict() {
+    let f = Fixture::new();
+    let mut tags = Git(&root()).tags().unwrap();
+    tags.push("v0.0.1".into());
+    let releases = Overlay {
+        tags: Some(Ok(tags)),
+        ..Overlay::default()
+    };
+    let output = f.check_with(&unchecked(), &releases, false);
+    passes(&output);
+    assert!(
+        output
+            .out
+            .iter()
+            .any(|line| line.starts_with("SKIP: v0.0.1's sizes not looked for: git show")),
+        "{:?}",
+        output.out
+    );
+    fails_with(
+        &f.check_with(&unchecked(), &releases, true),
+        &["FAIL: v0.0.1: its sizes could not be read: git show"],
+    );
+}
+
+#[test]
+fn an_undecodable_tracked_file_fails_the_sweep() {
+    let f = Fixture::new();
+    std::fs::write(f.path().join("notes.md"), b"\xff").unwrap();
+    let mut tracked = counts::EXEMPT
+        .iter()
+        .map(|(file, _)| (*file).to_owned())
+        .collect::<Vec<_>>();
+    tracked.push("notes.md".into());
+    let releases = Overlay {
+        tracked: Some(Ok(tracked)),
+        ..Overlay::default()
+    };
+    fails_with(
+        &f.check_with(&unchecked(), &releases, false),
+        &["FAIL: 'utf-8' codec can't decode byte 0xff in position 0"],
+    );
+}
+
+#[test]
+fn an_index_row_without_a_module_counts_in_no_module() {
+    let f = Fixture::new();
+    f.append("functions.csv", "oz.Strayλ");
+    let output = f.check();
+    assert_eq!(output.code, 1);
+    assert!(
+        !output.out.iter().any(|line| line.contains("module table")),
+        "{:?}",
+        output.out
+    );
+}
+
+/// Replace the `help` count of the registered statement `what` in `file`.
+fn restate_help(f: &Fixture, file: &str, what: &str, word: &str) {
+    let (_, _, _, pattern) = counts::STATEMENTS
+        .iter()
+        .find(|(place, w, _, _)| *place == file && *w == what)
+        .unwrap();
+    let path = f.path().join(file);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let range = re(&counts::regex(pattern))
+        .captures(&text)
+        .unwrap()
+        .unwrap()
+        .name("help")
+        .unwrap()
+        .range();
+    std::fs::write(
+        &path,
+        format!("{}{word}{}", &text[..range.start], &text[range.end..]),
+    )
+    .unwrap();
+}
+
+#[test]
+fn sync_counts_writes_a_count_stated_as_a_word_as_a_word() {
+    let capital = |word: &str| word[..1].to_uppercase() + &word[1..];
+    let (_, _, release) = latest();
+    let (_, main) = main_index();
+    assert!(release.max(main) < 9);
+    let f = Fixture::new();
+    restate_help(
+        &f,
+        "README.md",
+        "introduction",
+        &capital(WORDS[release + 1]),
+    );
+    restate_help(
+        &f,
+        "docs/workbook-use.md",
+        "help tables oz.txt holds",
+        WORDS[main + 1],
+    );
+    let output = counts::sync_with(f.path(), &Overlay::default());
+    passes(&output);
+    changed(
+        &output,
+        "README.md:",
+        &format!(
+            "{} to {}",
+            capital(WORDS[release + 1]),
+            capital(WORDS[release])
+        ),
+    );
+    changed(
+        &output,
+        "docs/workbook-use.md:",
+        &format!("{} to {}", WORDS[main + 1], WORDS[main]),
+    );
+}
+
+#[test]
+fn sync_counts_refuses_two_statements_claiming_one_count() {
+    let f = Fixture::new();
+    let (version, functions, help) = latest();
+    let line = f.append(
+        "README.md",
+        &format!(
+            "It does not need all {} functions and {help} named help tables in release v{version}.",
+            functions + 1
+        ),
+    );
+    let output = counts::sync_with(f.path(), &Overlay::default());
+    assert_eq!(
+        output.out,
+        [format!(
+            "FAIL: README.md:{line} and README.md:{line} overlap; fix the register in tools/ozzit/src/counts.rs"
+        )]
+    );
+    assert_eq!(output.code, 1);
+}
+
+#[test]
+fn the_sync_command_takes_at_most_one_root() {
+    let output = counts::sync(&["a".into(), "b".into()]);
+    assert_eq!(
+        output.err,
+        ["FAIL: usage: ozzit sync_counts [repository-root]"]
+    );
+    let empty = tempfile::tempdir().unwrap();
+    let output = counts::sync(&[empty.path().display().to_string()]);
+    assert_eq!(output.code, 1);
+    assert!(output.out[0].starts_with("FAIL: "), "{:?}", output.out);
+}
+
+#[cfg(unix)]
+#[test]
+fn verify_counts_reports_missing_gh_and_git_as_skips_off_ci() {
+    let empty = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ozzit"))
+        .args(["verify_counts", &root().display().to_string()])
+        .env("PATH", empty.path())
+        .env("GITHUB_REPOSITORY", counts::REPOSITORY)
+        .env("GH_TOKEN", "not used")
+        .env_remove("GITHUB_ACTIONS")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    for line in [
+        "SKIP: About description not read: gh is not installed",
+        "SKIP: release statements not checked: the release tags could not be read: git is not installed",
+    ] {
+        assert!(stdout.lines().any(|l| l == line), "{line}: {stdout}");
+    }
+}
