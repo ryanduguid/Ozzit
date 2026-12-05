@@ -374,7 +374,6 @@ fn replace_atomically_with(
 }
 
 #[cfg(test)]
-#[path = "common/retirement_tests.rs"]
 mod retirement_tests;
 
 pub fn resolve_target(part: &str, target: &str) -> String {

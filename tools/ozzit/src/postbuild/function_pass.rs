@@ -461,10 +461,13 @@ fn refresh_index(
             .iter()
             .map(|c| (c.name.clone(), c.module.clone()))
             .collect();
-        if let Some(text) = compiler::render_index(&path.fs(), book, &modules)? {
-            write_bytes(&path.fs(), text.as_bytes())?;
-            return Ok(true);
-        }
+        // The pass runs only when `index_state` found none of its names in the
+        // index, and `compile_book` has just added them all to the book, so the
+        // rendered index always differs from the file.
+        let text = compiler::render_index(&path.fs(), book, &modules)?
+            .expect("the pass adds names the index lacks");
+        write_bytes(&path.fs(), text.as_bytes())?;
+        return Ok(true);
     } else if let Some(path) = given {
         notes.push(format!("note: {path} not found, index not updated"));
     }

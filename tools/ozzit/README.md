@@ -74,7 +74,7 @@ retain exact presentation edits, refusals, path resolution and idempotency.
 `sanitise_workbook` is native only. Its 14 former Python test contracts run in
 `tests/sanitise_retirement.rs` and a private cell-pattern unit test. The 33-case
 replay remains unchanged. The remaining Python helper module is retired too:
-its 13 writer, permission and raw-text contracts map to `src/common_retirement.rs`
+its 13 writer, permission and raw-text contracts map to `src/common/retirement_tests.rs`
 and `tests/writer_retirement.rs`. Native tests exercise real temporary files,
 partial-write errors, panic unwinding, regular-file replacement refusal and
 platform permissions. Native stages remain open; Python's buffered-close fault
@@ -92,7 +92,7 @@ to `verify_sources`; its original test follows it. All 10 unrelated comparison
 tests remain. The obsolete Python compiler import lifecycle test is retired.
 
 `verify_cache` and its exclusive OPC helper are native only. Their 26 former
-test contracts run in `src/cache_retirement.rs`, with physical command refusals
+test contracts run in `src/cache/retirement_tests.rs`, with physical command refusals
 in `tests/cache_retirement_cli.rs`. Fake runners check the complete launch,
 600-second deadline, temporary-dump cleanup and unchanged workbook bytes.
 All 8 typed error-code combinations and the 12 original cases at exactly
