@@ -1,7 +1,7 @@
-# Codecov reports coverage for the README badge and holds it at 100%: the
-# project status fails below that, and so does the patch status for any change
-# that leaves a line it adds or changes untested. Both fail when CI fails.
-# Codecov posts no comments.
+# Codecov reports the Python and Rust coverage for the README badge and holds
+# it at 100%: the project status fails below that, and so does the patch status
+# for any change that leaves a line it adds or changes untested. Both fail when
+# CI fails. Codecov posts no comments.
 coverage:
   round: down
   status:

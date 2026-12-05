@@ -203,11 +203,12 @@ jobs:
           retention-days: 1
 
   # The upload runs apart from the tests so the OIDC token is never available
-  # while test code runs. It is exempt from verify-gates: main requires
-  # Codecov's own project check, which codecov.yml holds at 100%.
+  # while test code runs. It uploads the Python and Rust reports under their
+  # own flags. It is exempt from verify-gates: main requires Codecov's own
+  # project check, which codecov.yml holds at 100% across both.
   codecov:
     name: upload coverage to Codecov
-    needs: coverage
+    needs: [coverage, rust-coverage]
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -225,6 +226,17 @@ jobs:
         with:
           use_oidc: true
           files: coverage-codecov.xml
+          flags: python
+          disable_search: true
+          fail_ci_if_error: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-rust
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage-rust.lcov
+          flags: rust
           disable_search: true
           fail_ci_if_error: true
 
@@ -256,10 +268,11 @@ jobs:
           cargo deny --locked --config "$GITHUB_WORKSPACE/deny.toml" check licenses sources
           cargo deny --locked --config "$GITHUB_WORKSPACE/deny.toml" --manifest-path fuzz/Cargo.toml check licenses sources
 
-  # Holds the native tools' tests to their measured line coverage. It sits with
-  # the CI-only jobs because it needs cargo-llvm-cov, which the contributor
-  # commands above do not. The floor is the measured line coverage, rounded down
-  # (95.75% on 3 November 2026). Raise it with the tests, never lower it to pass.
+  # Fails on any line the native tools' tests leave unrun and keeps the report
+  # for the Codecov upload. It counts uncovered lines as the report does; the
+  # summary's line percentage counts lines another way and read 98.87% on
+  # 6 December 2026 with every reported line run. It sits with the CI-only jobs
+  # because it needs cargo-llvm-cov, which the contributor commands above do not.
   rust-coverage:
     timeout-minutes: 30
     runs-on: ubuntu-latest
@@ -289,4 +302,11 @@ jobs:
         env:
           # The VERSION gate's base, as in rust.
           VERSION_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
-        run: cargo llvm-cov --locked --manifest-path tools/ozzit/Cargo.toml --fail-under-lines 95
+        run: cargo llvm-cov --locked --manifest-path tools/ozzit/Cargo.toml --fail-uncovered-lines 0 --lcov --output-path coverage-rust.lcov
+      - name: Keep the Rust coverage report for the Codecov upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust
+          path: coverage-rust.lcov
+          if-no-files-found: error
+          retention-days: 1

@@ -1080,20 +1080,16 @@ fn corrupt_deflate_data_is_refused_as_zipfile_refuses_it() {
 fn a_shipped_name_without_a_comment_takes_the_declared_comment() {
     let mut name = compiled("oz.Alpha");
     name.comment = "Note".into();
-    let result = compiler::insert_names(
-        "<definedNames><definedName name=\"oz.Aa\">1</definedName><definedName name=\"oz.Alpha\">3</definedName></definedNames>",
+    let (book, changed) = compiler::apply(
+        "<definedNames><definedName name=\"oz.Alpha\"> 3 </definedName></definedNames>",
         &[name],
     )
     .unwrap();
-    let doc = roxmltree::Document::parse(&result).unwrap();
-    let alpha = doc
-        .root_element()
-        .children()
-        .filter(|n| n.is_element())
-        .nth(1)
-        .unwrap();
-    assert_eq!(alpha.attribute("comment"), Some("Note"));
-    assert_eq!(alpha.text(), Some("3"));
+    assert_eq!(
+        book,
+        "<definedNames><definedName name=\"oz.Alpha\" comment=\"Note\"> 3 </definedName></definedNames>"
+    );
+    assert_eq!(changed, ["oz.Alpha"]);
 }
 #[test]
 fn an_oversized_character_reference_in_a_name_is_refused() {
