@@ -1374,3 +1374,179 @@ fn parser_rejects_the_remaining_original_incomplete_commands() {
         assert!(!output.err.is_empty());
     }
 }
+
+#[test]
+fn a_current_bundle_listing_only_legacy_checksums_is_refused() {
+    let fixture = Fixture::new();
+    let output = fixture.output("bundle");
+    fixture.create(&output).unwrap();
+    let legacy = LEGACY_CHECKSUMMED.map(|name| (name.into(), sha256(&output.join(name)).unwrap()));
+    fs::write(output.join("SHA256SUMS"), checksum_bytes(&legacy)).unwrap();
+    assert_eq!(
+        verify_bundle(&output, &fixture.root, false).unwrap_err(),
+        "SHA256SUMS has an unexpected inventory"
+    );
+}
+
+#[test]
+fn a_missing_candidate_licence_publishes_nothing() {
+    let fixture = Fixture::new();
+    fs::remove_file(fixture.root.join("NOTICE")).unwrap();
+    let output = fixture.output("bundle");
+    assert_eq!(
+        fixture.create(&output).unwrap_err(),
+        "candidate NOTICE must be a regular file"
+    );
+    fixture.assert_no_bundle(&output);
+}
+
+#[test]
+fn a_staged_asset_lost_before_hashing_publishes_nothing() {
+    let fixture = Fixture::new();
+    let output = fixture.output("bundle");
+    let lose_notice = |root: &Path, staged: &Path| {
+        fs::remove_file(staged.with_file_name("NOTICE")).unwrap();
+        fixture_gates(root, staged)
+    };
+    let error = fixture
+        .create_with(&output, (lose_notice, verify_bundle))
+        .unwrap_err();
+    assert!(
+        error.starts_with("[Errno 2] ") && error.contains("NOTICE"),
+        "{error}"
+    );
+    fixture.assert_no_bundle(&output);
+}
+
+#[test]
+fn a_relative_output_is_resolved_against_the_working_directory() {
+    let fixture = Fixture::new();
+    let output = Path::new("ozzit-missing-parent").join("bundle");
+    assert!(!Path::new("ozzit-missing-parent").exists());
+    assert_eq!(
+        fixture.create(&output).unwrap_err(),
+        "release bundle parent must be an existing non-symlink directory"
+    );
+    fixture.assert_no_bundle(&fixture.output("bundle"));
+}
+
+#[cfg(unix)]
+fn set_mode(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unwritable_output_parent_refuses_staging() {
+    let fixture = Fixture::new();
+    let parent = fixture.output("locked");
+    fs::create_dir(&parent).unwrap();
+    set_mode(&parent, 0o555);
+    let result = fixture.create(&parent.join("bundle"));
+    set_mode(&parent, 0o755);
+    // tempfile names the directory it tried to create.
+    let error = result.unwrap_err();
+    let tried = format!("{}/.bundle-", display(&parent));
+    assert!(
+        error.starts_with("Permission denied (os error 13)") && error.contains(&tried),
+        "{error}"
+    );
+    assert_eq!(names(&parent), Vec::<String>::new());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_failed_rename_reports_the_staging_directory() {
+    let fixture = Fixture::new();
+    let parent = fixture.output("out");
+    fs::create_dir(&parent).unwrap();
+    let staged = Cell::new(None);
+    let lock_parent = |dir: &Path, root: &Path, semantics: bool| {
+        staged.set(Some(dir.to_path_buf()));
+        let result = verify_bundle(dir, root, semantics);
+        set_mode(dir.parent().unwrap(), 0o555);
+        result
+    };
+    let result = fixture.create_with(&parent.join("bundle"), (fixture_gates, lock_parent));
+    set_mode(&parent, 0o755);
+    let staged = staged.take().unwrap();
+    assert_eq!(
+        result.unwrap_err(),
+        format!(
+            "[Errno 13] Permission denied: {}",
+            py::repr_str(&display(&staged))
+        )
+    );
+    assert!(!parent.join("bundle").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unlistable_bundle_is_refused_with_its_path() {
+    let fixture = Fixture::new();
+    let output = fixture.output("bundle");
+    fixture.create(&output).unwrap();
+    set_mode(&output, 0o000);
+    let result = verify_bundle(&output, &fixture.root, false);
+    set_mode(&output, 0o755);
+    assert_eq!(
+        result.unwrap_err(),
+        format!(
+            "[Errno 13] Permission denied: {}",
+            py::repr_str(&display(&output))
+        )
+    );
+}
+
+#[test]
+fn a_workbook_at_a_checkout_path_takes_that_path_s_name() {
+    let fixture = Fixture::new();
+    let functions = fixture.root.join("functions.csv");
+    let shown = py::resolve(&functions).display().to_string();
+    assert_eq!(
+        normalise_gate_output(&format!("read {shown}"), &fixture.root, &functions),
+        "read functions.csv"
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn git_and_gate_processes_report_as_subprocess_does() {
+    let git = |dump: Dump| git_output_with(Path::new("."), &["status"], move |_, _, _, _| Ok(dump));
+    assert_eq!(
+        git(Dump::TimedOut).unwrap_err(),
+        "Command '['git', 'status']' timed out after 30 seconds"
+    );
+    assert_eq!(
+        git(Dump::NotFound).unwrap_err(),
+        "[Errno 2] No such file or directory: 'git'"
+    );
+    let args = vec!["verify_workbook".to_string()];
+    assert_eq!(
+        gate_result("ozzit", args.clone(), Dump::TimedOut).unwrap_err(),
+        "Command '['ozzit', 'verify_workbook']' timed out after 120 seconds"
+    );
+    assert_eq!(
+        run_gate("ozzit-missing-gate-program", args, Path::new(".")).unwrap_err(),
+        "[Errno 2] No such file or directory: 'ozzit-missing-gate-program'"
+    );
+    assert_eq!(
+        run_gate("git", vec!["--version".into()], Path::new(".")).map(|(code, _)| code),
+        Ok(0)
+    );
+}
+
+#[test]
+fn an_ambiguous_long_option_names_the_whole_argument() {
+    let args = ["create", "--=x"].map(String::from);
+    let output = parse(&args).unwrap_err();
+    assert_eq!(output.code, 2);
+    assert!(
+        output.err[0].ends_with(
+            "error: ambiguous option: --=x could match --help, --version, --source-commit, --output"
+        ),
+        "{:?}",
+        output.err
+    );
+}

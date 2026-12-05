@@ -35,22 +35,25 @@ impl Shared {
     fn bytes_at(&self, at: u64, len: u64) -> Result<Vec<u8>> {
         // A recorded size is no promise of that many bytes: allocate what is there.
         let len = len.min(self.len()?.saturating_sub(at));
-        let len = usize::try_from(len).map_err(|_| "ZIP member is too large".to_string())?;
-        let mut out = vec![0; len];
-        let mut filled = 0;
-        while filled < len {
-            let from = at
-                .checked_add(filled as u64)
-                .ok_or("ZIP offset is too large")?;
-            match self.read_at(&mut out[filled..], from) {
-                Ok(0) => break,
-                Ok(n) => filled += n,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(e.to_string()),
-            }
-        }
-        out.truncate(filled);
+        let capacity = usize::try_from(len).map_err(|_| "ZIP member is too large".to_string())?;
+        let mut out = Vec::with_capacity(capacity);
+        // `read_to_end` retries interrupted reads and stops at the end of the file.
+        let read = At { file: self, at }.take(len).read_to_end(&mut out);
+        read.map_err(|e| e.to_string())?;
         Ok(out)
+    }
+}
+
+/// A reader of `Shared` from a moving offset; `at + len` never passes the file's length.
+struct At<'a> {
+    file: &'a Shared,
+    at: u64,
+}
+impl Read for At<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.file.read_at(buf, self.at)?;
+        self.at += n as u64;
+        Ok(n)
     }
 }
 
@@ -169,9 +172,9 @@ fn end_record64(file: &Shared, size: u64, offset: u64, location: u64) -> Result<
         return Ok((size, offset, location));
     };
     // A short read is Python's OSError, which `_RealGetContents` reports as not a ZIP file.
-    let read = |at, len: u64| match file.bytes_at(at, len) {
-        Ok(data) if data.len() as u64 == len => Ok(data),
-        _ => Err(NOT_ZIP.to_string()),
+    let read = |at, len: u64| {
+        let data = file.bytes_at(at, len).ok();
+        data.filter(|data| data.len() as u64 == len).ok_or(NOT_ZIP)
     };
     let data = read(locator, 20)?;
     if !data.starts_with(b"PK\x06\x07") {
@@ -269,11 +272,8 @@ fn zip_name(flags: u16, name: &[u8]) -> Result<String> {
 /// `_sanitize_filename`: end at the first NUL; Windows separators become "/".
 fn sanitize(name: &str) -> String {
     let name = name.split('\0').next().unwrap_or_default();
-    if cfg!(windows) {
-        name.replace('\\', "/")
-    } else {
-        name.to_owned()
-    }
+    // `os.sep` becomes "/"; on POSIX that replacement changes nothing.
+    name.replace(std::path::MAIN_SEPARATOR, "/")
 }
 
 /// `ZipInfo._decodeExtra`: ZIP64 sizes and offset, and the Unicode Path field.
