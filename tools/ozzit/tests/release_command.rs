@@ -149,3 +149,22 @@ fn the_release_command_checks_its_own_checkout_before_each_subcommand() {
     );
     assert!(!checkout.root.parent().unwrap().join("new").exists());
 }
+
+#[test]
+fn a_binary_outside_any_checkout_uses_the_working_directory() {
+    let checkout = Checkout::new();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let exe = elsewhere.path().join(checkout.exe.file_name().unwrap());
+    fs::copy(&checkout.exe, &exe).unwrap();
+    fs::write(checkout.root.join("untracked.txt"), b"").unwrap();
+    let output = Command::new(&exe)
+        .args(["prepare_release_bundle", "verify", "--bundle", "absent"])
+        .current_dir(&checkout.root)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap().trim_end(),
+        "ERROR: candidate checkout must be clean before staging a release bundle"
+    );
+}
