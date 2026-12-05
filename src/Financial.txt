@@ -38,17 +38,17 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "DBλ→Fixed declining balance depreciation for one asset or asset class¶" & 
     "DDBλ→Double-declining balance depreciation for one asset or asset class¶" & 
     "VDBλ→Variable declining balance depreciation for one asset or asset class¶" & 
-                                           "DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate. A modelling schedule, not a tax calculation.¶" & 
-                                           "PrimeCostλ→Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶" & 
+                                           "DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of straight-line. A modelling schedule, not a tax calculation.¶" & 
+                                           "PrimeCostλ→Straight-line depreciation schedule for one asset or class, in whole years. A modelling schedule, not a tax calculation.¶" & 
                                            "→¶" & 
                                            "AUSTRALIAN TAX→¶" & 
                                            "GSTAddλ            →Adds GST to one or more GST-exclusive amounts.¶" &
-                                           "MarginSchemeGSTλ   →GST under the margin scheme: 1/11 of the consideration less the margin base, nil for no margin¶" & 
+                                           "MarginSchemeGSTλ   →Margin scheme GST: 1/11 of the consideration less margin base, nil for none¶" & 
                                            "GSTExtractλ        →Returns the GST contained in one or more GST-inclusive amounts.¶" &
                                            "LEASES (AASB 16)   →¶" &
                                            "LeaseLiabilityλ    →Present value of the lease payments that are not paid at the commencement date¶" &
-                                           "LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing rows¶" &
-                                           "LeaseRemeasureλ    →Remeasures a lease liability for revised payments and adjusts the right-of-use asset¶" &
+                                           "LeaseScheduleλ     →Unwinds a lease liability into opening, payment, interest and closing¶" &
+                                           "LeaseRemeasureλ    →Remeasures a lease liability for revised payments, adjusting the right-of-use asset¶" &
                                            "ROUScheduleλ       →Depreciates a right-of-use asset in a straight line over the lease term¶" &
                                            "→¶" &
                                            "RATES              →¶" &
@@ -69,40 +69,42 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "PAYGWithholdingλ   →Amount to withhold from a payment under the ATO's Schedule 1 formulas¶" &
                                            "→¶" &
                                            "FINANCE CONTRACTS  →¶" &
-                                           "LeaseJournalλ      →Journal lines for an AASB 16 lease from its liability and right-of-use schedules¶" &
-                                           "HPScheduleλ        →Hire purchase or chattel mortgage schedule in cents, the last payment taking the rounding¶" &
+                                           "LeaseJournalλ      →Journal lines for an AASB 16 lease from its liability and ROU schedules¶" &
+                                           "HPScheduleλ        →Hire purchase or chattel mortgage schedule in cents, last payment takes rounding¶" &
                                            "HPJournalλ         →Journal lines for a hire purchase or chattel mortgage from its schedule¶" &
-                                           "FinanceCompareλ    →Present value of each option's cash flows, such as a lease, hire purchase or loan, pre-tax¶" &
+                                           "FinanceCompareλ    →Present value of each option's cash flows, (lease, hire purchase, loan), pre-tax¶" &
                                            "→¶" &
                                            "CAPITAL GAINS      →¶" &
-                                           "CGTParcelsλ        →Capital gain or loss on each parcel a sale takes, first in, first out, with the 12-month test¶" &
-                                           "NetCapitalGainλ    →Net capital gain after capital losses and the CGT discount, for 2025-26 or 2026-27¶" &
+                                           "CGTParcelsλ        →Capital gain or loss on each parcel sold, first in first out, with the 12-month test¶" &
+                                           "NetCapitalGainλ    →Net capital gain after capital losses and the CGT discount, 2025-26 or 2026-27¶" &
                                            "→¶" &
                                            "INCOME TAX         →¶" &
-                                           "IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2026-27, before the Medicare levy and offsets¶" &
-                                           "ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm profit allocation¶" &
+                                           "IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2026-27, before Medicare levy and offsets¶" &
+                                           "ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm allocation¶" &
                                            "→¶" &
                                            "DIVISION 7A        →¶" &
-                                           "Div7AMinRepaymentλ →Division 7A minimum yearly repayment from the unpaid balance, benchmark rate and remaining term¶" &
-                                           "Div7AScheduleλ     →Division 7A loan schedule by income year: minimum repayment, interest, principal, shortfall and closing balance¶" &
+                                           "Div7AMinRepaymentλ →Division 7A minimum yearly repayment from balance, benchmark rate and remaining term¶" &
+                                           "Div7AScheduleλ     →Division 7A loan schedule: minimum repayment, interest, principal, shortfall, closing balance¶" &
                                            "→¶" &
                                            "FRINGE BENEFITS TAX→¶" &
-                                           "FBTGrossUpλ        →Grossed-up taxable value of type 1 or type 2 fringe benefits at the 47% FBT rate¶" &
+                                           "FBTGrossUpλ        →Grossed-up taxable value of type 1 or 2 fringe benefits at the 47% FBT rate¶" &
                                            "FBTCarStatutoryλ   →Car benefit taxable value, statutory formula method¶" &
                                            "FBTCarCostλ        →Car benefit taxable value, operating cost method¶" &
                                            "RedundancyTaxFreeλ →Tax-free part of a genuine redundancy or early retirement scheme payment¶" &
                                            "ETPTaxλ            →Employment termination payment split at the ETP and whole-of-income caps, with the most tax¶" &
+                                           "FBTMealSplitλ      →Meal entertainment, 50/50 split: taxable value, non-deductible amount, GST credit lost¶" &
+                                           "FBTMealActualλ     →Meal entertainment, actual cost: taxable value, non-deductible amount, GST credit lost¶" &
                                            "→¶" &
                                            "DEPRECIATION POOLS →¶" &
-                                           "LowValuePoolλ      →Low-value pool roll-forward: opening, decline in value, closing and assessable rows for each income year¶" &
-                                           "SmallBusinessPoolλ →General small business pool roll-forward: opening, deduction, closing and assessable rows for each income year¶" &
+                                           "LowValuePoolλ      →Low-value pool roll-forward: opening, decline, closing and assessable rows by year¶" &
+                                           "SmallBusinessPoolλ →Small business pool roll-forward: opening, deduction, closing and assessable rows by year¶" &
                                            "→¶" &
                                            "INDEXING AND DEBT  →¶" &
                                            "IndexFactorλ       →Cumulative index factor for each period from its rate¶" &
                                            "BulletLoanλ        →Bullet loan with cash or capitalised (PIK) interest¶" &
                                            "→¶" &
                                            "VALUATION          →¶" &
-                                           "FCFFBridgeλ        →Free cash flow to the firm from EBIT, tax, depreciation, capital expenditure and working capital¶" &
+                                           "FCFFBridgeλ        →Free cash flow to the firm from EBIT, tax, depreciation, capex and working capital¶" &
                                            "WACCλ              →Weighted average cost of capital with a CAPM cost of equity¶" &
                                            "SensitivityGridλ   →Two-way sensitivity grid from a calculation and its row and column values¶" &
                                            "→¶" &
@@ -115,7 +117,7 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "SUPERANNUATION     →¶" &
                                            "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" &
-                                           "Division296Projectionλ→Division 296 tax by income year from 2026-27, later thresholds indexed from the CPI given¶" &
+                                           "Division296Projectionλ→Division 296 tax by income year from 2026-27, thresholds indexed by the CPI given¶" &
                                            "→¶" &
                                            "TAX OFFSETS        →¶" &
                                            "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
@@ -2306,7 +2308,7 @@ PrimeCostλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →PrimeCostλ(Cost, Life)¶" &
-                            "DESCRIPTION:   →Straight-line depreciation schedule for one asset or asset class, in whole years. A modelling schedule, not a tax calculation.¶" &
+                            "DESCRIPTION:   →Straight-line depreciation schedule for one asset or class, in whole years. A modelling schedule, not a tax calculation.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/depreciation-comparison.md¶" &
                             "VERSION:       →27 Sep 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -4337,6 +4339,182 @@ ETPTaxλ = LAMBDA(
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( NOT( ValidTaxable?), 3, IF( NOT( ValidYear?), 4, IF( NOT( ValidAge?), 5, IF( NOT( ValidOther?), 6, IF( NOT( ValidExcluded?), 7, IF( NOT( ValidUsed?), 8, 1))))))),
         CHOOSE( Return, Result, Help, TaxableMessage, YearMessage, AgeMessage, OtherMessage, ExcludedMessage, UsedMessage)
+    )
+);
+
+
+
+/*  FUNCTION NAME:  FBTMealSplitλ
+    DESCRIPTION:*//**Meal entertainment under the 50/50 split method: the FBT taxable value, the amount with no income tax deduction and the GST credit lost, FBTAA s 37BA, ITAA 1936 s 51AEA, GST Act s 69-5(3A), unrounded*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026), read 5 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html
+                    s 37AA: the employer may elect that Division 9A applies; s 37BA: unless the employer
+                    elects the 12 week register method (Subdivision C), the total taxable value of meal
+                    entertainment fringe benefits for the FBT year is 50% of the expenses incurred in
+                    providing meal entertainment for the year; s 37AB: employee and associate contributions
+                    not reimbursed by the employer are excluded from those expenses; s 37AC: the
+                    provision is a benefit whoever the recipient is, unless it is under a salary packaging
+                    arrangement; s 37AD: meal entertainment is food or drink entertainment and its
+                    accommodation or travel, or the payment of its expenses.
+                    Income Tax Assessment Act 1936, compilation 193 (1 October 2026), read 5 December 2026:
+                    https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html
+                    s 51AEA(1): if a meal entertainment fringe benefit arises in the FBT year, the employer
+                    elects under s 37AA and does not elect Subdivision C, a
+                    deduction equal to 50% of each expense incurred in providing meal entertainment is
+                    allowable, and no other deduction is.
+                    A New Tax System (Goods and Services Tax) Act 1999, compilation 96 (1 January 2026), read
+                    5 December 2026:
+                    https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html
+                    s 69-5(1): an acquisition is not a creditable acquisition to the extent it is a
+                    non-deductible expense; s 69-5(3A)(a): an acquisition is also a non-deductible expense
+                    to the extent that s 51AEA of the ITAA 1936 stops its deduction; s 69-25: the election
+                    for GST periods before the FBT election.
+                    ATO, GSTR 2001/3, read 5 December 2026: Example 20 (Xenia Ltd), meal entertainment of
+                    $5,500 under the 50/50 split method has potential input tax credits of 1/11 of $5,500,
+                    $500, and $250 is claimable; paragraph 109, the credits claimed in the year are
+                    adjusted to the proportion of the FBT return:
+                    https://www.ato.gov.au/law/view/document?DocID=GST/GSTR20013/NAT/ATO/00001
+                    ATO, 'Fringe benefits tax - a guide for employers', chapter 14, section 14.8, read
+                    5 December 2026: the 50:50 split taxable value is 50% of the expenses on meal
+                    entertainment for all people, employees, clients or others, including expenditure
+                    otherwise exempt, and the minor benefits exemption does not apply to it:
+                    https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00015
+*/
+FBTMealSplitλ = LAMBDA(
+//  Parameter Declaration
+    [Expense],
+    [ExpenseGST],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →FBTMealSplitλ(Expense, ExpenseGST)¶" &
+                            "DESCRIPTION:   →Meal entertainment under the 50/50 split method: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →Use the 50/50 election for an FBT year in which a meal entertainment¶               →fringe benefit arose. Include qualifying purchased meal entertainment¶               →for everyone, including clients and qualifying seminar meals.¶               →Use GST-inclusive expenditure and the GST otherwise creditable to the¶               →employer. Include GST-free costs with zero GST. Use this comparison¶               →only where the employer receives no employee or associate¶               →contributions.¶               →The three separate outputs are half the spending as FBT taxable value¶               →before gross-up, half as GST-inclusive spending denied by the¶               →entertainment rules and half the otherwise available GST credit lost.¶               →Do not add the last two amounts.¶               →The minor benefits exemption does not apply to the elected pool. Handle¶               →GST timing adjustments separately. Salary packaging, tax-exempt body¶               →entertainment, facility leasing and the register method are outside¶               →this calculation.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →5 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Expense        →(Required) The total expenses of the FBT year on meal entertainment, GST included, one number from 0 to under 10,000,000,000,000.¶" &
+                            "ExpenseGST     →(Required) Otherwise creditable GST in Expense, one number from 0 to Expense.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.FBTMealSplitλ(5500, 500)¶" &
+                            "→Result¶" &
+                            "→2750¶" &
+                            "→2750¶" &
+                            "→250¶" &
+                            "→=oz.FBTMealSplitλ(9900, 900)¶" &
+                            "→Result¶" &
+                            "→4950¶" &
+                            "→4950¶" &
+                            "→450",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( Expense), ISOMITTED( ExpenseGST)),
+    //  Every input is one number; an error passes so it shows
+        ValidExpense?,   IF( IFERROR( ROWS( Expense) * COLUMNS( Expense) > 1, FALSE), FALSE, IF( ISERROR( Expense), TRUE, AND( ISNUMBER( Expense), Expense >= 0, Expense < 1E13))),
+        ExpenseMessage, "Expense must be one number from 0 to under 10,000,000,000,000.",
+        ValidExpenseGST?, IF( IFERROR( ROWS( ExpenseGST) * COLUMNS( ExpenseGST) > 1, FALSE), FALSE, IF( ISERROR( ExpenseGST), TRUE, AND( ISNUMBER( ExpenseGST), ExpenseGST >= 0, ExpenseGST < 1E13))),
+        ExpenseGSTMessage, "ExpenseGST must be one number from 0 to under 10,000,000,000,000.",
+        ExpenseIn?,      IFERROR( ExpenseGST <= Expense, TRUE),
+        ExpenseInMessage, "ExpenseGST must not be more than Expense.",
+    //  Procedure - s 37BA: 50% of the expenses; s 51AEA(1): a deduction of 50%; s 69-5(3A)(a): the same share of the GST
+        Shown,          Expense + ExpenseGST,
+        Result,         IF( ISERROR( Shown), Shown, HSTACK( 0.5 * Expense, 0.5 * Expense, 0.5 * ExpenseGST)),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidExpense?), 3, IF( NOT( ValidExpenseGST?), 4, IF( NOT( ExpenseIn?), 5, 1)))),
+        CHOOSE( Return, Result, Help, ExpenseMessage, ExpenseGSTMessage, ExpenseInMessage)
+    )
+);
+
+
+/*  FUNCTION NAME:  FBTMealActualλ
+    DESCRIPTION:*//**Meal entertainment on actual cost: the FBT taxable value, the amount with no income tax deduction and the GST credit lost, ITAA 1997 ss 32-5 and 32-20, GST Act s 69-5(3)(f), unrounded*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026), read 5 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html
+                    Division 9A (ss 37A to 37CF) applies only if the employer elects it; without the
+                    election the entertainment is valued as the benefit it is (an expense payment,
+                    property, residual or other fringe benefit), and only benefits to employees and their
+                    associates are fringe benefits; the 50/50 split method and the register method do
+                    not apply.
+                    Income Tax Assessment Act 1997, compilation 268 (1 October 2026), read 5 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html
+                    s 32-5: no deduction under s 8-1 for a loss or outgoing in respect of providing
+                    entertainment; s 32-10: entertainment is entertainment by way of food, drink or
+                    recreation and its accommodation or travel; s 32-20: s 32-5 does not stop a deduction
+                    to the extent the entertainment is provided by way of a fringe benefit.
+                    A New Tax System (Goods and Services Tax) Act 1999, compilation 96 (1 January 2026), read
+                    5 December 2026:
+                    https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html
+                    s 69-5(1) and (3)(f): an acquisition is not a creditable acquisition to the extent it
+                    is not deductible because of Division 32 of the ITAA 1997.
+                    ATO, GSTR 2001/3, read 5 December 2026: paragraphs 97 to 99 and Example 19 (Archimedes
+                    Ltd): entertainment of $5,500 for employees is deductible with a credit of $500, and
+                    $4,400 for clients and for exempt benefits is not deductible, with no credit for the
+                    $400 in it; exempt benefits are not fringe benefits for this purpose:
+                    https://www.ato.gov.au/law/view/document?DocID=GST/GSTR20013/NAT/ATO/00001
+                    ATO, 'Calculating the taxable value of entertainment-related benefits', last updated
+                    6 March 2025, read 5 December 2026: the actual value method is the amount paid for the
+                    benefit of the employee, and only the entertainment for employees and their associates
+                    is subject to FBT:
+                    https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/entertainment-related-fringe-benefits/calculating-the-taxable-value-of-entertainment-related-benefits
+                    ATO, 'Fringe benefits tax - a guide for employers', chapter 14, section 14.9, read
+                    5 December 2026: an expense is income tax deductible only to the extent it is subject
+                    to FBT, and exempt minor benefits and exempt property benefits are not deductible:
+                    https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00015
+*/
+FBTMealActualλ = LAMBDA(
+//  Parameter Declaration
+    [FBTExpense],
+    [FBTGST],
+    [OtherExpense],
+    [OtherGST],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)¶" &
+                            "DESCRIPTION:   →Meal entertainment on actual cost: FBT taxable value, non-deductible amount and GST credit lost.¶NOTES!         →Use actual cost for purchased business meals where there is no Division¶               →9A election or employee or associate contribution. The employer could¶               →otherwise deduct the cost and claim any GST entered.¶               →Enter the GST-inclusive cost of taxable employee or associate benefits¶               →in FBTExpense only when cost equals taxable value. OtherExpense is only¶               →spending denied a deduction by the entertainment rules. Keep¶               →independently deductible non-FBT meals outside both buckets.¶               →Enter zero GST on GST-free costs. FBTGST is checked against FBTExpense.¶               →Only OtherGST is lost. Outputs are taxable value before gross-up,¶               →GST-inclusive spending denied by the entertainment rules and otherwise¶               →available GST credit lost. Do not add the last two amounts.¶               →Handle GST timing adjustments separately. Salary packaging, tax-exempt¶               →body entertainment, facility leasing and the register method are¶               →outside this calculation.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →5 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "FBTExpense     →(Required) The cost, GST included, of meal entertainment that is a fringe benefit, one number from 0 to under 10,000,000,000,000.¶" &
+                            "FBTGST         →(Required) Otherwise creditable GST in FBTExpense, one number from 0 to FBTExpense.¶" &
+                            "OtherExpense   →(Required) GST-inclusive spending denied a deduction by Division 32, one number from 0 to under 10,000,000,000,000.¶" &
+                            "OtherGST       →(Required) Otherwise creditable GST in OtherExpense, one number from 0 to OtherExpense.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.FBTMealActualλ(5500, 500, 4400, 400)¶" &
+                            "→Result¶" &
+                            "→5500¶" &
+                            "→4400¶" &
+                            "→400¶" &
+                            "→=oz.FBTMealActualλ(0, 0, 1100, 100)¶" &
+                            "→Result¶" &
+                            "→0¶" &
+                            "→1100¶" &
+                            "→100",
+                            "→", "¶"
+                        )),
+    //  Check inputs - Omitted required arguments
+        Help?,          OR( ISOMITTED( FBTExpense), ISOMITTED( FBTGST), ISOMITTED( OtherExpense), ISOMITTED( OtherGST)),
+    //  Every input is one number; an error passes so it shows
+        ValidFBTExpense?, IF( IFERROR( ROWS( FBTExpense) * COLUMNS( FBTExpense) > 1, FALSE), FALSE, IF( ISERROR( FBTExpense), TRUE, AND( ISNUMBER( FBTExpense), FBTExpense >= 0, FBTExpense < 1E13))),
+        FBTExpenseMessage, "FBTExpense must be one number from 0 to under 10,000,000,000,000.",
+        ValidFBTGST?,    IF( IFERROR( ROWS( FBTGST) * COLUMNS( FBTGST) > 1, FALSE), FALSE, IF( ISERROR( FBTGST), TRUE, AND( ISNUMBER( FBTGST), FBTGST >= 0, FBTGST < 1E13))),
+        FBTGSTMessage, "FBTGST must be one number from 0 to under 10,000,000,000,000.",
+        FBTExpenseIn?,      IFERROR( FBTGST <= FBTExpense, TRUE),
+        FBTExpenseInMessage, "FBTGST must not be more than FBTExpense.",
+        ValidOtherExpense?, IF( IFERROR( ROWS( OtherExpense) * COLUMNS( OtherExpense) > 1, FALSE), FALSE, IF( ISERROR( OtherExpense), TRUE, AND( ISNUMBER( OtherExpense), OtherExpense >= 0, OtherExpense < 1E13))),
+        OtherExpenseMessage, "OtherExpense must be one number from 0 to under 10,000,000,000,000.",
+        ValidOtherGST?,  IF( IFERROR( ROWS( OtherGST) * COLUMNS( OtherGST) > 1, FALSE), FALSE, IF( ISERROR( OtherGST), TRUE, AND( ISNUMBER( OtherGST), OtherGST >= 0, OtherGST < 1E13))),
+        OtherGSTMessage, "OtherGST must be one number from 0 to under 10,000,000,000,000.",
+        OtherExpenseIn?,      IFERROR( OtherGST <= OtherExpense, TRUE),
+        OtherExpenseInMessage, "OtherGST must not be more than OtherExpense.",
+    //  Procedure - s 32-20: the fringe benefit avoids the s 32-5 bar; OtherExpense is denied under s 32-5; s 69-5(3)(f): no credit on the rest
+        Shown,          FBTExpense + FBTGST + OtherExpense + OtherGST,
+        Result,         IF( ISERROR( Shown), Shown, HSTACK( FBTExpense, OtherExpense, OtherGST)),
+    //  Return Result, Help, or the message
+        Return,         IF( Help?, 2, IF( NOT( ValidFBTExpense?), 3, IF( NOT( ValidFBTGST?), 4, IF( NOT( FBTExpenseIn?), 5, IF( NOT( ValidOtherExpense?), 6, IF( NOT( ValidOtherGST?), 7, IF( NOT( OtherExpenseIn?), 8, 1))))))),
+        CHOOSE( Return, Result, Help, FBTExpenseMessage, FBTGSTMessage, FBTExpenseInMessage, OtherExpenseMessage, OtherGSTMessage, OtherExpenseInMessage)
     )
 );
 

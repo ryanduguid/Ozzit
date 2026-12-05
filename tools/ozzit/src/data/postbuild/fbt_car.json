@@ -15,14 +15,14 @@
  ],
  "about": {
   "Financial": [
-   "\"FBTGrossUpλ        →Grossed-up taxable value of type 1 or type 2 fringe benefits at the 47% FBT rate¶\"",
+   "\"FBTGrossUpλ        →Grossed-up taxable value of type 1 or 2 fringe benefits at the 47% FBT rate¶\"",
    null,
    19,
    "/*  FUNCTION NAME:  MarginSchemeGSTλ",
    [
     [
      "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate, writing the residual off in the final period. A modelling schedule, not a tax calculation.¶\"",
-     "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of the straight-line rate. A modelling schedule, not a tax calculation.¶\""
+     "\"DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of straight-line. A modelling schedule, not a tax calculation.¶\""
     ]
    ]
   ]

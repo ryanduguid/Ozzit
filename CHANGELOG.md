@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+Changes on `main` since the v3.11.0 cut. They reach the published workbook in the next
+release; until then v3.11.0 behaves as it did.
+
+### Added
+
+- `oz.FBTMealSplitλ(Expense, ExpenseGST)` applies the 50/50 election to all qualifying meal entertainment, including
+  qualifying seminar meals. Half the spending is FBT taxable value (FBTAA s 37BA), half is denied a deduction
+  (ITAA 1936 s 51AEA) and half the otherwise available GST credit is lost (GST Act s 69-5).
+- `oz.FBTMealActualλ(FBTExpense, FBTGST, OtherExpense, OtherGST)` returns the same 3 amounts under actual cost.
+  Enter taxable employee and associate benefits where cost equals taxable value (ITAA 1997 s 32-20). The second
+  bucket holds only spending denied a deduction under Division 32, such as ordinary client meals. Account separately
+  for independently deductible non-FBT meals. Both functions assume purchased business meals and no employee contributions.
+  `ozzit meal_entertainment` adds both functions.
+
+### Changed
+
+- The About table lists 185 functions, and 19 About rows are shorter to stay under the 8,000-character name limit.
+
 ## v3.11.0, 5 December 2026, termination pay
 
 Cut on 5 December 2026 from the changes on `main` since v3.10.0. It takes the library
