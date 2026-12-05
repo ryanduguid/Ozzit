@@ -1015,3 +1015,141 @@ fn module_help_and_invalid_options_do_not_access_inputs_or_write_destinations() 
         args.pop();
     }
 }
+
+#[test]
+fn a_payload_one_more_than_a_multiple_of_four_is_refused() {
+    let fixture = Fixture::new();
+    archive::write_deterministic(
+        &fixture.workbook,
+        &[(
+            "customXml/item1.xml".into(),
+            format!("<store>{}</store>", "A".repeat(101)).into_bytes(),
+        )]
+        .into(),
+    )
+    .unwrap();
+    assert_eq!(
+        afe::decode_store(&fixture.workbook).unwrap_err(),
+        "cannot decode AFE store: Invalid base64-encoded string: number of data characters (101) cannot be 1 more than a multiple of 4"
+    );
+}
+
+/// The sync fixture with its store replaced by `value`.
+fn sync_store(value: serde_json::Value) -> Fixture {
+    let fixture = Fixture::sync_fixture();
+    fixture.store(value, &["oz.Aλ", "oz.Bλ", "oz.Cλ", "oz.Zλ"]);
+    fixture
+}
+
+#[test]
+fn sync_refuses_a_workbook_without_the_store_part() {
+    let fixture = Fixture::new();
+    archive::write_deterministic(&fixture.workbook, &[("opaque.bin".into(), vec![1])].into())
+        .unwrap();
+    assert_eq!(
+        afe::sync(&fixture.workbook, &fixture.src).unwrap_err(),
+        "\"There is no item named 'customXml/item1.xml' in the archive\""
+    );
+}
+
+#[test]
+fn sync_refuses_stores_it_cannot_walk_as_python_did() {
+    let padding = "x".repeat(80);
+    for (value, error) in [
+        (serde_json::json!([padding]), "'files'"),
+        (serde_json::json!({"padding": padding}), "'files'"),
+        (
+            serde_json::json!({"files": ["Dates"], "padding": padding}),
+            "'str' object has no attribute 'get'",
+        ),
+        (
+            serde_json::json!({"files": [{"path": []}], "padding": padding}),
+            "unhashable type: 'list'",
+        ),
+        (
+            serde_json::json!({"files": [], "projectNames": 7, "padding": padding}),
+            "'int' object is not iterable",
+        ),
+    ] {
+        let fixture = sync_store(value);
+        let before = std::fs::read(&fixture.workbook).unwrap();
+        assert_eq!(
+            afe::sync(&fixture.workbook, &fixture.src).unwrap_err(),
+            error
+        );
+        assert_eq!(std::fs::read(&fixture.workbook).unwrap(), before);
+    }
+}
+
+#[test]
+fn sync_keeps_files_with_other_hashable_paths_and_fills_a_missing_text() {
+    let fixture = sync_store(serde_json::json!({
+        "files": [{"path": null}, {"path": true}, {"path": 1}, {"path": 2.0},
+            {"path": 2.5}, {"text": "kept"}, {"path": "/projects/Dates"}],
+    }));
+    let changes = afe::sync(&fixture.workbook, &fixture.src).unwrap();
+    assert_eq!(
+        changes[..6],
+        [
+            "synced AFE module /projects/Dates",
+            "added AFE module /projects/Essentials",
+            "added AFE module /projects/Financial",
+            "added AFE module /projects/Ratios",
+            "added AFE module /projects/Utilities",
+            "added AFE module /projects/Debt",
+        ]
+    );
+    assert!(
+        changes[6].starts_with("synced AFE projectNames: "),
+        "{changes:?}"
+    );
+    let synced = afe::decode_strict_blob(
+        afe::find_blob(&archive::read_parts(&fixture.workbook).unwrap()["customXml/item1.xml"])
+            .unwrap(),
+    )
+    .unwrap();
+    let files = synced.get("files").unwrap().as_array().unwrap();
+    assert_eq!(
+        pyjson::dumps_compact(&Json::Array(files[..6].to_vec())),
+        r#"[{"path":null},{"path":true},{"path":1},{"path":2.0},{"path":2.5},{"text":"kept"}]"#
+    );
+    assert_eq!(
+        files[6].get("text"),
+        Some(&Json::str_obj(
+            "Aλ = LAMBDA(x, x);\nCλ = LAMBDA(x, x + 1);\n"
+        ))
+    );
+}
+
+#[test]
+fn sync_reads_project_names_given_as_a_string_or_an_object() {
+    for (names, change) in [
+        (
+            serde_json::json!({"oz.Aλ": 1, "oz.Bλ": 2, "oz.Goneλ": 3}),
+            "synced AFE projectNames: 2 added, 1 dropped, 4 listed",
+        ),
+        (
+            serde_json::json!("ab"),
+            "synced AFE projectNames: 4 added, 2 dropped, 4 listed",
+        ),
+    ] {
+        let fixture = sync_store(serde_json::json!({
+            "schema": afe::SCHEMA,
+            "files": [],
+            "projectNames": names,
+            "padding": "x".repeat(80),
+        }));
+        let changes = afe::sync(&fixture.workbook, &fixture.src).unwrap();
+        assert_eq!(changes.last().unwrap(), change);
+        assert_eq!(
+            afe::decode_store(&fixture.workbook)
+                .unwrap()
+                .get("projectNames"),
+            Some(&Json::Array(
+                ["oz.Aλ", "oz.Cλ", "oz.Bλ", "oz.Zλ"]
+                    .map(Json::str_obj)
+                    .to_vec()
+            ))
+        );
+    }
+}

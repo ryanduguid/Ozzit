@@ -106,9 +106,12 @@ pub fn txt_files(src: &Path) -> Result<Vec<PathBuf>> {
         return Ok(vec![]);
     }
     let mut paths = std::fs::read_dir(src)
-        .map_err(|e| io_error(&e, src))?
-        .map(|entry| entry.map(|e| e.path()).map_err(|e| io_error(&e, src)))
-        .collect::<Result<Vec<_>>>()?;
+        .and_then(|entries| {
+            entries
+                .map(|entry| entry.map(|e| e.path()))
+                .collect::<std::io::Result<Vec<_>>>()
+        })
+        .map_err(|e| io_error(&e, src))?;
     paths.retain(|p| p.extension().is_some_and(|e| e == "txt"));
     paths.sort();
     Ok(paths)
@@ -341,14 +344,19 @@ fn stage_bytes_with(
         .suffix(".tmp")
         .tempfile_in(parent)
         .map_err(|e| io_error(&e, path))?;
-    write(&mut file, bytes).map_err(|e| io_error(&e, path))?;
-    #[cfg(unix)]
-    if let Ok(meta) = std::fs::metadata(path) {
-        file.as_file()
-            .set_permissions(meta.permissions())
-            .map_err(|e| io_error(&e, path))?;
-    }
+    write(&mut file, bytes)
+        .and_then(|()| copy_permissions(file.as_file(), path))
+        .map_err(|e| io_error(&e, path))?;
     Ok(file)
+}
+/// An existing destination's permissions on the file staged to replace it.
+#[cfg(unix)]
+fn copy_permissions(file: &std::fs::File, path: &Path) -> std::io::Result<()> {
+    std::fs::metadata(path).map_or(Ok(()), |meta| file.set_permissions(meta.permissions()))
+}
+#[cfg(not(unix))]
+fn copy_permissions(_: &std::fs::File, _: &Path) -> std::io::Result<()> {
+    Ok(())
 }
 pub fn replace_atomically(path: &Path, bytes: &[u8]) -> Result<()> {
     replace_atomically_with(path, bytes, |file, path| file.persist(path))

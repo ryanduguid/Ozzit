@@ -47,6 +47,13 @@ impl Json {
         }
     }
 
+    pub fn as_array(&self) -> Option<&[Json]> {
+        match self {
+            Json::Array(items) => Some(items),
+            _ => None,
+        }
+    }
+
     pub fn get_mut(&mut self, key: &str) -> Option<&mut Json> {
         match self {
             Json::Object(pairs) => pairs.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v),
@@ -79,14 +86,6 @@ impl Json {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-        }
-    }
-
-    /// `str(value)` of the Python object.
-    pub fn py_str(&self) -> String {
-        match self {
-            Json::Str(s) => s.clone(),
-            other => other.repr(),
         }
     }
 
@@ -314,8 +313,10 @@ impl Parser<'_> {
 
     /// Attaches a finished value to its container, closing any that end here.
     fn attach(&mut self, mut value: Json) -> Result<Attached, DecodeError> {
+        // The open container leaves the stack whilst it takes the value, and
+        // goes back only if another member follows.
         loop {
-            let Some(frame) = self.stack.last_mut() else {
+            let Some(frame) = self.stack.pop() else {
                 let end = self.skip(self.idx);
                 if end != self.s.len() {
                     return Err(self.error("Extra data", end));
@@ -323,34 +324,27 @@ impl Parser<'_> {
                 return Ok(Attached::Done(value));
             };
             match frame {
-                Frame::Array(items) => {
+                Frame::Array(mut items) => {
                     items.push(value);
                     if !self.after_member(']', "array")? {
+                        self.stack.push(Frame::Array(items));
                         return Ok(Attached::Next);
                     }
-                    let Some(Frame::Array(items)) = self.stack.pop() else {
-                        unreachable!()
-                    };
                     value = Json::Array(items);
                 }
-                Frame::Object(pairs, key) => {
+                Frame::Object(mut pairs, key) => {
                     if self.unique.is_some() {
-                        pairs.push((std::mem::take(key), value));
-                    } else if let Some((_, held)) = pairs.iter_mut().find(|(k, _)| k == key) {
+                        pairs.push((key, value));
+                    } else if let Some((_, held)) = pairs.iter_mut().find(|(k, _)| *k == key) {
                         *held = value;
                     } else {
-                        pairs.push((std::mem::take(key), value));
+                        pairs.push((key, value));
                     }
                     if !self.after_member('}', "object")? {
                         let next_key = self.read_key()?;
-                        if let Some(Frame::Object(_, key)) = self.stack.last_mut() {
-                            *key = next_key;
-                        }
+                        self.stack.push(Frame::Object(pairs, next_key));
                         return Ok(Attached::Next);
                     }
-                    let Some(Frame::Object(pairs, _)) = self.stack.pop() else {
-                        unreachable!()
-                    };
                     if let Some(duplicate) = self.unique {
                         let mut keys = std::collections::HashSet::new();
                         if let Some((key, _)) = pairs.iter().find(|(key, _)| !keys.insert(key)) {
