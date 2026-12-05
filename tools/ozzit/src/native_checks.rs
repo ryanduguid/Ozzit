@@ -612,4 +612,36 @@ Same 'reassigned' "$fn(3)" '3'
             "xl/worksheets/sheet1.xml: shared formula 7 has no anchor"
         );
     }
+
+    #[test]
+    fn a_narrowing_if_on_an_unset_variable_restores_it_unset() {
+        let script = r#"
+$a = "oz.A$L"
+if ($fn -eq $a) {
+}
+Same 'a' "$a(1)" '1'
+"#;
+        let calls = script_calls(script, &known(&["Aλ"]), "t.ps1").unwrap();
+        assert_eq!(totals(&calls), BTreeMap::from([("oz.Aλ".into(), 1)]));
+    }
+
+    #[test]
+    fn a_workbook_call_to_an_unlisted_name_is_refused() {
+        let sheet = "<worksheet><c><f>oz.Zλ(1)</f></c></worksheet>";
+        let parts = Parts::from([("xl/worksheets/sheet1.xml".into(), sheet.as_bytes().to_vec())]);
+        assert_eq!(
+            workbook_cells(&parts, &known(&["Aλ"])).unwrap_err(),
+            "xl/worksheets/sheet1.xml calls oz.Zλ, which functions.csv does not list"
+        );
+    }
+
+    #[test]
+    fn an_index_without_a_function_column_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(INDEX), "name\noz.Aλ\n").unwrap();
+        assert_eq!(
+            record(dir.path()).unwrap_err(),
+            "functions.csv has a row without a function"
+        );
+    }
 }

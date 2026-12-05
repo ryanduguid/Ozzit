@@ -1007,3 +1007,126 @@ fn position_only_preserves_quoted_sheet_cycles_and_skips_3d_and_xlfn() {
         ["circular reference: 'ROW(A1)'!B1, Model!B1 read one another"]
     );
 }
+
+/// Audit `parts` written as `book.xlsx`.
+fn audit_parts(parts: &Parts) -> Result<Vec<String>, String> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("book.xlsx");
+    std::fs::write(&path, deterministic_bytes(parts).unwrap()).unwrap();
+    ozzit::audit::audit(&path)
+}
+
+fn edit(parts: &mut Parts, name: &str, from: &str, to: &str) {
+    let text = String::from_utf8(parts[name].clone()).unwrap();
+    assert!(text.contains(from), "{name}: {from}");
+    parts.insert(name.into(), text.replacen(from, to, 1).into_bytes());
+}
+
+#[test]
+fn incomplete_link_and_sheet_parts_are_reported_or_skipped() {
+    let mut parts = Book::new()
+        .sheet("Model", "", CLEAN_ROW)
+        .sheet("Gone", "", CLEAN_ROW)
+        // A lower-case reference is not a cell address, so it is skipped.
+        .sheet("Lower", "", r#"<row r="2"><c r="b2"><v>5</v></c></row>"#)
+        .link(LINK_PATH, "Present.xlsx")
+        .link(LINK_PATH, "Present.xlsx")
+        .link(LINK_PATH, "Present.xlsx")
+        .parts();
+    parts.shift_remove("xl/externalLinks/externalLink1.xml");
+    parts.insert(
+        "xl/externalLinks/externalLink2.xml".into(),
+        format!("<externalLink xmlns=\"{MAIN}\"><ddeLink/></externalLink>").into_bytes(),
+    );
+    edit(
+        &mut parts,
+        "xl/externalLinks/externalLink3.xml",
+        "r:id=\"rId1\"",
+        "r:id=\"rIdNone\"",
+    );
+    edit(
+        &mut parts,
+        "xl/workbook.xml",
+        "<externalReferences>",
+        "<externalReferences><externalReference r:id=\"rIdNone\"/><externalReference/>",
+    );
+    parts.shift_remove("xl/worksheets/sheet2.xml");
+    assert_eq!(
+        audit_parts(&parts).unwrap(),
+        [
+            "external link: xl/externalLinks/externalLink1.xml is missing from the workbook",
+            "external link: xl/externalLinks/externalLink3.xml has no target",
+        ]
+    );
+}
+
+#[test]
+fn a_workbook_without_relationships_has_no_sheets_to_audit() {
+    let mut parts = Book::new().sheet("Model", "", CLEAN_ROW).parts();
+    parts.shift_remove("xl/_rels/workbook.xml.rels");
+    assert_eq!(audit_parts(&parts).unwrap(), Vec::<String>::new());
+}
+
+#[test]
+fn an_unreadable_workbook_part_fails_the_audit() {
+    let mut parts = Book::new().sheet("Model", "", CLEAN_ROW).parts();
+    parts.insert("xl/workbook.xml".into(), b"<workbook".to_vec());
+    let error = audit_parts(&parts).unwrap_err();
+    assert!(error.contains("xl/workbook.xml"), "{error}");
+}
+
+#[test]
+fn totals_above_or_left_of_their_range_and_long_cycles_are_reported() {
+    // A spilled array's cells between a total and its range belong to its anchor.
+    let array = r#"<c r="F2"><f t="array" ref="F2:F4">SEQUENCE(3)</f><v>1</v></c>"#;
+    let rows = [
+        row(2, &[formula("B2", "SUM(B4:B5)"), array.to_owned()]),
+        row(3, &[number("B3"), number("F3")]),
+        row(4, &[number("B4"), number("F4")]),
+        row(5, &[number("B5")]),
+        row(6, &[formula("F6", "SUM(F2:F2)")]),
+        row(
+            8,
+            &[
+                formula("A8", "SUM(C8:D8)"),
+                number("B8"),
+                number("C8"),
+                number("D8"),
+            ],
+        ),
+    ]
+    .concat();
+    let columns = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"];
+    let ring: Vec<String> = columns
+        .iter()
+        .enumerate()
+        .map(|(i, c)| formula(&format!("{c}1"), &format!("{}1", columns[(i + 10) % 11])))
+        .collect();
+    let parts = Book::new()
+        .sheet("Model", "", &rows)
+        .sheet("Loop", "", &row(1, &ring))
+        .parts();
+    let found = audit_parts(&parts).unwrap();
+    assert_eq!(
+        found,
+        [
+            "unlinked row: Model!B8 lies between SUM(C8:D8) and its total A8, which leaves it out, and no formula reads it",
+            "unlinked row: Model!B3 lies between SUM(B4:B5) and its total B2, which leaves it out, and no formula reads it",
+            "circular reference: Loop!A1, Loop!B1, Loop!C1, Loop!D1, Loop!E1, Loop!F1, Loop!G1, Loop!H1, Loop!I1, Loop!J1 and 1 more read one another",
+        ]
+    );
+}
+
+#[test]
+fn the_first_sheet_using_indirect_or_offset_is_named() {
+    let parts = Book::new()
+        .sheet("Model", "", &row(2, &[formula("C2", "OFFSET(A1,1,0)")]))
+        .sheet("Other", "", &row(1, &[formula("A1", "INDIRECT(\"B1\")")]))
+        .parts();
+    assert_eq!(
+        audit_parts(&parts).unwrap(),
+        [
+            "not checked for buried checks or unlinked rows: Model!C2 uses INDIRECT or OFFSET, so what reads a cell is not known"
+        ]
+    );
+}

@@ -268,23 +268,18 @@ impl Decimal {
             None => (false, digits),
         };
         let (whole, fraction) = body.split_once('.').unwrap_or((body, ""));
-        let text = format!("{whole}{fraction}")
+        // No digits reads as zero; any character that is not a decimal digit
+        // makes the text no number.
+        whole
             .chars()
-            .map(|c| py::decimal_value(c).and_then(|d| char::from_digit(d, 10)))
-            .collect::<Option<String>>()?;
-        let mut mantissa = if text.is_empty() {
-            BigInt::zero()
-        } else {
-            text.parse::<BigInt>().ok()?
-        };
-        if negative {
-            mantissa = -mantissa;
-        }
-        Some(Self {
-            negative_zero: negative && mantissa.is_zero(),
-            mantissa,
-            exponent: -(fraction.chars().count() as i64),
-        })
+            .chain(fraction.chars())
+            .map(py::decimal_value)
+            .try_fold(BigInt::zero(), |sum, digit| digit.map(|d| sum * 10u8 + d))
+            .map(|magnitude| Self {
+                negative_zero: negative && magnitude.is_zero(),
+                mantissa: if negative { -magnitude } else { magnitude },
+                exponent: -(fraction.chars().count() as i64),
+            })
     }
 
     fn rounded(mut self) -> Self {
@@ -377,26 +372,24 @@ pub fn number(text: &str) -> Option<(Decimal, Decimal)> {
 
 /// The checks a list of numbers supports: its count and its sum.
 fn list_checks(tag: &str, f: &str, rows: &[&String]) -> Vec<String> {
-    let parsed = rows
-        .iter()
+    // With an item that is no number, there are no checks.
+    rows.iter()
         .flat_map(|r| r.split(','))
         .map(number)
-        .collect::<Vec<_>>();
-    let items = parsed.iter().flatten().collect::<Vec<_>>();
-    if items.len() == parsed.len() {
-        let total = items.iter().fold(Decimal::zero(), |sum, (v, _)| sum.add(v));
-        let tolerance = items.iter().fold(Decimal::zero(), |sum, (_, t)| sum.add(t));
-        vec![
-            format!("Near {tag} \"COUNT({f})\" '{}'", items.len()),
-            format!(
-                "Near {tag} \"SUM({f})\" '{}' '{}'",
-                total.shown(),
-                tolerance.shown()
-            ),
-        ]
-    } else {
-        vec![]
-    }
+        .collect::<Option<Vec<_>>>()
+        .map(|items| {
+            let total = items.iter().fold(Decimal::zero(), |sum, (v, _)| sum.add(v));
+            let tolerance = items.iter().fold(Decimal::zero(), |sum, (_, t)| sum.add(t));
+            vec![
+                format!("Near {tag} \"COUNT({f})\" '{}'", items.len()),
+                format!(
+                    "Near {tag} \"SUM({f})\" '{}' '{}'",
+                    total.shown(),
+                    tolerance.shown()
+                ),
+            ]
+        })
+        .unwrap_or_default()
 }
 
 /// The self-test lines that compare formula `f` with its printed results.

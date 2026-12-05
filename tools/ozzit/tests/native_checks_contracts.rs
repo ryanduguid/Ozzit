@@ -81,3 +81,24 @@ fn the_command_writes_then_checks_the_record() {
     assert_eq!(code, 1);
     assert!(text.starts_with("FAIL: "), "{text}");
 }
+
+#[test]
+fn an_unwritable_record_fails_the_command() {
+    let dir = tempfile::tempdir().unwrap();
+    for file in [
+        "functions.csv",
+        "ozzit.xlsx",
+        "tools/excel_selftest.ps1",
+        "tools/selftest_examples.ps1",
+    ] {
+        let to = dir.path().join(file);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(root().join(file), to).unwrap();
+    }
+    // A file where the docs folder should be.
+    std::fs::write(dir.path().join("docs"), "").unwrap();
+    let (code, text) = run(dir.path(), &[]);
+    assert_eq!(code, 1);
+    assert!(text.starts_with("FAIL: "), "{text}");
+    assert!(dir.path().join("docs").is_file());
+}

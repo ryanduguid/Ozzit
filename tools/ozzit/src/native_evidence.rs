@@ -132,6 +132,8 @@ fn key<'a>(value: &'a Json, name: &str) -> Result<&'a Json> {
         )),
     }
 }
+/// The value as a float, as Python converts it. A value that is not a number
+/// reads as NaN, so `finite` refuses it; every other caller has passed `finite`.
 fn number(value: &Json) -> Result<f64> {
     match value {
         Json::Float(f) => Ok(*f),
@@ -139,11 +141,11 @@ fn number(value: &Json) -> Result<f64> {
             .to_f64()
             .filter(|v| v.is_finite())
             .ok_or_else(|| "int too large to convert to float".into()),
-        _ => Err(format!("must be real number, not {}", value.type_name())),
+        _ => Ok(f64::NAN),
     }
 }
 fn finite(value: &Json) -> Result<bool> {
-    Ok(matches!(value, Json::Int(_) | Json::Float(_)) && number(value)?.is_finite())
+    Ok(number(value)?.is_finite())
 }
 fn integer(value: &Json, expected: usize) -> bool {
     value == &Json::Int(expected.into())
@@ -222,34 +224,32 @@ pub fn read_record(path: &Path) -> Result<Json> {
     Ok(data)
 }
 pub fn check_grid(grid: &Json) -> Result<()> {
+    grid_values(grid).map(|_| ())
+}
+/// The values of a checked spill grid: a positive shape filled with finite numbers.
+fn grid_values(grid: &Json) -> Result<&[Json]> {
+    let mut cells = BigInt::from(1);
     for name in ["rows", "columns"] {
-        require(
-            matches!(key(grid,name)?, Json::Int(i) if i > &BigInt::from(0)),
-            "invalid installation spill shape",
-        )?;
-    }
-    let values = key(grid, "values")?;
-    let valid = if let Json::Array(values) = values {
-        let (Json::Int(rows), Json::Int(columns)) = (key(grid, "rows")?, key(grid, "columns")?)
-        else {
-            unreachable!()
-        };
-        if rows * columns != BigInt::from(values.len()) {
-            false
-        } else {
-            let mut valid = true;
-            for value in values {
-                if !finite(value)? {
-                    valid = false;
-                    break;
-                }
-            }
-            valid
+        match key(grid, name)? {
+            Json::Int(i) if i > &BigInt::from(0) => cells *= i,
+            _ => return Err("invalid installation spill shape".into()),
         }
-    } else {
-        false
-    };
-    require(valid, "invalid installation spill values")
+    }
+    if let Json::Array(values) = key(grid, "values")?
+        && cells == BigInt::from(values.len())
+    {
+        let mut valid = true;
+        for value in values {
+            if !finite(value)? {
+                valid = false;
+                break;
+            }
+        }
+        if valid {
+            return Ok(values);
+        }
+    }
+    Err("invalid installation spill values".into())
 }
 pub fn installation_values(id: &str) -> Vec<f64> {
     if id == "rolling-sum" {
@@ -320,16 +320,17 @@ fn fsum3(terms: [f64; 3]) -> f64 {
     }
     high
 }
+/// Python's `OverflowError` text for `pow`, which names the C library's `ERANGE`.
+const RANGE_ERROR: &str = if cfg!(target_os = "linux") {
+    "(34, 'Numerical result out of range')"
+} else {
+    "(34, 'Result too large')"
+};
 fn reference_npv(rate: f64) -> Result<f64> {
     let base = 1.0 + rate;
     let denominator = base.powf(731.0 / 365.0);
     if !denominator.is_finite() {
-        return Err(if cfg!(target_os = "linux") {
-            "(34, 'Numerical result out of range')"
-        } else {
-            "(34, 'Result too large')"
-        }
-        .into());
+        return Err(RANGE_ERROR.into());
     }
     Ok(fsum3([-100.0, 230.0 / base, -132.0 / denominator]).abs())
 }
@@ -496,8 +497,7 @@ fn check_install_case(case: &Json, defined: &InstallCase) -> Result<()> {
     )?;
     let before = key(case, "reopened")?;
     let after = key(case, "changed_input")?;
-    check_grid(before)?;
-    check_grid(after)?;
+    let grids = [grid_values(before)?, grid_values(after)?];
     require(
         integer(key(before, "rows")?, defined.rows)
             && key(before, "rows")? == key(after, "rows")?
@@ -506,10 +506,7 @@ fn check_install_case(case: &Json, defined: &InstallCase) -> Result<()> {
         "installation spill shape changed",
     )?;
     let expected = installation_values(defined.id);
-    for (grid, scale) in [(before, 1.0), (after, 2.0)] {
-        let Json::Array(values) = key(grid, "values")? else {
-            unreachable!()
-        };
+    for (values, scale) in grids.into_iter().zip([1.0, 2.0]) {
         require(
             values
                 .iter()
@@ -595,13 +592,13 @@ fn default_root() -> Result<PathBuf> {
     // The path only locates the checkout holding the evidence records, which
     // are then verified by hash; nothing is executed from it.
     // nosemgrep: rust.lang.security.current-exe.current-exe
-    if let Ok(exe) = std::env::current_exe() {
-        for directory in exe.parent().into_iter().flat_map(Path::ancestors) {
-            if directory.join(COMPARISON).is_file()
-                || directory.join("tools/pyxirr_comparison.py").is_file()
-            {
-                return Ok(directory.to_owned());
-            }
+    // Without a known executable path there are no ancestors to search.
+    let exe = std::env::current_exe().unwrap_or_default();
+    for directory in exe.parent().into_iter().flat_map(Path::ancestors) {
+        if directory.join(COMPARISON).is_file()
+            || directory.join("tools/pyxirr_comparison.py").is_file()
+        {
+            return Ok(directory.to_owned());
         }
     }
     std::env::current_dir().map_err(|e| e.to_string())
@@ -731,3 +728,6 @@ pub fn command(args: &[String]) -> Output {
         Err(error) => Output::failure(format!("FAIL: native evidence: {error}")),
     }
 }
+
+#[cfg(test)]
+mod tests;

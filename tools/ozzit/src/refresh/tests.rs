@@ -197,3 +197,20 @@ fn refresh_cache_delegates_all_cleanup_to_shared_sanitiser() {
         )
     );
 }
+
+#[test]
+fn a_launch_error_is_reported_without_sanitising() {
+    let workbook = py::PyPath::new("ozzit.xlsx");
+    let output = outcome(&workbook, Err("spawn refused".into()));
+    assert_eq!(output.code, 1);
+    assert_eq!(output.out, ["FAIL: spawn refused"]);
+}
+#[test]
+fn the_command_refuses_a_missing_workbook_before_launching() {
+    let directory = tempfile::tempdir().unwrap();
+    let missing = display(&directory.path().join("missing.xlsx"));
+    let output = command(std::slice::from_ref(&missing));
+    assert_eq!(output.code, 1);
+    assert_eq!(output.out, [format!("FAIL: no such workbook: {missing}")]);
+    assert!(output.err.is_empty());
+}

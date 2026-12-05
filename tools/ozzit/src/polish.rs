@@ -157,12 +157,9 @@ pub fn set_existing_shared_cell(text: &str, address: &str, index: usize) -> Resu
     let Some(found) = found.first() else {
         return Err(format!("shared-string cell {address} not found"));
     };
-    let after = found[0].split_once("<v>").map_or("", |x| x.1);
-    let current = captures(r"\d+", after)
-        .first()
-        .map(|d| py::parse_int(&d[0], 10))
-        .transpose()?
-        .ok_or_else(|| format!("shared-string cell {address} has no value index"))?;
+    // The digits the pattern matched between its two groups.
+    let digits = &found[0][found[1].len()..found[0].len() - found[2].len()];
+    let current = py::parse_int(digits, 10)?;
     if current == index.into() {
         return Ok((text.into(), false));
     }
@@ -319,6 +316,10 @@ pub fn polish(workbook: &Path) -> Result<Vec<String>> {
 }
 
 pub fn command(args: &[String]) -> Output {
+    command_with(args, polish)
+}
+
+fn command_with(args: &[String], polish: impl Fn(&Path) -> Result<Vec<String>>) -> Output {
     if args.len() > 1 {
         return Output::stderr("FAIL: usage: ozzit polish_workbook [workbook]");
     }
@@ -340,3 +341,6 @@ pub fn command(args: &[String]) -> Output {
     }
     Output::ok(out)
 }
+
+#[cfg(test)]
+mod tests;

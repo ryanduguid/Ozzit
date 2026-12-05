@@ -195,3 +195,62 @@ fn recolour_refuses_a_colour_still_remappable_after_one_pass() {
         "remap is not a fixed point: A28F7E is still remappable after one pass"
     );
 }
+
+#[test]
+fn hls_to_rgb_matches_colorsys_for_a_grey() {
+    // colorsys.hls_to_rgb(0.5, 0.4, 0.0) == (0.4, 0.4, 0.4)
+    assert_eq!(hls_to_rgb(0.5, 0.4, 0.0), (0.4, 0.4, 0.4));
+}
+
+#[test]
+fn section_and_rebuilt_follow_python_slicing_and_errors() {
+    assert_eq!(
+        section("</fonts>a<fonts/>", "fonts").unwrap(),
+        ("</fonts>a".into(), String::new(), "a<fonts/>".into())
+    );
+    assert_eq!(
+        rebuilt("<fill/>", "fonts", &[]).unwrap_err(),
+        "fonts element has no opening tag"
+    );
+}
+
+#[test]
+fn ivory_inputs_leave_formats_without_ids_or_with_unknown_ids() {
+    let styles = ivory_styles("").replace(
+        r#"<xf fontId="2" fillId="0"/>"#,
+        r#"<xf numFmtId="0"/><xf fontId="9" fillId="1"/><xf fontId="1" fillId="9"/>"#,
+    );
+    let (result, count) = ivory_inputs(&styles, "rgb=\"FFE5E4E2\"").unwrap();
+    assert_eq!(count, 1);
+    assert!(
+        result.contains(
+            r#"<xf numFmtId="0"/><xf fontId="9" fillId="1"/><xf fontId="1" fillId="9"/>"#
+        )
+    );
+}
+
+#[test]
+fn text_colours_report_each_kind_of_change() {
+    let run = |styles: &str| {
+        let mut parts = Parts::new();
+        parts.insert("xl/styles.xml".into(), styles.as_bytes().to_vec());
+        let mut changes = Vec::new();
+        let result = text_colours(&mut parts, &mut changes).unwrap();
+        assert_eq!(parts["xl/styles.xml"], result.as_bytes());
+        changes
+    };
+    assert_eq!(
+        run(&ivory_styles("")),
+        [
+            "ivory text made platinum (2 entries)",
+            "ivory input fills made platinum (1 entries)",
+            "ivory fills made white (2 entries)",
+        ]
+    );
+    let passed = concat!(
+        r#"<styleSheet><fonts count="1"><font><color rgb="FF008000"/></font></fonts>"#,
+        r#"<fills count="1"><fill><patternFill patternType="solid"><fgColor rgb="FFDBE4E0"/></patternFill></fill></fills>"#,
+        r#"<cellXfs count="1"><xf fontId="0" fillId="0"/></cellXfs></styleSheet>"#,
+    );
+    assert_eq!(run(passed), ["passed checks made green (1 entries)"]);
+}

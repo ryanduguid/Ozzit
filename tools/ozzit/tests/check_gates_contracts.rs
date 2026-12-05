@@ -591,3 +591,18 @@ fn actual_workflow_invocations_check_success_failure_and_missing_needs() {
         }
     }
 }
+#[cfg(unix)]
+#[test]
+fn non_unicode_results_refuse() {
+    use std::os::unix::ffi::OsStrExt;
+    let f = Fixture::new();
+    let output = Command::new(env!("CARGO_BIN_EXE_ozzit"))
+        .args(["check_gates", WORKFLOW, GATE])
+        .current_dir(f.root())
+        .env("RESULTS", std::ffi::OsStr::from_bytes(b"\xff"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.stdout, b"");
+    assert_eq!(output.stderr, b"UnicodeError: RESULTS is not Unicode\n");
+}

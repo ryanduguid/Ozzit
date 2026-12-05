@@ -240,3 +240,58 @@ fn python_evidence_and_grid_observations_replay_without_differences() {
         mismatches.join("\n")
     );
 }
+
+/// A copy of the binary under `root/bin`, run from `cwd`; its combined output.
+fn run_copied(root: &Path, cwd: &Path) -> (Option<i32>, String) {
+    let exe = Path::new(env!("CARGO_BIN_EXE_ozzit"));
+    let copy = root.join("bin").join(exe.file_name().unwrap());
+    std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+    std::fs::copy(exe, &copy).unwrap();
+    let output = std::process::Command::new(&copy)
+        .arg("verify_native_evidence")
+        .current_dir(cwd)
+        .output()
+        .unwrap();
+    let text =
+        String::from_utf8(output.stdout).unwrap() + &String::from_utf8(output.stderr).unwrap();
+    (output.status.code(), text)
+}
+
+/// Write `{}` as the comparison record under `dir`, so reading stops at the
+/// installation record.
+fn comparison_only(dir: &Path) {
+    std::fs::create_dir_all(dir.join("docs")).unwrap();
+    std::fs::write(dir.join(evidence::COMPARISON), "{}").unwrap();
+}
+
+#[test]
+fn the_checkout_is_found_above_the_binary_or_else_is_the_working_directory() {
+    let cwd = tempfile::tempdir().unwrap();
+    comparison_only(cwd.path());
+    // The comparison record above the binary marks the checkout.
+    let root = tempfile::tempdir().unwrap();
+    comparison_only(root.path());
+    let (code, text) = run_copied(root.path(), tempfile::tempdir().unwrap().path());
+    assert_eq!(code, Some(1));
+    assert!(
+        text.starts_with("FAIL: native evidence: ") && text.contains("install-v3.4.2.json"),
+        "{text}"
+    );
+    // So does the comparison runner, even where the record is missing.
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("tools")).unwrap();
+    std::fs::write(root.path().join("tools/pyxirr_comparison.py"), "").unwrap();
+    let (code, text) = run_copied(root.path(), cwd.path());
+    assert_eq!(code, Some(1));
+    assert!(text.contains("pyxirr-release-v3.4.2.json"), "{text}");
+    // With neither, the working directory is read.
+    let root = tempfile::tempdir().unwrap();
+    let (code, text) = run_copied(root.path(), cwd.path());
+    assert_eq!(code, Some(1));
+    assert!(text.contains("install-v3.4.2.json"), "{text}");
+    // A working directory holding the retained evidence passes.
+    let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (code, text) = run_copied(tempfile::tempdir().unwrap().path(), &checkout);
+    assert_eq!(code, Some(0), "{text}");
+    assert!(text.contains("No native execution performed."), "{text}");
+}

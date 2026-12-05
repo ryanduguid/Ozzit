@@ -401,3 +401,86 @@ fn non_ascii_generation_is_refused_without_writing() {
     assert_eq!(code, 1);
     assert_eq!(std::fs::read(&fixture.output).unwrap(), b"sentinel");
 }
+
+#[test]
+fn unreadable_module_sources_name_the_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = selftest::library_names(dir.path()).unwrap_err();
+    assert!(missing.starts_with("[Errno 2] "), "{missing}");
+    assert!(missing.contains("Dates.txt"), "{missing}");
+    std::fs::write(dir.path().join("Dates.txt"), b"\xff").unwrap();
+    let undecodable = selftest::library_names(dir.path()).unwrap_err();
+    assert!(
+        undecodable.contains("can't decode byte 0xff"),
+        "{undecodable}"
+    );
+}
+
+/// Python's `repr(float(Decimal(text).scaleb(-2)))`, after rounding to 28 digits.
+#[test]
+fn percentages_round_to_python_decimal_precision() {
+    for (text, shown) in [
+        ("12345678901234567890123456781%", "1.2345678901234568e+26"),
+        ("99999999999999999999999999999%", "1e+27"),
+    ] {
+        assert_eq!(selftest::number(text).unwrap().0.shown(), shown, "{text}");
+    }
+}
+
+fn generate(args: &[&std::path::Path]) -> ozzit::common::Output {
+    let args = args
+        .iter()
+        .map(|a| a.display().to_string())
+        .collect::<Vec<_>>();
+    selftest::command(&args)
+}
+
+#[test]
+fn the_fragment_is_written_only_over_an_ascii_file() {
+    let dir = tempfile::tempdir().unwrap();
+    // A failed generation stops before the default output is touched.
+    let failed = generate(&[dir.path()]);
+    assert_eq!(failed.code, 1);
+    assert!(
+        failed.out[0].starts_with("FAIL: [Errno 2] "),
+        "{:?}",
+        failed.out
+    );
+    let src = root().join("src");
+    let output = dir.path().join("fragment.ps1");
+    std::fs::write(&output, "older\n").unwrap();
+    let written = generate(&[&src, &output]);
+    assert_eq!(written.code, 0);
+    assert!(written.out[0].starts_with("wrote "), "{:?}", written.out);
+    assert_eq!(std::fs::read_to_string(&output).unwrap(), fragment());
+    std::fs::write(&output, "caf\u{e9}\n").unwrap();
+    let foreign = generate(&[&src, &output]);
+    assert_eq!(foreign.code, 1);
+    assert_eq!(
+        foreign.out,
+        [format!("FAIL: {} is not ASCII", output.display())]
+    );
+    let nowhere = generate(&[&src, &dir.path().join("missing/fragment.ps1")]);
+    assert_eq!(nowhere.code, 1);
+    assert!(nowhere.out[0].starts_with("FAIL: "), "{:?}", nowhere.out);
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_existing_fragment_fails_the_run() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("fragment.ps1");
+    std::fs::write(&output, "older\n").unwrap();
+    std::fs::set_permissions(&output, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&output).is_ok() {
+        return; // A superuser reads it regardless; nothing to test.
+    }
+    let failed = generate(&[&root().join("src"), &output]);
+    assert_eq!(failed.code, 1);
+    assert!(
+        failed.out[0].starts_with("FAIL: [Errno 13] "),
+        "{:?}",
+        failed.out
+    );
+}

@@ -145,3 +145,34 @@ fn the_hue_remap_matches_python_colorsys() {
         assert_eq!(hue_map(input).as_deref(), expected, "{input}");
     }
 }
+
+#[test]
+fn a_missing_part_is_a_key_error_and_a_repeated_sheet_keeps_its_last_target() {
+    use ozzit::{archive::Parts, postbuild};
+    let mut parts = Parts::new();
+    assert_eq!(
+        postbuild::part(&parts, "xl/workbook.xml").unwrap_err(),
+        "'xl/workbook.xml'"
+    );
+    parts.insert(
+        "xl/workbook.xml".into(),
+        br#"<sheets><sheet name="A" r:id="rId1"/><sheet name="B" r:id="rId2"/><sheet name="A" r:id="rId3"/></sheets>"#.to_vec(),
+    );
+    parts.insert(
+        "xl/_rels/workbook.xml.rels".into(),
+        concat!(
+            r#"<Relationship Id="rId1" Target="worksheets/sheet1.xml"/>"#,
+            r#"<Relationship Id="rId2" Target="worksheets/sheet2.xml"/>"#,
+            r#"<Relationship Id="rId3" Target="worksheets/sheet3.xml"/>"#,
+        )
+        .as_bytes()
+        .to_vec(),
+    );
+    assert_eq!(
+        postbuild::sheet_targets(&parts).unwrap(),
+        [
+            ("A".to_owned(), "xl/worksheets/sheet3.xml".to_owned()),
+            ("B".to_owned(), "xl/worksheets/sheet2.xml".to_owned()),
+        ]
+    );
+}
