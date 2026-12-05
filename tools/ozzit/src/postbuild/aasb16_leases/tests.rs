@@ -98,16 +98,16 @@ fn add_to_src_appends_after_a_final_newline_either_way() {
     let original = std::fs::read_to_string(root().join("src/Financial.txt")).unwrap();
     assert_eq!(src_state(&fixtures::source(&f)).unwrap(), "absent");
     assert_eq!(src_state(&original).unwrap(), "applied");
-    // A snapshot of what this pass produced on this reverted fixture, pinned so a
-    // change to its output is noticed; the `expected` comparison above is the check.
-    // Later additions follow the shipped lease blocks, so reapply appends them anew.
-    use sha2::{Digest, Sha256};
+    // Reapplying moves the shipped lease blocks to the end and preserves every other byte.
+    let inserted = format!("\n\n\n{blocks}");
+    let (before, after) = original
+        .split_once(&inserted)
+        .expect("the shipped lease blocks");
+    assert!(add_to_src(&fixtures::source(&f)).unwrap() == format!("{before}{after}{inserted}\n"));
+    // Pin the four lease definitions independently of additions to the rest of Financial.txt.
     assert_eq!(
-        Sha256::digest(add_to_src(&fixtures::source(&f)).unwrap())
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect::<String>(),
-        "c8cb697840164b0b80fd9195d322936177d3acda7d81208230c80bc2ff251969"
+        crate::common::sha256_hex(blocks.as_bytes()),
+        "bc2e6507d750c0b5eee85b498df47f4a034cc4b45723bce25eb6325bcc373f13"
     );
 }
 #[test]

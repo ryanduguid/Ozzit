@@ -52,7 +52,10 @@ struct Spec {
 
 /// A pass that inserts its blocks before a follower, needs the index and always lists it.
 macro_rules! added {
-    ($stem:literal, $what:literal, $rows:literal) => {
+    ($stem:literal, $rows:literal) => {
+        added!($stem, concat!($rows, " functions"), $rows)
+    };
+    ($stem:literal, $what:expr, $rows:literal) => {
         Spec {
             stem: $stem,
             data: include_str!(concat!("../data/postbuild/", $stem, ".json")),
@@ -65,7 +68,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 26] = [
+const SPECS: [Spec; 27] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -84,11 +87,7 @@ const SPECS: [Spec; 26] = [
         index: IndexRule::Optional,
         always_index: false,
     },
-    added!(
-        "ato_benchmarks_rate_lookup",
-        "benchmark and rate functions",
-        "benchmark and rate"
-    ),
+    added!("ato_benchmarks_rate_lookup", "benchmark and rate"),
     added!(
         "variance_fy_periods",
         "variance and financial-year period functions",
@@ -131,22 +130,10 @@ const SPECS: [Spec; 26] = [
         "depreciation pool functions",
         "depreciation pools"
     ),
-    added!(
-        "index_factor_bullet_loan",
-        "index factor and bullet loan functions",
-        "index factor and bullet loan"
-    ),
-    added!(
-        "valuation_sensitivity",
-        "valuation and sensitivity functions",
-        "valuation and sensitivity"
-    ),
-    added!("check_rollup", "check roll-up functions", "check roll-up"),
-    added!(
-        "ageing_difference",
-        "debtor ageing and difference check functions",
-        "debtor ageing and difference check"
-    ),
+    added!("index_factor_bullet_loan", "index factor and bullet loan"),
+    added!("valuation_sensitivity", "valuation and sensitivity"),
+    added!("check_rollup", "check roll-up"),
+    added!("ageing_difference", "debtor ageing and difference check"),
     added!(
         "balancing_adjustment",
         "balancing adjustment function",
@@ -182,16 +169,9 @@ const SPECS: [Spec; 26] = [
         "Division 296 projection function",
         "Division 296 projection"
     ),
-    added!(
-        "fbt_car",
-        "car fringe benefit taxable value functions",
-        "car fringe benefit taxable value"
-    ),
-    added!(
-        "termination_pay",
-        "termination pay functions",
-        "termination pay"
-    ),
+    added!("fbt_car", "car fringe benefit taxable value"),
+    added!("termination_pay", "termination pay"),
+    added!("meal_entertainment", "meal entertainment"),
 ];
 
 struct Function {
@@ -314,10 +294,11 @@ fn lookup_about<'a>(about: &'a [(String, About)], module: &str) -> &'a About {
     &about.iter().find(|(m, _)| m == module).expect("module").1
 }
 
-/// Applies the About-row swaps, each of which must be found exactly once.
+/// Each row must occur exactly once, in its original or current wording.
+/// A released workbook and a replay of earlier passes can use different wording.
 fn reword_about_rows(text: &str, place: &str, swaps: &[(String, String)]) -> Result<String> {
-    for (old, _) in swaps {
-        let hits = count(text, old);
+    for (old, new) in swaps {
+        let hits = count(text, old) + count(text, new);
         if hits != 1 {
             return Err(format!(
                 "{place}: About row to reword found {hits} times, expected 1"
@@ -691,6 +672,10 @@ pub fn fbt_car(args: &[String]) -> Output {
 
 pub fn termination_pay(args: &[String]) -> Output {
     command(&SPECS[25], args)
+}
+
+pub fn meal_entertainment(args: &[String]) -> Output {
+    command(&SPECS[26], args)
 }
 
 #[cfg(test)]
