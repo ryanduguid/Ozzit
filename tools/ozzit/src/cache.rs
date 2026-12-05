@@ -487,17 +487,15 @@ pub fn run_process(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Dump::NotFound),
         Err(e) => return Err(e.to_string()),
     };
-    let reader = |pipe: Option<Box<dyn Read + Send>>| {
+    let reader = |mut pipe: Box<dyn Read + Send>| {
         std::thread::spawn(move || {
             let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
-            }
+            let _ = pipe.read_to_end(&mut bytes);
             bytes
         })
     };
-    let stdout = reader(child.stdout.take().map(|p| Box::new(p) as _));
-    let stderr = reader(child.stderr.take().map(|p| Box::new(p) as _));
+    let stdout = reader(Box::new(child.stdout.take().expect("stdout is piped")));
+    let stderr = reader(Box::new(child.stderr.take().expect("stderr is piped")));
     let started = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
@@ -583,5 +581,4 @@ fn verify_with(
 }
 
 #[cfg(test)]
-#[path = "cache_retirement.rs"]
 mod retirement_tests;

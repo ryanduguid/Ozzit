@@ -42,7 +42,7 @@ impl Fixture {
 
 fn fixture_parts(name: &str) -> Parts {
     let data: serde_json::Value =
-        serde_json::from_str(include_str!("../tests/data/cache-retirement.json")).unwrap();
+        serde_json::from_str(include_str!("../../tests/data/cache-retirement.json")).unwrap();
     data[name]
         .as_object()
         .unwrap()
@@ -614,4 +614,27 @@ fn a_runner_error_and_an_invalid_workbook_still_clean_the_dump() {
     let output = gate(&fixture.book, FLOOR, Some(b""), success());
     assert_eq!(output.code, 1);
     assert!(output.out[0].starts_with("FAIL:"));
+}
+
+#[test]
+fn test_cached_values_reports_an_unreadable_inline_string() {
+    let digits = "1".repeat(4301);
+    let fixture = Fixture::sheet(&format!(
+        "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>&#{digits};</t></is></c></row>"
+    ));
+    let CachedError::Error(message) = cached_values(&fixture.book).unwrap_err() else {
+        panic!("expected an unescape error")
+    };
+    assert_eq!(message, py::int_digits_error(4301));
+}
+
+#[cfg(unix)]
+#[test]
+fn test_a_program_that_cannot_start_is_an_error_not_a_missing_program() {
+    let dir = tempfile::tempdir().unwrap();
+    let program = dir.path().display().to_string();
+    assert_eq!(
+        run_process(&program, &[], None, Duration::from_secs(5)).unwrap_err(),
+        "Permission denied (os error 13)"
+    );
 }
