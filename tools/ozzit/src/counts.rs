@@ -37,6 +37,10 @@ use std::{
 
 pub const REPOSITORY: &str = "ryanduguid/Ozzit";
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// Only the sweep phrases use fancy-regex's own engine, for 2 fixed-width
+/// lookbehinds; it hands every other pattern, and the rest of those 2, to
+/// `regex`, so running a pattern cannot fail.
+const EXECUTION: &str = "regular expression execution";
 const REGISTER: &str = "tools/ozzit/src/counts.rs";
 const BANNER: &str = r#"<title id="t">Ozzit: (?P<functions>\d+) native Excel LAMBDAs\."#;
 const ABOUT: &str = r"^(?P<functions>\d+) Excel LAMBDA functions and (?P<help>\w+) help tables";
@@ -206,18 +210,23 @@ pub struct Git<'a>(pub &'a Path);
 impl Git<'_> {
     fn run(&self, args: &[&str]) -> Result<String> {
         let owned = args.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>();
-        let command = format!("git {}", args.join(" "));
-        match run_process("git", &owned, Some(self.0), TIMEOUT)? {
-            Dump::Exited {
-                code: 0, stdout, ..
-            } => Ok(stdout),
-            Dump::Exited { code, stderr, .. } => Err(format!(
-                "{command} exited {code}: {}",
-                stderr.lines().next().unwrap_or_default()
-            )),
-            Dump::NotFound => Err("git is not installed".into()),
-            Dump::TimedOut => Err(format!("{command} took longer than 30 seconds")),
-        }
+        let dump = run_process("git", &owned, Some(self.0), TIMEOUT)?;
+        git_output(&format!("git {}", args.join(" ")), dump)
+    }
+}
+
+/// The output of a finished `git` command, or why it gave none.
+fn git_output(command: &str, dump: Dump) -> Result<String> {
+    match dump {
+        Dump::Exited {
+            code: 0, stdout, ..
+        } => Ok(stdout),
+        Dump::Exited { code, stderr, .. } => Err(format!(
+            "{command} exited {code}: {}",
+            stderr.lines().next().unwrap_or_default()
+        )),
+        Dump::NotFound => Err("git is not installed".into()),
+        Dump::TimedOut => Err(format!("{command} took longer than 30 seconds")),
     }
 }
 impl Releases for Git<'_> {
@@ -404,19 +413,8 @@ impl Checker<'_> {
     fn statement(&mut self, statement: &Statement, pattern: &str) {
         let mut found = 0;
         for matched in re(&regex(pattern)).captures_iter(statement.text) {
-            match matched {
-                Ok(matched) => {
-                    found += 1;
-                    self.compare(statement, &matched);
-                }
-                Err(error) => {
-                    self.failures.push(format!(
-                        "FAIL: {}: the {} could not be matched: {error}",
-                        statement.place, statement.what
-                    ));
-                    return;
-                }
-            }
+            found += 1;
+            self.compare(statement, &matched.expect(EXECUTION));
         }
         if found == 0 {
             self.failures.push(format!(
@@ -652,14 +650,7 @@ impl Checker<'_> {
         }
         for (pattern, sized) in [(SIZE_PHRASE, true), (HELP_PHRASE, false)] {
             for found in re(pattern).captures_iter(text) {
-                let found = match found {
-                    Ok(found) => found,
-                    Err(error) => {
-                        self.failures
-                            .push(format!("FAIL: {file}: could not look for counts: {error}"));
-                        return;
-                    }
-                };
+                let found = found.expect(EXECUTION);
                 let count = found.name("n").expect("the phrase captures its count");
                 let start = count.start();
                 let size = count.as_str().parse::<usize>().ok();
@@ -762,8 +753,7 @@ fn swept(path: &str) -> bool {
         && path != "oz.txt"
 }
 
-/// The byte ranges registered statements cover in `file`. A pattern that fails to
-/// run is reported by the statement check, so it covers nothing here.
+/// The byte ranges registered statements cover in `file`.
 fn registered(file: &str, text: &str) -> Vec<std::ops::Range<usize>> {
     STATEMENTS
         .iter()
@@ -771,7 +761,7 @@ fn registered(file: &str, text: &str) -> Vec<std::ops::Range<usize>> {
         .flat_map(|(_, _, _, pattern)| {
             re(&regex(pattern))
                 .captures_iter(text)
-                .filter_map(|found| found.ok()?.get(0).map(|m| m.range()))
+                .filter_map(|found| found.expect(EXECUTION).get(0).map(|m| m.range()))
                 .collect::<Vec<_>>()
         })
         .collect()
@@ -978,3 +968,6 @@ pub fn sync(args: &[String]) -> Output {
     let root = py::PyPath::new(args.first().map_or(".", String::as_str)).fs();
     sync_with(&root, &Git(&root))
 }
+
+#[cfg(test)]
+mod tests;

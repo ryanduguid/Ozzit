@@ -40,3 +40,26 @@ fn the_default_missing_workbook_is_a_physical_command_refusal() {
         "FAIL: no such workbook: ozzit.xlsx\n",
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn an_unusable_temporary_directory_fails_before_excel_is_driven() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("book.xlsx"), b"workbook").unwrap();
+    let missing = dir.path().join("missing");
+    let output = Command::new(env!("CARGO_BIN_EXE_ozzit"))
+        .current_dir(dir.path())
+        .args(["verify_cache", "book.xlsx"])
+        .env("TMPDIR", &missing)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        stdout.starts_with("FAIL: No such file or directory (os error 2)")
+            && stdout.contains(&missing.display().to_string()),
+        "{stdout}"
+    );
+    assert_eq!(output.stderr, b"");
+    assert!(!missing.exists());
+}

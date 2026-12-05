@@ -247,3 +247,42 @@ fn physical_surplus_arguments_fail_before_reading_or_writing() {
         .into_bytes()
     );
 }
+
+#[test]
+fn an_empty_parameter_table_describes_nothing() {
+    let f = Fixture::published();
+    let path = f.src.join("Dates.txt");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let first = text.find("\"Starts         →(Required)").unwrap();
+    let first = text[..first].rfind('\n').unwrap() + 1;
+    let examples = first + text[first..].find("\"EXAMPLES:").unwrap();
+    let examples = text[..examples].rfind('\n').unwrap() + 1;
+    std::fs::write(&path, format!("{}{}", &text[..first], &text[examples..])).unwrap();
+    f.refuses("its parameter table describes (nothing) but it takes (Starts, Ends, DayOfWeek)");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_source_directory_cannot_be_read() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::published();
+    let mode = |m| std::fs::set_permissions(&f.src, std::fs::Permissions::from_mode(m)).unwrap();
+    mode(0o000);
+    let readable = std::fs::read_dir(&f.src).is_ok();
+    let result = help::verify(&[display(&f.src)]);
+    mode(0o755);
+    if readable {
+        return; // A superuser reads it regardless; nothing to test.
+    }
+    assert_eq!(result.code, 1, "{result:?}");
+    assert!(
+        result.out[0].starts_with(&format!("FAIL: cannot read {}: ", display(&f.src))),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn a_body_without_lambda_declares_nothing() {
+    assert!(help::declared("1 + 2").is_empty());
+    assert_eq!(help::declared("LAMBDA(x, y, x + y)"), ["x", "y"]);
+}

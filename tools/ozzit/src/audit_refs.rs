@@ -317,17 +317,16 @@ fn references(
             };
             let text = &m[3];
             let (first, last) = text.split_once(':').unwrap_or((text, text));
-            let (Some(a), Some(b)) = (end(first), end(last)) else {
-                continue;
-            };
             let rows = |e: End| {
                 e.0.map_or(Some(None), |r| shift(r, by.0, MAX_ROW).map(Some))
             };
             let columns = |e: End| {
                 e.1.map_or(Some(None), |c| shift(c, by.1, MAX_COLUMN).map(Some))
             };
-            let (Some(r1), Some(r2), Some(c1), Some(c2)) =
-                (rows(a), rows(b), columns(a), columns(b))
+            // `end` parses every end `REFERENCE` matches; only a shift can fail.
+            let Some((r1, r2, c1, c2)) = end(first)
+                .zip(end(last))
+                .and_then(|(a, b)| Some((rows(a)?, rows(b)?, columns(a)?, columns(b)?)))
             else {
                 continue;
             };
@@ -576,11 +575,11 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
         dynamic: None,
     };
     for (i, sheet) in sheets.iter().enumerate() {
-        let doc = sheet
+        let found = sheet
             .part
             .as_ref()
-            .and_then(|p| parts.get(p).and_then(|b| xml_part(p, b).ok()));
-        let Some(doc) = doc else {
+            .and_then(|p| Some((p, xml_part(p, parts.get(p)?).ok()?)));
+        let Some((part, doc)) = found else {
             out.grids.push(Grid::default());
             continue;
         };
@@ -593,9 +592,7 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
                 .map(|(&at, _)| format!("{}!{}", quoted(&sheet.name), a1(at)));
         }
         rule_reads(&doc, i, &names, &mut out.reads);
-        if let Some(part) = &sheet.part {
-            tables(parts, i, part, &mut out);
-        }
+        tables(parts, i, part, &mut out);
         out.grids.push(grid);
     }
     read_names(&mut out, book);
@@ -713,9 +710,8 @@ fn follow_aliases(
         if !seen.insert(k.clone()) {
             continue;
         }
-        let Some(entry) = direct.get(&k) else {
-            continue;
-        };
+        // The start is a key of `direct`, and the queue takes only its keys.
+        let entry = &direct[&k];
         all.extend(&entry.areas);
         for t in &entry.tokens {
             let target = name_key(sheets, |x| direct.contains_key(x), k.0, t);
@@ -1492,5 +1488,116 @@ mod tests {
         );
         let unchanged = r#"'ROW(A1)'!B1+"ROW(A1)"+Sales[ROW(A1)]+Sales[x']ROW(A1)]+Sales[[#This Row],[ROW(A1)]]+MyROW(A1)"#;
         assert_eq!(strip_position_only(unchanged), unchanged);
+    }
+
+    fn book(grids: Vec<Grid>) -> Book {
+        Book {
+            names: sheets(),
+            grids,
+            reads: Vec::new(),
+            named: HashMap::new(),
+            plain_names: HashMap::new(),
+            tables: Vec::new(),
+            dynamic: None,
+        }
+    }
+
+    #[test]
+    fn a_sheet_range_with_an_unknown_end_is_no_reference() {
+        let r = |f: &str| references(f, (1, 1), (1, 1), Some(0), &sheets());
+        assert!(r("Model:Gone!A1").is_empty());
+        assert!(r("Gone:Model!A1").is_empty());
+        assert_eq!(r("Model:oz.Dλ!A1").len(), 3);
+    }
+
+    #[test]
+    fn a_shared_formula_before_its_anchor_is_skipped() {
+        let xml = r#"<worksheet><sheetData><row r="1"><c r="A1"><f t="shared" si="0"/></c><c r="B1"><f t="shared" si="1">A1</f></c><c r="C1"><f t="shared" si="1"/></c></row></sheetData></worksheet>"#;
+        let doc = Document::parse(xml).unwrap();
+        let g = grid(&doc, 0, &[]);
+        assert_eq!(
+            g.formulas.keys().copied().collect::<Vec<_>>(),
+            [(1, 2), (1, 3)]
+        );
+        assert_eq!(g.formulas[&(1, 3)].origin, (1, 2));
+        assert_eq!(g.formulas[&(1, 3)].text, "A1");
+    }
+
+    #[test]
+    fn a_rule_takes_its_range_from_an_sqref_element() {
+        let xml = r#"<worksheet xmlns:x14="urn:x14" xmlns:xm="urn:xm"><x14:dataValidations><x14:dataValidation><x14:formula1><xm:f>Model!$B$1</xm:f></x14:formula1><xm:sqref>C3 D4</xm:sqref></x14:dataValidation></x14:dataValidations></worksheet>"#;
+        let doc = Document::parse(xml).unwrap();
+        let mut reads = Vec::new();
+        rule_reads(&doc, 1, &sheets(), &mut reads);
+        assert_eq!(reads.len(), 1);
+        assert_eq!(reads[0].area, line(0, 1, 2, 1, 2));
+        assert_eq!(reads[0].reader, [line(1, 3, 3, 3, 3), line(1, 4, 4, 4, 4)]);
+    }
+
+    #[test]
+    fn missing_or_malformed_parts_are_skipped() {
+        let mut parts = Parts::new();
+        parts.insert(
+            "xl/worksheets/_rels/sheet1.xml.rels".into(),
+            br#"<Relationships><Relationship Type="x/table" Target="../tables/gone.xml"/><Relationship Type="x/table" Target="../tables/bad.xml"/><Relationship Type="x/table" Target="../tables/table1.xml"/></Relationships>"#.to_vec(),
+        );
+        parts.insert("xl/tables/bad.xml".into(), b"<table".to_vec());
+        parts.insert(
+            "xl/tables/table1.xml".into(),
+            br#"<table name="Sales" ref="A1:B3"/>"#.to_vec(),
+        );
+        parts.insert("xl/charts/chart1.xml".into(), b"<chart".to_vec());
+        parts.insert(
+            "xl/charts/chart2.xml".into(),
+            b"<chart><f>Model!A1</f></chart>".to_vec(),
+        );
+        let mut out = book(vec![]);
+        tables(&parts, 0, "xl/worksheets/sheet1.xml", &mut out);
+        assert_eq!(out.tables, [line(0, 1, 1, 3, 2)]);
+        chart_reads(&mut out, &parts);
+        assert_eq!(
+            out.reads.iter().map(|r| r.area).collect::<Vec<_>>(),
+            [line(0, 1, 1, 1, 1)]
+        );
+        let defined = BTreeSet::from([(None, "sales".to_owned())]);
+        let (_, unscoped) = collect_used_names(&parts, &[], &sheets(), &defined);
+        assert!(unscoped.contains("sales"), "{unscoped:?}");
+    }
+
+    #[test]
+    fn only_sheet_references_and_known_names_make_a_plain_name() {
+        let defined = BTreeSet::from([(Some(1), "rate".to_owned()), (None, "base".to_owned())]);
+        let deps = |text: &str| plain_name_deps(text, None, &sheets(), &defined);
+        assert_eq!(
+            deps("='Cash flow'!rate, base, Model!A1"),
+            Some(vec![(Some(1), "rate".into()), (None, "base".into())])
+        );
+        for text in ["A1", "Gone!A1", "\"x\"", "Model!", "'Model'"] {
+            assert_eq!(deps(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_spill_reference_reads_its_anchors_array() {
+        let mut grid = Grid::default();
+        grid.formulas.insert(
+            (1, 1),
+            Formula {
+                text: "SEQUENCE(3)".into(),
+                origin: (1, 1),
+                spill: Some((3, 1)),
+            },
+        );
+        let b = book(vec![grid]);
+        let at = |sheet_cell: (usize, usize), spill| {
+            let (r, c) = sheet_cell;
+            b.resolve(Ref {
+                area: line(0, r, c, r, c),
+                spill,
+            })
+        };
+        assert_eq!(at((1, 1), true), line(0, 1, 1, 3, 1));
+        assert_eq!(at((1, 1), false), line(0, 1, 1, 1, 1));
+        assert_eq!(at((2, 2), true), line(0, 2, 2, 2, 2));
     }
 }

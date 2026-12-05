@@ -710,6 +710,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_horizontal_alignment_alone_writes_no_vertical_attribute() {
+        let mut sheet = Sheet::new("Test", "Title", "C", 5);
+        sheet.cell_text("B4", "centred");
+        sheet.each_in_range("B4", |c| {
+            c.style.h_align = Some("center");
+            c.style.v_align = None;
+        });
+        let parts = serialize_workbook(&[sheet]).expect("finite book");
+        let styles = std::str::from_utf8(&parts["xl/styles.xml"]).unwrap();
+        assert!(
+            styles.contains(r#"<alignment horizontal="center"/></xf>"#),
+            "{styles}"
+        );
+    }
+
+    #[test]
     fn shared_strings_preserve_whitespace_and_numbers_reject_non_finite() {
         let mut sheet = Sheet::new("Test", "Title", "C", 5);
         sheet.cell_text("B4", " padded ");

@@ -136,12 +136,12 @@ pub fn resolve_lenient(path: &Path) -> PathBuf {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let mut out = PathBuf::new();
     let mut existing = true;
-    for component in absolute.components() {
+    // `components` keeps "." only at the start of a relative path.
+    for component in absolute.components().filter(|c| *c != Component::CurDir) {
         match component {
             Component::ParentDir => {
                 out.pop();
             }
-            Component::CurDir => {}
             other => {
                 out.push(other);
                 if existing {
@@ -302,9 +302,7 @@ pub fn verify_base_workbook(workbook: &Path, manifest: &Path) -> Result<Json> {
     validate_source_commit(commit)?;
     let blob = git_blob_sha1(workbook)?;
     let digest = sha256(workbook)?;
-    let size = std::fs::metadata(workbook)
-        .map_err(|e| io_error(&e, workbook))?
-        .len();
+    let size = read_bytes(workbook)?.len();
     if field("git_blob_sha1").as_str() != Some(blob.as_str())
         || field("sha256").as_str() != Some(digest.as_str())
         || !matches!(field("size"), Json::Int(i) if *i == BigInt::from(size))
@@ -326,15 +324,16 @@ fn command_repr(command: &[String]) -> String {
     )
 }
 
+#[cfg(windows)]
+fn not_found(_program: &str) -> String {
+    "[WinError 2] The system cannot find the file specified".into()
+}
+#[cfg(not(windows))]
 fn not_found(program: &str) -> String {
-    if cfg!(windows) {
-        "[WinError 2] The system cannot find the file specified".into()
-    } else {
-        format!(
-            "[Errno 2] No such file or directory: {}",
-            py::repr_str(program)
-        )
-    }
+    format!(
+        "[Errno 2] No such file or directory: {}",
+        py::repr_str(program)
+    )
 }
 
 /// Run one closed read-only Git query and return its trimmed output.
@@ -421,7 +420,12 @@ pub fn normalise_gate_output(text: &str, root: &Path, workbook: &Path) -> String
 /// Run the seven static gates against the staged workbook, index and changelog.
 /// One gate's exit code and combined output.
 fn run_gate(exe: &str, args: Vec<String>, root: &Path) -> Result<(i64, String)> {
-    match cache::run_process(exe, &args, Some(root), GATE_TIMEOUT)? {
+    let dump = cache::run_process(exe, &args, Some(root), GATE_TIMEOUT)?;
+    gate_result(exe, args, dump)
+}
+
+fn gate_result(exe: &str, args: Vec<String>, dump: Dump) -> Result<(i64, String)> {
+    match dump {
         Dump::NotFound => Err(not_found(exe)),
         Dump::TimedOut => {
             let mut command = vec![exe.to_string()];
@@ -617,8 +621,7 @@ fn check_inventory(bundle: &Path) -> Result<i64> {
         return Err("bundle must be a regular non-symlink directory".into());
     }
     let entries = std::fs::read_dir(bundle)
-        .map_err(|e| py::oserror_str(&e, &bundle.display().to_string(), py::OsStyle::Native))?
-        .collect::<std::io::Result<Vec<_>>>()
+        .and_then(|entries| entries.collect::<std::io::Result<Vec<_>>>())
         .map_err(|e| py::oserror_str(&e, &bundle.display().to_string(), py::OsStyle::Native))?;
     if entries.iter().any(|e| !regular_file(&e.path())) {
         return Err("bundle inventory may contain only regular non-symlink files".into());
@@ -925,7 +928,7 @@ where
 }
 
 #[cfg(test)]
-mod staging_contracts;
+mod staging_tests;
 
 // ---- command line -------------------------------------------------------------
 
@@ -1026,7 +1029,7 @@ fn match_option(
             [] => Ok(None),
             [one] => Ok(Some((one.to_string(), value))),
             many => Err(format!(
-                "ambiguous option: {prefix} could match {}",
+                "ambiguous option: {arg} could match {}",
                 many.iter()
                     .map(|s| s.to_string())
                     .collect::<Vec<_>>()
@@ -1075,9 +1078,9 @@ fn parse_command(
             continue;
         }
         if !literal && is_option(arg, &top_options) {
-            match match_option(arg, &top_options) {
-                Err(message) => return Err(usage_error(TOP_USAGE, PROG, &message)),
-                Ok(Some((_, Some(value)))) if help_refused(arg, &value) => {
+            let found = match_option(arg, &top_options);
+            match found.map_err(|message| usage_error(TOP_USAGE, PROG, &message))? {
+                Some((_, Some(value))) if help_refused(arg, &value) => {
                     return Err(usage_error(
                         TOP_USAGE,
                         PROG,
@@ -1087,8 +1090,8 @@ fn parse_command(
                         ),
                     ));
                 }
-                Ok(Some(_)) => return Err(help_output(TOP_HELP.into())),
-                Ok(None) => extras.push(arg.clone()),
+                Some(_) => return Err(help_output(TOP_HELP.into())),
+                None => extras.push(arg.clone()),
             }
             continue;
         }
@@ -1441,6 +1444,7 @@ mod tests {
     #[test]
     fn json_equality_follows_python() {
         let j = |t: &str| pyjson::loads(t).unwrap();
+        assert!(py_eq(&j("null"), &j("null")));
         assert!(py_eq(&j("1"), &j("1.0")));
         assert!(py_eq(&j("true"), &j("1")));
         assert!(py_eq(

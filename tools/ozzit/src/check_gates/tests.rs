@@ -1199,3 +1199,102 @@ fn workflow_read_failure_stops_before_base_lookup() {
     assert!(result.out.is_empty());
     assert_eq!(result.err, ["fixture read failure"]);
 }
+
+#[test]
+fn matrix_blocks_outside_the_static_include_form_stay_unknown() {
+    let values = |text: &str| matrix_values(&text.lines().collect::<Vec<_>>(), "label");
+    // No strategy, and a strategy written as a flow value, are not static rows.
+    assert_eq!(values("    runs-on: linux"), None);
+    assert_eq!(values("    strategy: {}"), None);
+    let rows = "    strategy:
+      matrix:
+        include:
+";
+    // A comment between rows is skipped; a row indented off the grid, or no row, is unknown.
+    assert_eq!(
+        values(&format!(
+            "{rows}          # first
+          - label: a
+"
+        )),
+        Some(set(&["a"]))
+    );
+    assert_eq!(
+        values(&format!(
+            "{rows}           - label: a
+"
+        )),
+        None
+    );
+    assert_eq!(
+        values(&format!(
+            "{rows}          # none
+"
+        )),
+        None
+    );
+}
+#[test]
+fn indented_lines_before_the_first_job_are_ignored() {
+    let names = names("    stray: value\n  build:\n    runs-on: linux\n");
+    assert_eq!(names.keys().collect::<Vec<_>>(), ["build"]);
+}
+#[test]
+fn repeated_misindented_and_dotted_events_are_unknown() {
+    for events in ["\n  push:\n  push:", "\n    push:", "a.b"] {
+        let text = format!("name: fixture\non: {events}\njobs:\n  gate:\n");
+        assert_eq!(workflow_modes(&text), None, "{events:?}");
+    }
+}
+#[test]
+fn a_destination_that_keeps_the_gate_owes_only_its_own_jobs() {
+    let destination = yaml("  replacement:\n    name: protected\n  lint:\n    runs-on: linux\n");
+    let (result, calls) = scripted(replies(&["new.yml\n", &destination]), Ok(vec![]), PROTECTED);
+    assert_eq!(result.unwrap(), set(&["replacement", "lint"]));
+    assert_eq!(
+        calls,
+        [
+            ls_tree("HEAD^1", NEW),
+            show("HEAD^1", NEW),
+            argv(&["paths"])
+        ]
+    );
+}
+#[cfg(unix)]
+#[test]
+fn dangling_entries_are_skipped_and_unreadable_entries_refuse() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = directory_fixture();
+    std::os::unix::fs::symlink("absent.yml", dir.path().join("dangling.yml")).unwrap();
+    assert_eq!(
+        workflow_file_in(".github/workflows/dangling.yml", dir.path()).unwrap_err(),
+        ".github/workflows/dangling.yml is not a file in .github/workflows"
+    );
+    // Listable but not searchable: each entry's metadata is refused.
+    let mode = |m| std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(m));
+    mode(0o600).unwrap();
+    let error = workflow_file_in(WORKFLOW, dir.path());
+    mode(0o700).unwrap();
+    assert_eq!(
+        error.unwrap_err(),
+        "OSError: Permission denied (os error 13)"
+    );
+}
+#[test]
+fn result_entries_must_be_objects() {
+    for (results, error) in [
+        (
+            r#"{"lint":[]}"#,
+            "TypeError: list indices must be integers or slices, not str",
+        ),
+        (
+            r#"{"lint":"success"}"#,
+            "TypeError: string indices must be integers, not 'str'",
+        ),
+    ] {
+        assert_eq!(
+            check_results(&pyjson::loads(results).unwrap()).unwrap_err(),
+            error
+        );
+    }
+}

@@ -481,3 +481,17 @@ fn physical_command_rejects_surplus_inputs_before_reading_or_writing() {
     );
     assert!(f.snapshot().is_empty());
 }
+
+#[test]
+fn an_undecodable_cover_label_is_refused() {
+    let f = Fixture::small();
+    f.rewrite(
+        "xl/sharedStrings.xml",
+        &format!("<sst><si><t>{LABEL}</t></si></sst>"),
+        &format!("<sst><si><t>&#{};</t></si></sst>", "1".repeat(4301)),
+    );
+    assert_eq!(
+        cover::cover_label(&f.book).unwrap_err(),
+        ozzit::py::int_digits_error(4301)
+    );
+}

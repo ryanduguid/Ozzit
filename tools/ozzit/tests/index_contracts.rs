@@ -582,3 +582,41 @@ fn physical_surplus_arguments_are_rejected_before_reading_or_writing() {
         .into_bytes()
     );
 }
+
+#[test]
+fn a_missing_field_column_reads_as_empty_values() {
+    let f = Fixture::small();
+    f.write_rows(
+        &["function".into(), "module".into(), "description".into()],
+        &[
+            vec!["oz.Aλ".into(), "Mod".into(), "".into()],
+            vec!["oz.Bλ".into(), "".into(), "".into()],
+        ],
+    );
+    assert_eq!(
+        failure(f.run()),
+        [
+            "FAIL: 2 functions.csv problem(s)",
+            "  - oz.Aλ: signature differs from workbook",
+            "  - oz.Bλ: signature differs from workbook",
+        ]
+    );
+}
+
+#[test]
+fn an_undecodable_shipped_definition_fails_the_index_inputs() {
+    let f = Fixture::small();
+    let book = format!(
+        "<workbook><definedNames><definedName name=\"oz.Aλ\">&#{};</definedName></definedNames></workbook>",
+        "1".repeat(4301)
+    );
+    archive::write_deterministic(&f.book, &[(archive::BOOK.into(), book.into_bytes())].into())
+        .unwrap();
+    assert_eq!(
+        failure(f.run()),
+        [format!(
+            "FAIL: cannot read index inputs: {}",
+            ozzit::py::int_digits_error(4301)
+        )]
+    );
+}

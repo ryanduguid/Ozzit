@@ -257,11 +257,12 @@ fn row(
         ),
         In::Examples => examples.push((label, text.into())),
         In::Note if more => extend(block.notes.last_mut(), &collapse(text)),
-        In::Extra if !(more && text.is_empty()) => {
-            if let Some(section) = block.extra.last_mut() {
-                section.rows.push((label, collapse(text)));
-            }
-        }
+        In::Extra if !(more && text.is_empty()) => block
+            .extra
+            .last_mut()
+            .expect("an unknown heading opens Extra with its section")
+            .rows
+            .push((label, collapse(text))),
         _ => {}
     }
 }
@@ -294,7 +295,11 @@ pub fn parse(text: &str) -> HelpBlock {
             if example {
                 state = In::Examples;
                 example_rows.push((label, text));
-            } else if let Some(note) = block.notes.last_mut() {
+            } else {
+                let note = block
+                    .notes
+                    .last_mut()
+                    .expect("a NOTE! row opens ExampleNote");
                 join(note, &collapse(&text));
             }
         } else {

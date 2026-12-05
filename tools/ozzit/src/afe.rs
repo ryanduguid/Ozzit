@@ -62,14 +62,17 @@ fn base64_decode(encoded: &[u8]) -> Result<Vec<u8>> {
     if data % 4 != 0 && padding < 4 - data % 4 {
         return Err("Incorrect padding".into());
     }
-    GeneralPurpose::new(
+    // Callers pass only alphabet runs (`find_blob`) or validated text
+    // (`base64_decode_strict`); with trailing bits allowed, every such run of
+    // a length checked above decodes.
+    Ok(GeneralPurpose::new(
         &alphabet::STANDARD,
         GeneralPurposeConfig::new()
             .with_decode_allow_trailing_bits(true)
             .with_decode_padding_mode(DecodePaddingMode::RequireNone),
     )
     .decode(&encoded[..data])
-    .map_err(|e| e.to_string())
+    .expect("a base64 alphabet run of a valid length"))
 }
 
 pub fn utf16le(bytes: &[u8]) -> Result<String> {
@@ -255,17 +258,17 @@ fn compare_module(
 
 /// The (path, text) files and the project names of a store `decode_store` validated.
 fn store_entries(store: &Json) -> (Vec<(&str, &str)>, Vec<&str>) {
-    let Some(Json::Array(files)) = store.get("files") else {
-        unreachable!()
+    let list = |key| {
+        store
+            .get(key)
+            .and_then(Json::as_array)
+            .expect("validated list")
     };
-    let Some(Json::Array(names)) = store.get("projectNames") else {
-        unreachable!()
-    };
-    let names = names
+    let names = list("projectNames")
         .iter()
         .map(|n| n.as_str().expect("validated project name"))
         .collect::<Vec<_>>();
-    let files = files
+    let files = list("files")
         .iter()
         .map(|file| {
             (
@@ -381,16 +384,17 @@ fn replace_bytes(raw: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
     out
 }
 
-fn set_object(object: &mut Json, key: &str, value: Json) -> Result<()> {
-    let Json::Object(pairs) = object else {
-        return Err("AFE store root must be an object".into());
-    };
+/// The value of `key` in an object's pairs.
+fn member<'a>(pairs: &'a [(String, Json)], key: &str) -> Option<&'a Json> {
+    pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+}
+
+fn set_member(pairs: &mut Vec<(String, Json)>, key: &str, value: Json) {
     if let Some((_, held)) = pairs.iter_mut().find(|(k, _)| k == key) {
         *held = value;
     } else {
         pairs.push((key.into(), value));
     }
-    Ok(())
 }
 
 fn hashable_key(value: &Json) -> Result<(&'static str, String)> {
@@ -416,11 +420,14 @@ pub fn sync(workbook: &Path, src: &Path) -> Result<Vec<String>> {
     let encoded = find_blob(raw)?;
     let mut store = decode(encoded)?;
     let mut changes = Vec::new();
-    let Some(Json::Array(files)) = store.get_mut("files") else {
+    let Json::Object(root) = &mut store else {
+        return Err("'files'".into());
+    };
+    let Some((_, Json::Array(files))) = root.iter_mut().find(|(k, _)| k == "files") else {
         return Err("'files'".into());
     };
     sync_modules(files, src, &mut changes)?;
-    sync_project_names(&mut store, workbook, src, &mut changes)?;
+    sync_project_names(root, workbook, src, &mut changes)?;
     let bytes = pyjson::dumps_compact(&store)
         .encode_utf16()
         .flat_map(u16::to_le_bytes)
@@ -450,12 +457,18 @@ fn sync_modules(files: &mut Vec<Json>, src: &Path, changes: &mut Vec<String>) ->
     for module in formula::MODULES {
         let expected = read_text(&src.join(format!("{module}.txt")))?;
         let path = format!("/projects/{module}");
-        if let Some(i) = files
-            .iter()
-            .rposition(|file| file.get("path").and_then(Json::as_str) == Some(path.as_str()))
-        {
-            if files[i].get("text").and_then(Json::as_str) != Some(expected.as_str()) {
-                set_object(&mut files[i], "text", Json::Str(expected))?;
+        // Every file was checked to be an object above.
+        let found = files.iter_mut().rev().find_map(|file| match file {
+            Json::Object(pairs)
+                if member(pairs, "path").and_then(Json::as_str) == Some(path.as_str()) =>
+            {
+                Some(pairs)
+            }
+            _ => None,
+        });
+        if let Some(pairs) = found {
+            if member(pairs, "text").and_then(Json::as_str) != Some(expected.as_str()) {
+                set_member(pairs, "text", Json::Str(expected));
                 changes.push(format!("synced AFE module {path}"));
             }
         } else {
@@ -470,13 +483,13 @@ fn sync_modules(files: &mut Vec<Json>, src: &Path, changes: &mut Vec<String>) ->
 }
 
 fn sync_project_names(
-    store: &mut Json,
+    store: &mut Vec<(String, Json)>,
     workbook: &Path,
     src: &Path,
     changes: &mut Vec<String>,
 ) -> Result<()> {
     let shipped = compiler::workbook_names(workbook)?;
-    let current = match store.get("projectNames") {
+    let current = match member(store, "projectNames") {
         Some(Json::Array(names)) => names.clone(),
         Some(Json::Str(names)) => names.chars().map(|c| Json::Str(c.to_string())).collect(),
         Some(Json::Object(names)) => names.iter().map(|(k, _)| Json::Str(k.clone())).collect(),
@@ -505,7 +518,7 @@ fn sync_project_names(
             before.difference(&after).count(),
             wanted.len()
         ));
-        set_object(store, "projectNames", Json::Array(wanted))?;
+        set_member(store, "projectNames", Json::Array(wanted));
     }
     Ok(())
 }
@@ -519,13 +532,15 @@ pub fn sync_command(args: &[String]) -> Output {
     if !workbook.is_file() {
         return Output::stderr(format!("FAIL: no such workbook: {}", display(workbook)));
     }
-    let mut changes = match sync(workbook, src) {
-        Ok(changes) => changes,
-        Err(e) => return Output::stderr(format!("FAIL: cannot sync AFE store: {e}")),
+    let synced = || -> Result<(Vec<String>, u64)> {
+        let changes =
+            sync(workbook, src).map_err(|e| format!("FAIL: cannot sync AFE store: {e}"))?;
+        let size = std::fs::metadata(workbook).map_err(|e| io_error(&e, workbook))?;
+        Ok((changes, size.len()))
     };
-    let size = match std::fs::metadata(workbook) {
-        Ok(meta) => meta.len(),
-        Err(e) => return Output::stderr(io_error(&e, workbook)),
+    let (mut changes, size) = match synced() {
+        Ok(synced) => synced,
+        Err(e) => return Output::stderr(e),
     };
     let size = size.to_string();
     let size = size

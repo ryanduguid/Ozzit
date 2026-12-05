@@ -30,7 +30,8 @@ impl Encoding {
     fn byte(self, ch: char) -> Option<u8> {
         let n = ch as u32;
         match self {
-            Self::Ascii => (n < 128).then_some(n as u8),
+            // `write` copies UTF-8 whole, so it never asks for a byte.
+            Self::Ascii | Self::Utf8 => (n < 128).then_some(n as u8),
             Self::Latin1 => (n < 256).then_some(n as u8),
             Self::Cp1252 if n < 128 || (160..256).contains(&n) => Some(n as u8),
             Self::Cp1252 => {
@@ -40,7 +41,6 @@ impl Encoding {
                     .position(|c| c != '\0' && c == ch)
                     .map(|i| 128 + i as u8)
             }
-            Self::Utf8 => None,
         }
     }
 

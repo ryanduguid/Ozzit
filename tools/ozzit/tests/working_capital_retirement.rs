@@ -190,3 +190,23 @@ fn main_rejects_a_missing_workbook() {
         &format!("no such workbook: {}", display(&missing)),
     );
 }
+
+#[test]
+fn blocks_a_stray_quote_swallows_are_refused_and_every_store_restored() {
+    // The quote opens a string that runs into the added blocks, so the module
+    // still compiles but declares none of them.
+    let f = Fixture::absent();
+    std::fs::write(f.src.join("Ratios.txt"), f.source() + "\"").unwrap();
+    let names = functions()
+        .iter()
+        .map(|row| format!("oz.{}", row[1]))
+        .collect::<Vec<_>>();
+    refused(
+        &f,
+        &f.args(),
+        &format!(
+            "src/ does not declare {} after the pass added them",
+            names.join(", ")
+        ),
+    );
+}

@@ -882,3 +882,9 @@ fn the_template_path_is_refused_before_the_file_exists() {
     }
     assert_eq!(run("templates/other.xlsx"), Some(0));
 }
+
+#[test]
+fn a_path_without_a_parent_folder_is_written_as_given() {
+    // An empty path has no parent to create, and is no file to replace.
+    assert!(write_workbook(std::path::Path::new("")).is_err());
+}

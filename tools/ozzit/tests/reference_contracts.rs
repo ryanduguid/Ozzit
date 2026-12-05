@@ -29,6 +29,38 @@ Result         →Formula (oz is assumed to be the module's name)¶\
                →2)";
 
 #[test]
+fn every_short_sequence_of_rows_parses_and_each_unknown_heading_opens_a_section() {
+    const ROWS: [&str; 11] = [
+        "CUSTOM:→",
+        "CUSTOM:→t",
+        "NOTE!→n",
+        "#DIV/0!→",
+        "→more",
+        "→",
+        "L→=f",
+        "→Result",
+        "EXAMPLES:→",
+        "NOTE:→n",
+        "PARAMETERS:→",
+    ];
+    let mut sequences = vec![vec![]];
+    for _ in 0..4 {
+        let longer = sequences
+            .iter()
+            .filter(|s: &&Vec<&str>| s.len() == sequences.last().unwrap().len())
+            .flat_map(|s| ROWS.map(|row| [s.as_slice(), &[row]].concat()))
+            .collect::<Vec<_>>();
+        sequences.extend(longer);
+    }
+    assert_eq!(sequences.len(), 1 + 11 + 121 + 1331 + 14641);
+    for rows in sequences {
+        let block = reference::parse(&rows.join("¶"));
+        let opened = rows.iter().filter(|r| r.starts_with("CUSTOM:")).count();
+        assert_eq!(block.extra.len(), opened, "{rows:?}");
+    }
+}
+
+#[test]
 fn a_help_block_reads_into_its_parts() {
     let block = reference::parse(HELP);
     assert_eq!(block.signature.as_deref(), Some("Thisλ(Values, [Mode])"));
@@ -338,4 +370,43 @@ fn a_note_among_examples_keeps_the_examples_after_it() {
     let results: Vec<_> = block.examples.iter().map(|e| e.result.as_deref()).collect();
     assert_eq!(results, [Some("1"), Some("2"), Some("3")]);
     assert_eq!(block.examples[2].formula, "=oz.Thisλ(3)");
+}
+
+#[test]
+fn continuations_join_only_where_their_heading_kept_a_value() {
+    let block = reference::parse("→stray¶FUNCTION:→¶→Thisλ(x)¶SEE ALSO:→Thatλ¶→Otherλ");
+    assert_eq!(block.signature, None);
+    assert_eq!(block.see_also.as_deref(), Some("Thatλ Otherλ"));
+    assert_eq!(block.description, "");
+}
+
+#[test]
+fn source_statements_that_declare_nothing_are_skipped() {
+    let header = "function,module,previous_name,signature,description\n";
+    let (_dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Dates,,Thisλ(x),Does this\n"));
+    std::fs::write(src.join("Ratios.txt"), "not a declaration;\n").unwrap();
+    assert_eq!(reference::build(&src, &csv).unwrap().1, 1);
+}
+
+#[test]
+fn the_command_reports_problems_and_unwritable_output() {
+    let header = "function,module,previous_name,signature,description\n";
+    let (dir, src, csv) = fixture(&format!("{header}oz.Thatλ,Dates,,Thatλ(x),Does that\n"));
+    let path = |p: &Path| p.display().to_string();
+    let output = dir.path().join("reference.json");
+    let result = reference::command(&[path(&src), path(&csv), path(&output)]);
+    assert_eq!(result.code, 1);
+    assert_eq!(result.out[0], "FAIL: 2 reference problem(s)");
+    assert_eq!(result.out.len(), 3);
+    assert!(!output.exists());
+
+    let (dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Dates,,Thisλ(x),Does this\n"));
+    let output = path(&dir.path().join("missing").join("reference.json"));
+    let result = reference::command(&[path(&src), path(&csv), output.clone()]);
+    assert_eq!(result.code, 1);
+    assert!(
+        result.out[0].starts_with(&format!("FAIL: cannot write {output}: ")),
+        "{:?}",
+        result.out
+    );
 }
