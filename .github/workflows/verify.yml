@@ -246,7 +246,7 @@ jobs:
         run: rustup toolchain install
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: cargo-audit@0.22.2,cargo-deny@0.22.0
+          tool: cargo-audit@0.23.0,cargo-deny@0.22.0
           fallback: none
       - name: Audit the native tools' locked dependencies
         working-directory: tools/ozzit
