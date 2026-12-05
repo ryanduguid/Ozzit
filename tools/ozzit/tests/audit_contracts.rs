@@ -1007,3 +1007,70 @@ fn position_only_preserves_quoted_sheet_cycles_and_skips_3d_and_xlfn() {
         ["circular reference: 'ROW(A1)'!B1, Model!B1 read one another"]
     );
 }
+
+/// Audit `parts` written as `book.xlsx`.
+fn audit_parts(parts: &Parts) -> Result<Vec<String>, String> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("book.xlsx");
+    std::fs::write(&path, deterministic_bytes(parts).unwrap()).unwrap();
+    ozzit::audit::audit(&path)
+}
+
+fn edit(parts: &mut Parts, name: &str, from: &str, to: &str) {
+    let text = String::from_utf8(parts[name].clone()).unwrap();
+    assert!(text.contains(from), "{name}: {from}");
+    parts.insert(name.into(), text.replacen(from, to, 1).into_bytes());
+}
+
+#[test]
+fn incomplete_link_and_sheet_parts_are_reported_or_skipped() {
+    let mut parts = Book::new()
+        .sheet("Model", "", CLEAN_ROW)
+        .sheet("Gone", "", CLEAN_ROW)
+        // A lower-case reference is not a cell address, so it is skipped.
+        .sheet("Lower", "", r#"<row r="2"><c r="b2"><v>5</v></c></row>"#)
+        .link(LINK_PATH, "Present.xlsx")
+        .link(LINK_PATH, "Present.xlsx")
+        .link(LINK_PATH, "Present.xlsx")
+        .parts();
+    parts.shift_remove("xl/externalLinks/externalLink1.xml");
+    parts.insert(
+        "xl/externalLinks/externalLink2.xml".into(),
+        format!("<externalLink xmlns=\"{MAIN}\"><ddeLink/></externalLink>").into_bytes(),
+    );
+    edit(
+        &mut parts,
+        "xl/externalLinks/externalLink3.xml",
+        "r:id=\"rId1\"",
+        "r:id=\"rIdNone\"",
+    );
+    edit(
+        &mut parts,
+        "xl/workbook.xml",
+        "<externalReferences>",
+        "<externalReferences><externalReference r:id=\"rIdNone\"/><externalReference/>",
+    );
+    parts.shift_remove("xl/worksheets/sheet2.xml");
+    assert_eq!(
+        audit_parts(&parts).unwrap(),
+        [
+            "external link: xl/externalLinks/externalLink1.xml is missing from the workbook",
+            "external link: xl/externalLinks/externalLink3.xml has no target",
+        ]
+    );
+}
+
+#[test]
+fn a_workbook_without_relationships_has_no_sheets_to_audit() {
+    let mut parts = Book::new().sheet("Model", "", CLEAN_ROW).parts();
+    parts.shift_remove("xl/_rels/workbook.xml.rels");
+    assert_eq!(audit_parts(&parts).unwrap(), Vec::<String>::new());
+}
+
+#[test]
+fn an_unreadable_workbook_part_fails_the_audit() {
+    let mut parts = Book::new().sheet("Model", "", CLEAN_ROW).parts();
+    parts.insert("xl/workbook.xml".into(), b"<workbook".to_vec());
+    let error = audit_parts(&parts).unwrap_err();
+    assert!(error.contains("xl/workbook.xml"), "{error}");
+}
