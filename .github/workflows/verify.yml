@@ -304,6 +304,8 @@ jobs:
           VERSION_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: cargo llvm-cov --locked --manifest-path tools/ozzit/Cargo.toml --fail-uncovered-lines 0 --lcov --output-path coverage-rust.lcov
       - name: Keep the Rust coverage report for the Codecov upload
+        # Kept when the gate fails too, so the missed lines can be read.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-rust
