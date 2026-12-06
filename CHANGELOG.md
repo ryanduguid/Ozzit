@@ -20,6 +20,12 @@ release; until then v3.11.0 behaves as it did.
 
 - The About table lists 185 functions, and 19 About rows are shorter to stay under the 8,000-character name limit.
 
+### Fixed
+
+- The README's Excel Labs steps downloaded the v3.9.0 `oz.txt`, which lacks the 4 functions v3.10.0 and
+  v3.11.0 added, whilst saying it was the v3.11.0 library. They now download the v3.11.0 file, and the
+  function count gate checks the download's tag with its name count, so `sync_counts` moves both at a release.
+
 ## v3.11.0, 5 December 2026, termination pay
 
 Cut on 5 December 2026 from the changes on `main` since v3.10.0. It takes the library

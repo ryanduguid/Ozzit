@@ -175,10 +175,11 @@ Labs add-in imports a module from a GitHub gist. Microsoft's
 [module import page](https://github.com/microsoft/Excel-Labs/blob/main/advanced-formula-environment/documentation/module-import.md),
 last changed 9 February 2023 and read on 27 November 2026, says the add-in imports
 only from a gist URL, reads the gist's single file, and does not allow tab or
-carriage return characters in a module; the v3.9.0 `oz.txt` has neither.
+carriage return characters in a module; `oz.txt` has neither, and the module tests
+refuse either.
 
-1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.9.0/oz.txt`;
-   that file is the v3.11.0 library as one module, and its 189 names match that
+1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.11.0/oz.txt`;
+   that file is that release's library as one module, and its 189 names match that
    release's workbook.
 2. Signed in to GitHub, create a gist at <https://gist.github.com/> holding that
    file alone, unchanged. A secret gist works too, and anyone with its URL can read it.
