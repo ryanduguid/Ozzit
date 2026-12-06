@@ -508,9 +508,38 @@ fn a_newer_tag_makes_the_latest_statements_stale() {
         &f.check_with(&unchecked(), &releases, false),
         &[
             &format!("the introduction names v{version}; the newest release tag is v99.0.0"),
-            &format!("the oz.txt name count names v{version}; the newest release tag is v99.0.0"),
+            &format!("the oz.txt download names v{version}; the newest release tag is v99.0.0"),
         ],
     );
+}
+
+#[test]
+fn an_older_oz_txt_download_fails_and_sync_counts_moves_it() {
+    let (version, functions, help) = latest();
+    let f = Fixture::new();
+    let current = format!("ryanduguid/Ozzit/v{version}/oz.txt");
+    let line = f.rewrite("README.md", &current, "ryanduguid/Ozzit/v3.9.0/oz.txt");
+    // v3.9.0 shipped 179 functions and 6 help tables.
+    fails_with(
+        &f.check(),
+        &[
+            &format!(
+                "README.md:{line}: the oz.txt download names v3.9.0; the newest release tag is v{version}"
+            ),
+            &format!(
+                "the oz.txt download says {} names; v3.9.0 has 185 names",
+                functions + help
+            ),
+        ],
+    );
+    changed(
+        &counts::sync_with(f.path(), &Overlay::default()),
+        &format!("README.md:{line}"),
+        &format!("3.9.0 to {version}"),
+    );
+    let text = std::fs::read_to_string(f.path().join("README.md")).unwrap();
+    assert_eq!(text.matches(&current).count(), 1);
+    passes(&f.check());
 }
 
 #[test]
