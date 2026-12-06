@@ -78,13 +78,12 @@ The independent verifier must record and compare GitHub's API `digest` for the u
 
 ## Verification gates
 
-Install the pinned linter, type checker and citation parser, and the pinned Rust
+Install the pinned linter and type checker, and the pinned Rust
 toolchain, in the clean candidate, then build the native tools once:
 
 ```powershell
 python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-ruff.txt
 python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-mypy.txt
-python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-citation.txt
 rustup toolchain install
 cargo build --locked --release --manifest-path tools/ozzit/Cargo.toml
 ```

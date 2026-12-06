@@ -2,18 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Repository policy: contributor guidance, the verify workflow's commands,
-//! Dependabot, the type-check pin, `.editorconfig`, the README and the
-//! workbook's creator.
+//! Dependabot, the type-check pin, `.editorconfig`, the README, the workbook's
+//! creator, the release-attestation workflow and `CITATION.cff`.
 //!
-//! The release-attestation, signature and citation checks stay in
-//! `tools/tests/test_repository_policy.py`: they parse YAML with ruamel.yaml and
-//! Python source with `ast`.
-use super::{json, parts, read_raw, root, spaced};
+//! The attestation workflow and the citation parse as YAML 1.2, in which
+//! duplicate keys and invalid YAML are errors. Complete signatures on the
+//! Python tools are `mypy.ini`'s `disallow_untyped_defs`.
+use super::{json, parts, read_raw, root, search, spaced};
 use ozzit::{common, py};
+use saphyr::{LoadableYamlNode, Yaml};
+use std::collections::BTreeMap;
+use std::process::Command;
 
 const VERIFY_WORKFLOW: &str = ".github/workflows/verify.yml";
 
-const EXPECTED_VERIFY_COMMANDS: [&str; 24] = [
+const EXPECTED_VERIFY_COMMANDS: [&str; 23] = [
     "python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-ruff.txt",
     "python -m ruff check .",
     "python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-mypy.txt",
@@ -21,7 +24,6 @@ const EXPECTED_VERIFY_COMMANDS: [&str; 24] = [
     "curl --proto '=https' --proto-redir '=https' -sSLO https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz && echo \"8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  shellcheck-v0.11.0.linux.x86_64.tar.xz\" | sha256sum --check && tar -xJf shellcheck-v0.11.0.linux.x86_64.tar.xz shellcheck-v0.11.0/shellcheck",
     "curl --proto '=https' --proto-redir '=https' -sSLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz && echo \"8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz\" | sha256sum --check && tar -xzf actionlint_1.7.12_linux_amd64.tar.gz actionlint",
     "./actionlint -shellcheck ./shellcheck-v0.11.0/shellcheck",
-    "python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-citation.txt",
     "python -m unittest discover -s tools/tests -v",
     "rustup toolchain install",
     "cargo fmt --manifest-path tools/ozzit/Cargo.toml --check",
@@ -423,4 +425,310 @@ fn workbook_creator_credits_the_project() {
     let core = &parts("ozzit.xlsx")["docProps/core.xml"];
     let creator = b"<dc:creator>Ozzit project</dc:creator>";
     assert!(core.windows(creator.len()).any(|window| window == creator));
+}
+
+const LICENSE_URL: &str = "https://github.com/ryanduguid/Ozzit/blob/main/LICENSE";
+
+/// The text's only YAML document.
+fn load(text: &str) -> Result<Yaml<'_>, String> {
+    let documents = Yaml::load_from_str(text).map_err(|error| error.to_string())?;
+    <[Yaml; 1]>::try_from(documents)
+        .map(|[document]| document)
+        .map_err(|documents| format!("{} YAML documents, not 1", documents.len()))
+}
+
+/// A mapping's string keys, in order.
+fn keys<'a>(node: &'a Yaml) -> Vec<&'a str> {
+    node.as_mapping()
+        .expect("a mapping")
+        .keys()
+        .filter_map(Yaml::as_str)
+        .collect()
+}
+
+/// A mapping compared as Python compares dicts: by entries, in any order.
+fn entries(node: &Yaml) -> BTreeMap<String, String> {
+    node.as_mapping()
+        .expect("a mapping")
+        .iter()
+        .map(|(key, value)| (format!("{key:?}"), format!("{value:?}")))
+        .collect()
+}
+
+fn mapping(text: &str) -> BTreeMap<String, String> {
+    entries(&load(text).expect("valid YAML"))
+}
+
+/// `node.get(key)` with a string key, or `None` when the node is not a mapping.
+fn get<'a, 'input>(node: &'a Yaml<'input>, key: &str) -> Option<&'a Yaml<'input>> {
+    let mut entries = node.as_mapping()?.iter();
+    entries
+        .find(|(name, _)| name.as_str() == Some(key))
+        .map(|(_, value)| value)
+}
+
+/// The string at `key`, or `None` when it is missing or not a string.
+fn string<'a>(node: &'a Yaml, key: &str) -> Option<&'a str> {
+    get(node, key)?.as_str()
+}
+
+#[test]
+fn release_attestation_signs_the_tagged_workbook_on_a_draft_only() {
+    // Scorecard's Signed-Releases check needs a provenance asset, and an
+    // immutable release accepts none once published.
+    let text = read_raw(".github/workflows/attest-release.yml");
+    let workflow = load(&text).expect("valid YAML");
+    assert_eq!(keys(&workflow["on"]), ["workflow_dispatch"]);
+    assert_eq!(entries(&workflow["permissions"]), mapping("contents: read"));
+    let attest = &workflow["jobs"]["attest"];
+    assert_eq!(
+        attest["needs"].as_sequence().expect("a list"),
+        load("[checks, build]")
+            .expect("valid YAML")
+            .as_sequence()
+            .expect("a list"),
+    );
+    // Compilation runs without write or OIDC permissions; the privileged job
+    // only checks the built binary's digest and runs it.
+    let build = &workflow["jobs"]["build"];
+    assert_eq!(entries(&build["permissions"]), mapping("contents: read"));
+    let build_steps = format!("{:?}", build["steps"]);
+    let attest_steps = format!("{:?}", attest["steps"]);
+    assert!(build_steps.contains("cargo build --locked --release"));
+    assert!(!attest_steps.contains("cargo"));
+    assert!(!attest_steps.contains("setup-python"));
+    assert!(attest_steps.contains("needs.build.outputs.sha256"));
+    assert!(attest_steps.contains("sha256sum --check --strict"));
+    assert_eq!(
+        entries(&attest["permissions"]),
+        mapping("{attestations: write, contents: write, id-token: write}"),
+    );
+    let attestation = attest["steps"]
+        .as_sequence()
+        .expect("a list")
+        .iter()
+        .find(|step| string(step, "name") == Some("Attest the tagged workbook"))
+        .expect("the attestation step");
+    assert_eq!(
+        attestation["uses"].as_str(),
+        Some("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6"),
+    );
+    assert_eq!(
+        entries(&attestation["with"]),
+        mapping(r#"subject-path: "${{ runner.temp }}/subject/ozzit.xlsx""#),
+    );
+}
+
+#[test]
+fn release_attestation_uploads_to_the_verified_draft_by_id() {
+    let text = read_raw(".github/workflows/attest-release.yml");
+    for needle in [
+        r#"git show "$GITHUB_SHA:ozzit.xlsx""#,
+        r#""$RUNNER_TEMP/native/ozzit" prepare_release_bundle verify"#,
+        ".verification.verified == true",
+        ".github/workflows/verify.yml: verify-gates",
+        "ozzit-${GITHUB_REF_NAME#v}.intoto.jsonl",
+    ] {
+        assert!(text.contains(needle), "{needle}");
+    }
+    assert_eq!(text.matches(".draft == true").count(), 3);
+    assert!(!text.contains("gh release edit"));
+    assert!(!text.contains("--clobber"));
+    // The signed name must match the ref, and the upload must reach the verified
+    // release by ID, after the draft and its assets are compared with the snapshot.
+    assert!(text.contains(".tag == $tag"));
+    assert!(!text.contains("gh release upload"));
+    assert!(text.contains("releases/$RELEASE_ID/assets"));
+    assert_eq!(text.matches("cmp -s - snapshot.json").count(), 2);
+    let releasing = read_raw("RELEASING.md");
+    assert!(releasing.contains("gh workflow run attest-release.yml --ref vX.Y.Z"));
+    assert!(releasing.contains("sits outside the checksum set"));
+    assert!(releasing.contains("gh api repos/ryanduguid/Ozzit/immutable-releases"));
+}
+
+fn require(condition: bool, message: &str) -> Result<(), String> {
+    if condition {
+        Ok(())
+    } else {
+        Err(message.to_owned())
+    }
+}
+
+/// Whether the citation, changelog, README and the tags at the commit agree on the release.
+fn citation_matches_history(
+    changelog: &str,
+    citation: &str,
+    readme: &str,
+    tags: &[&str],
+) -> Result<(), String> {
+    let metadata =
+        load(citation).map_err(|error| format!("CITATION.cff is invalid YAML: {error}"))?;
+    require(metadata.is_mapping(), "CITATION.cff must be a mapping")?;
+
+    let heading = search(r"(?m)^## v(\d+\.\d+\.\d+), (\d{1,2} \w+ \d{4}),", changelog)
+        .ok_or("CHANGELOG.md has no dated release heading")?;
+    let (version, written) = (&heading[1], &heading[2]);
+    let released = jiff::civil::Date::strptime("%d %B %Y", written).expect("a changelog date");
+
+    let candidate = search(
+        r"(?m)^## Unreleased: v(\d+\.\d+\.\d+) candidate$",
+        changelog,
+    );
+    if let Some(candidate) = &candidate {
+        require(
+            string(&metadata, "version") == Some(&candidate[1]),
+            "candidate version",
+        )?;
+        require(
+            get(&metadata, "date-released").is_none(),
+            "a candidate has no release date",
+        )?;
+        require(
+            citation.contains("unreleased"),
+            "a candidate is marked unreleased",
+        )?;
+        require(
+            get(&metadata, "license").is_none(),
+            "a candidate names no licence",
+        )?;
+        require(
+            string(&metadata, "license-url") == Some(LICENSE_URL),
+            "licence URL",
+        )?;
+    } else {
+        require(
+            string(&metadata, "version") == Some(version),
+            "release version",
+        )?;
+        require(
+            string(&metadata, "date-released") == Some(&released.to_string()),
+            "release date",
+        )?;
+    }
+
+    let candidate = candidate.map(|groups| groups[1].clone());
+    readme_matches(readme, version, written, candidate.as_deref())?;
+    release_tags_match(version, candidate.is_some(), tags)
+}
+
+fn readme_matches(
+    readme: &str,
+    version: &str,
+    written: &str,
+    candidate: Option<&str>,
+) -> Result<(), String> {
+    require(
+        readme.contains(&format!("releases/tag/v{version}")),
+        "README release link",
+    )?;
+    require(
+        readme.contains(&format!("dated {written}")),
+        "README release date",
+    )?;
+    if let Some(candidate) = candidate {
+        let unreleased = format!("v{candidate} candidate is unreleased");
+        require(readme.contains(&unreleased), "README candidate")?;
+        require(readme.contains("under MIT"), "README historical licence")?;
+    }
+    Ok(())
+}
+
+/// At a release commit the tag is the last word on which release this is.
+fn release_tags_match(version: &str, candidate: bool, tags: &[&str]) -> Result<(), String> {
+    let releases: Vec<&str> = tags
+        .iter()
+        .copied()
+        .filter(|tag| common::fullmatch(r"v\d+\.\d+\.\d+", tag))
+        .collect();
+    require(
+        !candidate || releases.is_empty(),
+        "an unreleased candidate must not have a release tag",
+    )?;
+    let tag = format!("v{version}");
+    require(
+        releases.iter().all(|release| *release == tag),
+        "the tagged commit publishes another version",
+    )
+}
+
+#[test]
+fn citation_distinguishes_an_unreleased_candidate_from_release_history() {
+    let output = Command::new("git")
+        .args(["tag", "--points-at", "HEAD"])
+        .current_dir(root())
+        .output()
+        .expect("git runs");
+    assert!(output.status.success());
+    let tags = String::from_utf8(output.stdout).expect("UTF-8 tags");
+    let tags: Vec<&str> = tags.split_whitespace().collect();
+    citation_matches_history(
+        &read_raw("CHANGELOG.md"),
+        &read_raw("CITATION.cff"),
+        &read_raw("README.md"),
+        &tags,
+    )
+    .unwrap();
+}
+
+#[test]
+fn citation_policy_checks_published_metadata_and_candidate_tags() {
+    let changelog = "## v1.2.3, 9 May 2024, synthetic release\n";
+    let citation = "version: 1.2.3\ndate-released: 2024-05-09\n";
+    let readme = "releases/tag/v1.2.3 dated 9 May 2024\n";
+    citation_matches_history(changelog, citation, readme, &["unrelated-tag", "v1.2.3"]).unwrap();
+    assert!(citation_matches_history(changelog, citation, readme, &["v1.2.4"]).is_err());
+    let moved = citation.replace("2024-05-09", "2024-05-10");
+    assert!(citation_matches_history(changelog, &moved, readme, &[]).is_err());
+
+    let changelog = format!("## Unreleased: v1.3.0 candidate\n{changelog}");
+    let citation = format!("version: 1.3.0\nlicense-url: {LICENSE_URL}\nabstract: unreleased\n");
+    let readme = format!("{readme}v1.3.0 candidate is unreleased; historical version under MIT\n");
+    citation_matches_history(&changelog, &citation, &readme, &[]).unwrap();
+    assert!(citation_matches_history(&changelog, &citation, &readme, &["v1.3.0"]).is_err());
+}
+
+#[test]
+fn candidate_citation_rejects_quoted_release_dates() {
+    let changelog = "## Unreleased: v1.3.0 candidate\n## v1.2.3, 9 May 2024, synthetic release\n";
+    let citation = format!("version: 1.3.0\nlicense-url: {LICENSE_URL}\nabstract: unreleased\n");
+    let readme = concat!(
+        "releases/tag/v1.2.3 dated 9 May 2024\n",
+        "v1.3.0 candidate is unreleased; historical version under MIT\n",
+    );
+    for key in [
+        r#""date-released""#,
+        "'date-released'",
+        r#""date-\x72eleased""#,
+    ] {
+        let dated = format!("{citation}{key}: 2024-05-09\n");
+        assert!(
+            citation_matches_history(changelog, &dated, readme, &[]).is_err(),
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn citation_policy_rejects_invalid_or_duplicate_yaml() {
+    let changelog = "## v1.2.3, 9 May 2024, synthetic release\n";
+    let citation = "version: 1.2.3\ndate-released: 2024-05-09\n";
+    let readme = "releases/tag/v1.2.3 dated 9 May 2024\n";
+    for invalid in [
+        String::new(),
+        "[]".to_owned(),
+        format!("{citation}broken: ["),
+        format!("{citation}\"version\": 1.2.3\n"),
+    ] {
+        assert!(
+            citation_matches_history(changelog, &invalid, readme, &[]).is_err(),
+            "{invalid:?}"
+        );
+    }
+    citation_matches_history(
+        changelog,
+        "\"version\": 1.2.3\n\"date-released\": \"2024-05-09\"\n",
+        readme,
+        &[],
+    )
+    .unwrap();
 }

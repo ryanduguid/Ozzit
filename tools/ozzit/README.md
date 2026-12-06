@@ -181,9 +181,10 @@ The documentation, template and repository checks run in `tests/repository/`,
 one module per former Python file. Their 134 original test methods transfer to
 164 native tests and an ignored one that rewrites the cross-check cases. The
 modules restate the Python helpers; production code is unchanged. Some checks
-stay in Python: the pyxirr comparison needs the pyxirr library, the attestation
-and citation checks parse YAML with ruamel.yaml, the signature check walks the
-tools with the `ast` module and the 2 Excel filter tests run Windows PowerShell.
+stay in Python: the pyxirr comparison needs the pyxirr library and the 2 Excel
+filter tests run Windows PowerShell. The attestation and citation checks now
+parse YAML in `repository_policy.rs`, and `mypy.ini` enforces complete
+signatures on the Python tools.
 The QuantLib generator also stays.
 
 ## Build and run
