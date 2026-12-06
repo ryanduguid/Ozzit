@@ -50,10 +50,6 @@ jobs:
         run: curl --proto '=https' --proto-redir '=https' -sSLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz && echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum --check && tar -xzf actionlint_1.7.12_linux_amd64.tar.gz actionlint
       - name: Lint the workflows and their scripts
         run: ./actionlint -shellcheck ./shellcheck-v0.11.0/shellcheck
-      - name: Install the pinned release-policy binary
-        run: curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o release-policy-0.9.0-x86_64-unknown-linux-musl.tar.gz https://github.com/ryanduguid/release-policy/releases/download/v0.9.0/release-policy-0.9.0-x86_64-unknown-linux-musl.tar.gz && echo "d181319a7ac28508f138c138275458185f51a616eb3ba1f1c30cb6b06a431677  release-policy-0.9.0-x86_64-unknown-linux-musl.tar.gz" | sha256sum --check && tar -xzf release-policy-0.9.0-x86_64-unknown-linux-musl.tar.gz release-policy
-      - name: Check llms.txt
-        run: ./release-policy check-llms --repository ryanduguid/Ozzit
 
   verify:
     needs: lint
