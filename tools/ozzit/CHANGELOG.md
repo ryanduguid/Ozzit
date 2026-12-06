@@ -96,9 +96,14 @@ counted, so the record can understate a function's checks.
 Port the documentation, template and repository tests to `tests/repository/`,
 one module per former Python file: 134 original test methods become 164 native
 tests and an ignored one that rewrites the cross-check cases. The cargo test and
-coverage jobs now set `VERSION_BASE`. The pyxirr comparison, the attestation,
-citation and signature checks and the 2 Windows PowerShell filter tests stay in
-Python. Production code is unchanged.
+coverage jobs now set `VERSION_BASE`. The pyxirr comparison and the 2 Windows
+PowerShell filter tests stay in Python. Production code is unchanged.
+
+Port the release-attestation and citation checks to
+`tests/repository/repository_policy.rs`, which parses YAML 1.2 with `saphyr` as a
+test-only dependency and fails on a mapping key that is tagged, a `<<` merge key
+or not a string. `mypy.ini`'s `disallow_untyped_defs` replaces the Python
+signature check, and the `requirements-citation` files are removed.
 
 Retire the 7 Python gate references (`verify_workbook`, `verify_sources`,
 `verify_signatures`, `verify_previous_names`, `verify_index`, `verify_cover` and

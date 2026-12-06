@@ -21,8 +21,8 @@ change requires recalculation or cache validation.
 
 ## Verification
 
-Run the CI sequence exactly. The first 4 commands are the `lint` job; the next 2
-run on Python 3.14 and 3.15; the rest are the `rust` job, which builds the native
+Run the CI sequence exactly. The first 4 commands are the `lint` job; the next
+runs on Python 3.14 and 3.15; the rest are the `rust` job, which builds the native
 tools in `tools/ozzit` once and runs the gates with them:
 
 ```powershell
@@ -30,7 +30,6 @@ python -m pip install --only-binary ':all:' --require-hashes --requirement requi
 python -m ruff check .
 python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-mypy.txt
 python -m mypy --config-file mypy.ini
-python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-citation.txt
 python -m unittest discover -s tools/tests -v
 rustup toolchain install
 cargo fmt --manifest-path tools/ozzit/Cargo.toml --check

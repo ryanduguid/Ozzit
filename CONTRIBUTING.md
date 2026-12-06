@@ -13,7 +13,7 @@ or attach to one. Follow the evidence, hash and Excel-version requirements in
 `RELEASING.md`.
 
 Run the CI sequence exactly before submitting a change. The first 4 commands
-are the `lint` job; the next 2 run on Python 3.14 and 3.15; the rest are the
+are the `lint` job; the next runs on Python 3.14 and 3.15; the rest are the
 `rust` job, which builds the native tools in `tools/ozzit` once and runs the
 gates with them. Install the git
 hooks once with `python -m pip install pre-commit && pre-commit install`; they
@@ -24,7 +24,6 @@ python -m pip install --only-binary ':all:' --require-hashes --requirement requi
 python -m ruff check .
 python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-mypy.txt
 python -m mypy --config-file mypy.ini
-python -m pip install --only-binary ':all:' --require-hashes --requirement requirements-citation.txt
 python -m unittest discover -s tools/tests -v
 rustup toolchain install
 cargo fmt --manifest-path tools/ozzit/Cargo.toml --check
