@@ -12,6 +12,7 @@ use super::{json, parts, read_raw, root, search, spaced};
 use ozzit::{common, py};
 use saphyr::{LoadableYamlNode, Yaml};
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::Command;
 
 const VERIFY_WORKFLOW: &str = ".github/workflows/verify.yml";
@@ -437,12 +438,18 @@ fn load(text: &str) -> Result<Yaml<'_>, String> {
         .map_err(|documents| format!("{} YAML documents, not 1", documents.len()))
 }
 
-/// A mapping's string keys, in order.
+/// A key as ruamel.yaml's safe loader read it: a plain string. saphyr keeps a
+/// custom tag that loader refused and leaves the `<<` merge key it flattened.
+fn plain_key<'a>(key: &'a Yaml) -> Option<&'a str> {
+    key.as_str().filter(|key| *key != "<<")
+}
+
+/// A mapping's keys, in order; panics on a key that is not a plain string.
 fn keys<'a>(node: &'a Yaml) -> Vec<&'a str> {
     node.as_mapping()
         .expect("a mapping")
         .keys()
-        .filter_map(Yaml::as_str)
+        .map(|key| plain_key(key).expect("a plain string key"))
         .collect()
 }
 
@@ -459,11 +466,12 @@ fn mapping(text: &str) -> BTreeMap<String, String> {
     entries(&load(text).expect("valid YAML"))
 }
 
-/// `node.get(key)` with a string key, or `None` when the node is not a mapping.
+/// `node.get(key)` with a string key, or `None` when the node is not a mapping;
+/// panics on a key that is not a plain string.
 fn get<'a, 'input>(node: &'a Yaml<'input>, key: &str) -> Option<&'a Yaml<'input>> {
     let mut entries = node.as_mapping()?.iter();
     entries
-        .find(|(name, _)| name.as_str() == Some(key))
+        .find(|(name, _)| plain_key(name).expect("a plain string key") == key)
         .map(|(_, value)| value)
 }
 
@@ -563,7 +571,12 @@ fn citation_matches_history(
 ) -> Result<(), String> {
     let metadata =
         load(citation).map_err(|error| format!("CITATION.cff is invalid YAML: {error}"))?;
-    require(metadata.is_mapping(), "CITATION.cff must be a mapping")?;
+    require(
+        metadata
+            .as_mapping()
+            .is_some_and(|entries| entries.keys().all(|key| plain_key(key).is_some())),
+        "CITATION.cff must be a mapping with plain string keys",
+    )?;
 
     let heading = search(r"(?m)^## v(\d+\.\d+\.\d+), (\d{1,2} \w+ \d{4}),", changelog)
         .ok_or("CHANGELOG.md has no dated release heading")?;
@@ -706,6 +719,50 @@ fn candidate_citation_rejects_quoted_release_dates() {
             "{key}"
         );
     }
+}
+
+#[test]
+fn citation_rejects_tagged_and_merged_keys() {
+    // ruamel.yaml's safe loader refused an unknown tag and flattened `<<`, so
+    // neither spelling may hide a key from the check.
+    let changelog = "## Unreleased: v1.3.0 candidate\n## v1.2.3, 9 May 2024, synthetic release\n";
+    let citation = format!("version: 1.3.0\nlicense-url: {LICENSE_URL}\nabstract: unreleased\n");
+    let readme = concat!(
+        "releases/tag/v1.2.3 dated 9 May 2024\n",
+        "v1.3.0 candidate is unreleased; historical version under MIT\n",
+    );
+    for line in [
+        "!x date-released: 2024-05-09",
+        "<<: {date-released: 2024-05-09}",
+        "!x license: MIT",
+        "<<: {license: MIT}",
+        "1: x",
+    ] {
+        let hidden = format!("{citation}{line}\n");
+        assert!(
+            citation_matches_history(changelog, &hidden, readme, &[]).is_err(),
+            "{line}"
+        );
+    }
+    let changelog = "## v1.2.3, 9 May 2024, synthetic release\n";
+    let released = "version: 1.2.3\ndate-released: 2024-05-09\n!x version: 9.9.9\n";
+    let readme = "releases/tag/v1.2.3 dated 9 May 2024\n";
+    assert!(citation_matches_history(changelog, released, readme, &[]).is_err());
+}
+
+#[test]
+fn workflow_keys_reject_tagged_merged_and_non_string_keys() {
+    for text in [
+        "workflow_dispatch:\n!x push:\n",
+        "workflow_dispatch:\n1: x\n",
+        "workflow_dispatch:\n<<: {push: }\n",
+    ] {
+        let node = load(text).expect("valid YAML");
+        let caught = catch_unwind(AssertUnwindSafe(|| keys(&node).len()));
+        assert!(caught.is_err(), "{text:?}");
+    }
+    let step = load("!x name: Attest the tagged workbook\n").expect("valid YAML");
+    assert!(catch_unwind(AssertUnwindSafe(|| get(&step, "name").is_some())).is_err());
 }
 
 #[test]
