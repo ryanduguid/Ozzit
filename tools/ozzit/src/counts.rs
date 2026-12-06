@@ -116,9 +116,9 @@ pub const STATEMENTS: [(&str, &str, Basis, &str); 18] = [
     ),
     (
         "README.md",
-        "oz.txt name count",
+        "oz.txt download",
         Basis::Latest,
-        r"that file is the v(?P<version>\d+\.\d+\.\d+) library as one module, and its (?P<names>\d+) names",
+        r"Download `https://raw\.githubusercontent\.com/ryanduguid/Ozzit/v(?P<version>\d+\.\d+\.\d+)/oz\.txt`; that file is that release's library as one module, and its (?P<names>\d+) names",
     ),
     (
         "AGENTS.md",
