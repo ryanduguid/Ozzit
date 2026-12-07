@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Workbook helper and physical command contracts retained from Python.
+mod support;
+
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ozzit::{archive::*, common::*, workbook};
 use serde_json::Value;
@@ -36,23 +38,7 @@ impl Fixture {
         write_deterministic(&self.book, parts).unwrap();
     }
     fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in std::fs::read_dir(path).unwrap() {
-                let entry = entry.unwrap();
-                assert!(!entry.file_type().unwrap().is_symlink());
-                let path = entry.path();
-                let bytes = if path.is_dir() {
-                    visit(root, &path, result);
-                    None
-                } else {
-                    Some(std::fs::read(&path).unwrap())
-                };
-                result.insert(path.strip_prefix(root).unwrap().into(), bytes);
-            }
-        }
-        let mut result = BTreeMap::new();
-        visit(self.dir.path(), self.dir.path(), &mut result);
-        result
+        support::snapshot(self.dir.path())
     }
     fn cli(&self, args: &[String], encoding: &str) -> std::process::Output {
         let before = self.snapshot();
@@ -322,40 +308,34 @@ fn both_sheet_scoped_names_are_checked_instead_of_collapsing_their_key() {
     f.refuses("unbalanced parentheses in fixture");
 }
 
-#[test]
-fn the_current_workbook_refuses_the_original_8195_character_name() {
+fn refuse_padded_name(digits: usize, expected: &str) {
     let f = Fixture::published();
     let mut parts = f.parts();
     let book = text(&parts, BOOK).unwrap();
     let start = book.find("<definedName name=\"oz.GSTExtractλ\"").unwrap();
     let open_end = start + book[start..].find('>').unwrap() + 1;
     let close = open_end + book[open_end..].find("</definedName>").unwrap();
-    let padded = format!("\"{}\"", "1".repeat(8193));
-    assert_eq!(padded.chars().count(), 8195);
+    let padded = format!("\"{}\"", "1".repeat(digits));
+    assert_eq!(padded.chars().count(), digits + 2);
     parts.insert(
         BOOK.into(),
         format!("{}{padded}{}", &book[..open_end], &book[close..]).into_bytes(),
     );
     f.write(&parts);
-    f.refuses("oz.GSTExtractλ is 8195 characters");
+    f.refuses(expected);
+}
+
+#[test]
+fn the_current_workbook_refuses_the_original_8195_character_name() {
+    refuse_padded_name(8193, "oz.GSTExtractλ is 8195 characters");
 }
 
 #[test]
 fn a_name_over_the_library_limit_is_refused_below_excels_cap() {
-    let f = Fixture::published();
-    let mut parts = f.parts();
-    let book = text(&parts, BOOK).unwrap();
-    let start = book.find("<definedName name=\"oz.GSTExtractλ\"").unwrap();
-    let open_end = start + book[start..].find('>').unwrap() + 1;
-    let close = open_end + book[open_end..].find("</definedName>").unwrap();
-    let padded = format!("\"{}\"", "1".repeat(7999));
-    assert_eq!(padded.chars().count(), 8001);
-    parts.insert(
-        BOOK.into(),
-        format!("{}{padded}{}", &book[..open_end], &book[close..]).into_bytes(),
+    refuse_padded_name(
+        7999,
+        "oz.GSTExtractλ is 8001 characters, over the library's limit of 8000",
     );
-    f.write(&parts);
-    f.refuses("oz.GSTExtractλ is 8001 characters, over the library's limit of 8000");
 }
 
 #[test]

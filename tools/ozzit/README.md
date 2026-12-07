@@ -338,6 +338,3 @@ Semantic execution tests add the 4 original independent-rerun, path-spelling
 and failed-gate contracts. They check all 7 native argument vectors, absolute
 operands, normalised evidence and exact diagnostics, including silent failures.
 Private callbacks retain the real public executable, cwd, timeouts and checks.
-
-CI, `RELEASING.md` and the postbuild run order call this binary. The optional
-pyxirr comparison and the QuantLib fixture generator stay in Python.

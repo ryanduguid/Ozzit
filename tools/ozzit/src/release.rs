@@ -76,14 +76,8 @@ pub fn py_eq(a: &Json, b: &Json) -> bool {
         (Json::Array(x), Json::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y).all(|(x, y)| py_eq(x, y))
         }
-        (Json::Object(x), Json::Object(y)) => {
-            let unique = |pairs: &Vec<(String, Json)>| {
-                let mut keys = pairs.iter().map(|(k, _)| k).collect::<Vec<_>>();
-                keys.sort();
-                keys.dedup();
-                keys.len()
-            };
-            unique(x) == unique(y)
+        (Json::Object(x), Json::Object(_)) => {
+            keys(a).len() == keys(b).len()
                 && x.iter().all(|(k, v)| {
                     let mine = a.get(k).unwrap_or(v);
                     b.get(k).is_some_and(|theirs| py_eq(mine, theirs))
@@ -459,30 +453,23 @@ where
     let workbook = py::resolve(workbook);
     let w = workbook.display().to_string();
     let r = |part: &str| root.join(part).display().to_string();
-    let specifications: [(&str, Vec<String>); 7] = [
-        ("verify_workbook", vec![w.clone()]),
-        ("verify_sources", vec![w.clone(), r("src")]),
-        ("verify_signatures", vec![r("src")]),
-        ("verify_previous_names", vec![r("functions.csv")]),
-        (
-            "verify_index",
-            vec![w.clone(), r("src"), r("functions.csv")],
-        ),
-        (
-            "verify_cover",
-            vec![w.clone(), r("functions.csv"), r("CHANGELOG.md")],
-        ),
-        ("verify_afe", vec![w.clone(), r("src")]),
-    ];
     // The gates run as this same binary in child processes, as the Python
     // tool ran each gate script; no path from input chooses the program.
     // nosemgrep: rust.lang.security.current-exe.current-exe
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe = exe.display().to_string();
     let mut results = Vec::new();
-    for ((gate, arguments), display) in specifications.into_iter().zip(GATE_COMMANDS) {
-        let mut args = vec![gate.to_string()];
-        args.extend(arguments);
+    for display in GATE_COMMANDS {
+        let mut words = display.split_whitespace().skip(1);
+        let gate = words.next().expect("gate command name").to_string();
+        let mut args = vec![gate];
+        args.extend(words.map(|word| {
+            if word == "ozzit.xlsx" {
+                w.clone()
+            } else {
+                r(word)
+            }
+        }));
         let (code, output) = runner(&exe, args, root)?;
         let output = normalise_gate_output(&output, root, &workbook);
         if code != 0 {

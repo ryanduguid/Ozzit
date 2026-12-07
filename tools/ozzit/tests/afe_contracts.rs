@@ -9,6 +9,8 @@ use ozzit::{
     compiler, formula,
     pyjson::{self, Json},
 };
+mod support;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -93,23 +95,7 @@ impl Fixture {
         fixture
     }
     fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in std::fs::read_dir(path).unwrap() {
-                let entry = entry.unwrap();
-                let path = entry.path();
-                assert!(!entry.file_type().unwrap().is_symlink());
-                let data = if path.is_dir() {
-                    visit(root, &path, result);
-                    None
-                } else {
-                    Some(std::fs::read(&path).unwrap())
-                };
-                result.insert(path.strip_prefix(root).unwrap().into(), data);
-            }
-        }
-        let mut result = BTreeMap::new();
-        visit(self._directory.path(), self._directory.path(), &mut result);
-        result
+        support::snapshot(self._directory.path())
     }
     fn preserved<T>(&self, operation: impl FnOnce() -> T) -> T {
         let before = self.snapshot();

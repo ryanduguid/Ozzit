@@ -40,11 +40,7 @@ fn compile_one(
     let want = canonical(&qualify(&body, "oz", library));
     let got = canonical(&stored);
     if want != got {
-        let cut = want
-            .chars()
-            .zip(got.chars())
-            .position(|(a, b)| a != b)
-            .unwrap_or(want.chars().count().min(got.chars().count()));
+        let cut = crate::common::first_diff_char(&want, &got);
         return Err(format!(
             "{bare}: the rendering does not reproduce its source at character {cut}\n  src   : {}\n  stored: {}",
             char_slice(&want, cut.saturating_sub(40), cut + 60),
@@ -119,11 +115,8 @@ pub fn insert_names(book: &str, compiled: &[Compiled]) -> Result<String> {
     let mut items = compiled.iter().collect::<Vec<_>>();
     items.sort_by_key(|s| s.name.to_lowercase());
     for item in items {
-        let before = existing
-            .iter()
-            .filter(|n| n.to_lowercase() < item.name.to_lowercase())
-            .collect::<Vec<_>>();
-        let Some(prior) = before.last() else {
+        let needle = item.name.to_lowercase();
+        let Some(prior) = existing.iter().rfind(|n| n.to_lowercase() < needle) else {
             return Err(format!(
                 "{} sorts before every shipped name, which is not expected",
                 item.name

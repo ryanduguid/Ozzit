@@ -130,13 +130,11 @@ total sales) are left out: the ATO has not produced them since 1 July 2017.
 
 ### Gaps
 
-Receivable days, payable days, WIP days and the cash conversion cycle were gaps in
-the audited revision; they were added in September 2026 (the last four rows above).
 Each days function takes the number of days its flow covers, because common
 definitions differ on the day basis: some divide by the period's own flow and days,
 others by a rolling three months. Receivable days over a year is still 365 divided by
-the receivables turnover when both use the same year's credit sales. Annualising a
-short period, and a variance with a stated rule for zero, negative and
-sign-changing comparisons, are still absent. Adding either needs a workbook release
-with the native gates in `RELEASING.md`, so this page records them rather than
-filling them.
+the receivables turnover when both use the same year's credit sales. Variance with a
+stated rule for zero, negative and sign-changing comparisons is covered by
+`oz.Varianceλ` and `oz.VariancePctλ`. Annualising a short period is still absent;
+adding it needs a workbook release with the native gates in `RELEASING.md`, so this
+page records it rather than filling it.

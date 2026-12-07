@@ -4,7 +4,6 @@
 
 Only the latest published GitHub release is supported for security fixes.
 Older releases and unreleased branches are not supported release lines.
-Publishing a newer release supersedes the previously supported release.
 
 ## Reporting a vulnerability
 

@@ -518,7 +518,8 @@ fn base_jobs_with(
 
 fn workflow_file_in(argument: &str, directory: &Path) -> Result<PathBuf> {
     // Select the path from directory entries, never by joining the untrusted operand.
-    let mut listing = vec![];
+    let name = argument.strip_prefix(PREFIX).unwrap_or("");
+    let mut matched = None;
     let io_error = |error| format!("OSError: {error}");
     for entry in fs::read_dir(directory).map_err(io_error)? {
         let entry = entry.map_err(io_error)?;
@@ -528,16 +529,11 @@ fn workflow_file_in(argument: &str, directory: &Path) -> Result<PathBuf> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
             Err(error) => return Err(io_error(error)),
         };
-        if file {
-            listing.push((entry.file_name(), path));
+        if file && matched.is_none() && entry.file_name() == name {
+            matched = Some(path);
         }
     }
-    let name = argument.strip_prefix(PREFIX).unwrap_or("");
-    listing
-        .into_iter()
-        .find(|(entry, _)| entry == name)
-        .map(|(_, path)| path)
-        .ok_or_else(|| format!("{argument} is not a file in .github/workflows"))
+    matched.ok_or_else(|| format!("{argument} is not a file in .github/workflows"))
 }
 
 fn run_git(command: &mut Command) -> Result<(i32, Vec<u8>, Vec<u8>)> {

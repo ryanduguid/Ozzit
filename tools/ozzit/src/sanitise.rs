@@ -65,16 +65,11 @@ fn empty_relationships(bytes: &[u8]) -> bool {
 fn drop_printers(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
     // Printer settings: parts, then the relationships, then the pageSetup
     // attributes that referenced them.
-    let printers = parts
-        .keys()
-        .filter(|n| n.starts_with("xl/printerSettings/"))
-        .cloned()
-        .collect::<Vec<_>>();
-    for name in &printers {
-        parts.shift_remove(name);
-    }
-    if !printers.is_empty() {
-        log.push(format!("removed {} printerSettings parts", printers.len()));
+    let before = parts.len();
+    parts.retain(|n, _| !n.starts_with("xl/printerSettings/"));
+    let removed = before - parts.len();
+    if removed > 0 {
+        log.push(format!("removed {removed} printerSettings parts"));
     }
     for name in parts
         .keys()
@@ -262,16 +257,11 @@ fn pin_session(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
 
 fn drop_empty_rels(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
     // Rels parts with nothing left in them.
-    let empty = parts
-        .iter()
-        .filter(|(n, b)| n.starts_with("xl/worksheets/_rels/") && empty_relationships(b))
-        .map(|(n, _)| n.clone())
-        .collect::<Vec<_>>();
-    for name in &empty {
-        parts.shift_remove(name);
-    }
-    if !empty.is_empty() {
-        log.push(format!("dropped {} empty worksheet rels", empty.len()));
+    let before = parts.len();
+    parts.retain(|n, b| !(n.starts_with("xl/worksheets/_rels/") && empty_relationships(b)));
+    let dropped = before - parts.len();
+    if dropped > 0 {
+        log.push(format!("dropped {dropped} empty worksheet rels"));
     }
     Ok(())
 }

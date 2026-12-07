@@ -7,8 +7,7 @@ committed `ozzit.xlsx` and `src/`. This directory holds
 the ones that are deterministic and safe to re-run.
 
 FY27 help text and the workbook palette are the tracked successors of the one-off
-session scripts that produced v3.1.0. Later passes, including GST help text, start
-from the committed `ozzit.xlsx` and `src/`. They do not read the earlier workbook.
+session scripts that produced v3.1.0; they do not read the earlier workbook.
 
 The postbuild commands are native. Their former Python writers and the shared
 `workbook.py` helper have retired after their tests moved to Rust. Embedded
@@ -28,15 +27,11 @@ updates from concurrent edits.
 
 ## Run order
 
-The passes run through the native tools. Build them once with
+Build the native tools once with
 `cargo build --locked --release --manifest-path tools/ozzit/Cargo.toml`; each command
-below keeps the arguments of the Python pass it replaces. Rust tests preserve
-the former Python apply, refusal, recovery and byte-no-op contracts.
-`cover_label`, `sheet_names`, `strip_revision_history`, `fy27_help_text`,
-`gst_help_text`, `help_links`, `remove_residue`, `help_corrections`,
-`workbook_palette`, `working_capital_days`, `rate_date_helpers` and
-`ato_benchmarks_rate_lookup` are native only; Rust tests cover their validation,
-output, help text, palette, insertion and rollback contracts.
+below keeps the arguments of the Python pass it replaces. Rust tests cover their
+apply, validation, output, help text, palette, insertion, refusal, recovery and
+byte-no-op contracts.
 
 ```bash
 tools/ozzit/target/release/ozzit fy27_help_text ozzit.xlsx src

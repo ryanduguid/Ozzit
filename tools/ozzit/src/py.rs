@@ -45,9 +45,6 @@ pub fn is_decimal(c: char) -> bool {
 
 /// The value `int()` gives a decimal digit, ASCII or not.
 pub fn decimal_value(c: char) -> Option<u32> {
-    if !is_decimal(c) {
-        return None;
-    }
     let cp = c as u32;
     let index = tables::DECIMAL_ZERO.partition_point(|&zero| zero <= cp);
     let zero = tables::DECIMAL_ZERO[index.checked_sub(1)?];
@@ -391,22 +388,19 @@ fn number_space(c: char) -> bool {
 fn int_digits(body: &str, base: u32, after_prefix: bool) -> Option<String> {
     let mut digits = String::new();
     let mut previous_digit = false;
-    let mut previous_underscore = false;
     for (i, c) in body.chars().enumerate() {
         if c == '_' {
-            if previous_underscore || !(previous_digit || i == 0 && after_prefix) {
+            if !(previous_digit || i == 0 && after_prefix) {
                 return None;
             }
-            previous_underscore = true;
             previous_digit = false;
             continue;
         }
         c.to_digit(base)?;
         digits.push(c);
         previous_digit = true;
-        previous_underscore = false;
     }
-    (!digits.is_empty() && !previous_underscore).then_some(digits)
+    previous_digit.then_some(digits)
 }
 
 /// `int(s, base)`; the error is the `ValueError` message.

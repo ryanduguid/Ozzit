@@ -241,11 +241,7 @@ fn compare_module(
         }
     };
     if *actual != expected {
-        let first = actual
-            .chars()
-            .zip(expected.chars())
-            .position(|(a, b)| a != b)
-            .unwrap_or(actual.chars().count().min(expected.chars().count()));
+        let first = crate::common::first_diff_char(actual, &expected);
         let a = char_slice(actual, first.saturating_sub(30), first + 50).replace('\n', " ");
         let b = char_slice(&expected, first.saturating_sub(30), first + 50).replace('\n', " ");
         failures.push(format!(
@@ -372,7 +368,7 @@ pub fn index_order(
     kept
 }
 
-fn replace_bytes(raw: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
+pub(crate) fn replace_bytes(raw: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     let mut remaining = raw;
     while let Some(at) = remaining.windows(old.len()).position(|part| part == old) {
@@ -542,18 +538,7 @@ pub fn sync_command(args: &[String]) -> Output {
         Ok(synced) => synced,
         Err(e) => return Output::stderr(e),
     };
-    let size = size.to_string();
-    let size = size
-        .chars()
-        .enumerate()
-        .flat_map(|(i, c)| {
-            if i > 0 && (size.len() - i).is_multiple_of(3) {
-                vec![',', c]
-            } else {
-                vec![c]
-            }
-        })
-        .collect::<String>();
+    let size = crate::sanitise::thousands(size);
     changes.push(format!(
         "OK: {} AFE store synced, {size} bytes",
         display(workbook)

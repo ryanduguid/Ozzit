@@ -230,16 +230,11 @@ fn strip_sheet_properties(parts: &mut Parts) -> Result<()> {
 }
 
 fn drop_custom_properties(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
-    let bins = parts
-        .keys()
-        .filter(|n| fullmatch(r"xl/customProperty\d+\.bin", n))
-        .cloned()
-        .collect::<Vec<_>>();
-    if bins.is_empty() {
+    let before = parts.len();
+    parts.retain(|n, _| !fullmatch(r"xl/customProperty\d+\.bin", n));
+    let removed = before - parts.len();
+    if removed == 0 {
         return Ok(());
-    }
-    for name in &bins {
-        parts.shift_remove(name);
     }
     strip_sheet_properties(parts)?;
     let types = "[Content_Types].xml";
@@ -248,10 +243,7 @@ fn drop_custom_properties(parts: &mut Parts, log: &mut Vec<String>) -> Result<()
         ct = sub(r#"<Default Extension="bin"[^>]*/>"#, &ct, "");
     }
     set_text(parts, types, ct);
-    log.push(format!(
-        "removed {} per-sheet custom properties",
-        bins.len()
-    ));
+    log.push(format!("removed {removed} per-sheet custom properties"));
     Ok(())
 }
 

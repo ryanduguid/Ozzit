@@ -65,8 +65,6 @@ entries are the remaining cells inspected in the output row.
 
 ## Decision
 
-The cumulative candidate does not preserve the function's results. Adding text
-handling would not fix the precision loss. The current implementation remains
-unchanged; the candidate was not added to the library. Revisit optimisation only
+Adding text handling would not fix the precision loss. Revisit optimisation only
 with representative large models and an approach that passes these cases as well
 as the existing native assertions.

@@ -82,6 +82,22 @@ pub fn write_text(path: &Path, text: &str) -> Result<()> {
     replace_atomically(path, text.as_bytes())
 }
 
+pub fn read_source_modules(
+    src: &py::PyPath,
+    failures: &mut Vec<String>,
+) -> Result<Vec<(&'static str, py::PyPath, String)>> {
+    let mut modules = Vec::new();
+    for module in MODULES {
+        let path = src.join(&format!("{module}.txt"));
+        if !path.fs().is_file() {
+            failures.push(format!("src: missing {path}"));
+            continue;
+        }
+        modules.push((module, path.clone(), read_text(&path.fs())?));
+    }
+    Ok(modules)
+}
+
 /// The standard command line of a workbook pass: `[workbook]` or `[workbook] [src dir]`.
 pub struct PassArgs {
     pub workbook: py::PyPath,

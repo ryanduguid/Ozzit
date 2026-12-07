@@ -79,20 +79,7 @@ fn count_bytes(haystack: &[u8], needle: &[u8]) -> usize {
     n
 }
 
-fn replace_bytes(haystack: &[u8], needle: &[u8], with: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
-    let mut i = 0;
-    while let Some(at) = haystack[i..]
-        .windows(needle.len())
-        .position(|w| w == needle)
-    {
-        out.extend(&haystack[i..i + at]);
-        out.extend(with);
-        i += at + needle.len();
-    }
-    out.extend(&haystack[i..]);
-    out
-}
+use crate::afe::replace_bytes;
 
 type Stripped = (&'static str, py::PyPath, String, String, usize);
 

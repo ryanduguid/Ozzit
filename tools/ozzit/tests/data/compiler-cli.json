@@ -7,9 +7,6 @@
     "Ratios.txt": "/*  FUNCTION NAME:  Ratiosλ\n    DESCRIPTION:*//**The Ratios sample*/\nRatiosλ = LAMBDA([x], x + 1);\n",
     "Utilities.txt": "/*  FUNCTION NAME:  Utilitiesλ\n    DESCRIPTION:*//**The Utilities sample*/\nUtilitiesλ = LAMBDA([x], x + 1);\n"
   },
-  "clean_parts": {
-    "xl/workbook.xml": "<workbook><definedNames><definedName name=\"oz.Datesλ\" comment=\"The Dates sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Essentialsλ\" comment=\"The Essentials sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Financialλ\" comment=\"The Financial sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Ratiosλ\" comment=\"The Ratios sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Utilitiesλ\" comment=\"The Utilities sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Debtλ\" comment=\"The Debt sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName></definedNames></workbook>"
-  },
   "stale_parts": {
     "xl/workbook.xml": "<workbook><definedNames><definedName name=\"oz.Datesλ\" comment=\"The Dates sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Essentialsλ\" comment=\"The Essentials sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Financialλ\" comment=\"The Financial sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Ratiosλ\" comment=\"The Ratios sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Utilitiesλ\" comment=\"The Utilities sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 1)</definedName><definedName name=\"oz.Debtλ\" comment=\"The Debt sample\">_xlfn.LAMBDA(_xlop.x, _xlpm.x + 2)</definedName></definedNames></workbook>"
   },

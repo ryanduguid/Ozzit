@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Index gate contracts retained from the Python path and inventory tests.
+mod support;
+
 use ozzit::{archive, common::*, compiler, formula, index};
 use std::{
     collections::BTreeMap,
@@ -80,23 +82,7 @@ impl Fixture {
         f
     }
     fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in std::fs::read_dir(path).unwrap() {
-                let entry = entry.unwrap();
-                assert!(!entry.file_type().unwrap().is_symlink());
-                let path = entry.path();
-                let data = if path.is_dir() {
-                    visit(root, &path, result);
-                    None
-                } else {
-                    Some(std::fs::read(&path).unwrap())
-                };
-                result.insert(path.strip_prefix(root).unwrap().into(), data);
-            }
-        }
-        let mut result = BTreeMap::new();
-        visit(self.dir.path(), self.dir.path(), &mut result);
-        result
+        support::snapshot(self.dir.path())
     }
     fn preserved<T>(&self, operation: impl FnOnce() -> T) -> T {
         let before = self.snapshot();

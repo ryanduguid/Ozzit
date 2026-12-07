@@ -63,13 +63,6 @@ public class OzzitMessageFilter : IOzzitOleMessageFilter {
 }
 '@
 
-function Invoke-Excel([scriptblock]$op, [int]$tries = 12) {
-    for ($i = 1; $i -le $tries; $i++) {
-        try { return & $op }
-        catch { if ($i -eq $tries) { throw }; Start-Sleep -Milliseconds (250 * $i) }
-    }
-}
-
 # A sheet's position, shape and values, all from one range, or a throw that retries. A
 # rejected property read comes back $null rather than throwing, so a position counts only
 # as a positive number and values only in the range's shape; only an empty one-cell range has none.
@@ -113,19 +106,7 @@ try {
     $sw = [System.IO.StreamWriter]::new($Out, $false, (New-Object System.Text.UTF8Encoding $false))
     $wb = Invoke-Excel { $xl.Workbooks.Open($Path, 0, $false) }
     Invoke-Excel { $xl.CalculateFullRebuild() }
-    # CalculationState comes back over COM as the enum's NAME, "xlDone", not as 0, so a
-    # test against 0 is true forever and the wait below never ends early. Excel very
-    # occasionally reports itself still busy after a rebuild that has in fact finished, so
-    # ask a second time before giving up rather than failing a run for a transient state.
-    $settled = $false
-    for ($attempt = 1; $attempt -le 2 -and -not $settled; $attempt++) {
-        for ($k = 0; $k -lt 300 -and "$($xl.CalculationState)" -notin @('xlDone', '0'); $k++) {
-            Start-Sleep -Milliseconds 50
-        }
-        $settled = "$($xl.CalculationState)" -in @('xlDone', '0')
-        if (-not $settled) { Invoke-Excel { $xl.CalculateFullRebuild() } }
-    }
-    if (-not $settled) { throw 'Excel did not finish calculating within 30 seconds' }
+    Wait-ExcelCalculation $xl
     $pos = 0
     foreach ($ws in $wb.Worksheets) {
         $pos++

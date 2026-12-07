@@ -394,19 +394,6 @@ fn readme_links_the_disclaimer() {
     assert!(read_raw("README.md").contains("[DISCLAIMER.md](DISCLAIMER.md)"));
 }
 
-/// `f"{n:,}"` for a whole number.
-fn thousands(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
-}
-
 #[test]
 fn readme_publishes_the_tracked_workbook_digest_as_well_as_the_release_asset() {
     // The release asset and the tracked workbook are different files whenever
@@ -417,7 +404,10 @@ fn readme_publishes_the_tracked_workbook_digest_as_well_as_the_release_asset() {
     let readme = read_raw("README.md");
     let digest = base["sha256"].as_str().expect("a digest");
     let size = base["size"].as_u64().expect("a size in bytes");
-    assert!(readme.contains(&format!("`{digest}` ({} bytes)", thousands(size))));
+    assert!(readme.contains(&format!(
+        "`{digest}` ({} bytes)",
+        ozzit::sanitise::thousands(size)
+    )));
     assert!(readme.contains("release/workbook-base.json"));
 }
 

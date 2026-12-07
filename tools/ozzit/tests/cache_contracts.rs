@@ -247,13 +247,14 @@ fn the_dumper_runner_reports_exit_output_and_timeouts() {
 #[test]
 fn the_dumper_runner_reports_exit_output_and_timeouts() {
     use std::time::Duration;
-    let run = |script: &str, timeout| {
-        cache::run_dumper("sh", &["-c".into(), script.into()], timeout).unwrap()
-    };
+    let run =
+        |script: &str, timeout| cache::run_dumper("sh", &["-c".into(), script.into()], timeout);
     match run(
         "echo out line; echo err line >&2; exit 7",
         Duration::from_secs(60),
-    ) {
+    )
+    .unwrap()
+    {
         Dump::Exited {
             code,
             stdout,
@@ -266,12 +267,12 @@ fn the_dumper_runner_reports_exit_output_and_timeouts() {
         }
         other => panic!("{other:?}"),
     }
-    match run("kill -9 $$", Duration::from_secs(60)) {
+    match run("kill -9 $$", Duration::from_secs(60)).unwrap() {
         Dump::Exited { code, .. } => assert_eq!(code, -9),
         other => panic!("{other:?}"),
     }
     assert!(matches!(
-        run("sleep 30", Duration::from_millis(500)),
+        run("sleep 30", Duration::from_millis(500)).unwrap(),
         Dump::TimedOut
     ));
     assert!(matches!(
@@ -281,18 +282,8 @@ fn the_dumper_runner_reports_exit_output_and_timeouts() {
     // A clean exit with output Python cannot decode is not a clean dump.
     for script in [r"printf '\377'", r"printf '\377' >&2"] {
         assert_eq!(
-            run_err(script),
+            run(script, Duration::from_secs(60)).unwrap_err(),
             "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"
         );
     }
-}
-
-#[cfg(unix)]
-fn run_err(script: &str) -> String {
-    cache::run_dumper(
-        "sh",
-        &["-c".into(), script.into()],
-        std::time::Duration::from_secs(60),
-    )
-    .unwrap_err()
 }

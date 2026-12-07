@@ -128,6 +128,12 @@ pub fn char_slice(text: &str, start: usize, end: usize) -> String {
 pub fn count(text: &str, needle: &str) -> usize {
     text.matches(needle).count()
 }
+pub fn first_diff_char(a: &str, b: &str) -> usize {
+    a.chars()
+        .zip(b.chars())
+        .position(|(x, y)| x != y)
+        .unwrap_or_else(|| a.chars().count().min(b.chars().count()))
+}
 pub fn column_number(letters: &str) -> usize {
     letters.bytes().fold(0, |n, c| n * 26 + usize::from(c) - 64)
 }

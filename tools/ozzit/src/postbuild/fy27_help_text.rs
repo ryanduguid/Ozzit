@@ -25,10 +25,10 @@ static SWAPS: LazyLock<Vec<(String, String, usize, usize)>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The swaps this store earns, counting each against the text as it stands.
-fn check_swaps(text: &str, label: &str, failures: &mut Vec<String>) -> Vec<(String, String)> {
+/// The text after applying every swap this store earns, counting each against
+/// the text as it stands.
+fn check_swaps(text: &str, label: &str, failures: &mut Vec<String>) -> String {
     let mut text = text.to_string();
-    let mut pairs = Vec::new();
     for (old, new, workbook, src) in SWAPS.iter() {
         assert_eq!(
             py::char_len(old),
@@ -48,31 +48,23 @@ fn check_swaps(text: &str, label: &str, failures: &mut Vec<String>) -> Vec<(Stri
             ));
             continue;
         }
-        pairs.push((old.clone(), new.clone()));
         text = text.replace(old, new);
     }
-    pairs
+    text
 }
 
 pub fn run(workbook: &Path, src: &py::PyPath) -> Result<Vec<String>> {
     let mut failures = Vec::new();
     let mut src_texts = Vec::new();
     let mut originals = Vec::new();
-    for module in MODULES {
-        let path = src.join(&format!("{module}.txt"));
-        if !path.fs().is_file() {
-            failures.push(format!("src: missing {path}"));
-            continue;
-        }
-        let original = read_text(&path.fs())?;
-        let pairs = check_swaps(&original, "src", &mut failures);
-        src_texts.push((module, path, apply_swaps(&original, &pairs)));
+    for (module, path, original) in read_source_modules(src, &mut failures)? {
+        let updated = check_swaps(&original, "src", &mut failures);
+        src_texts.push((module, path, updated));
         originals.push(original);
     }
     let mut parts = read_parts(workbook)?;
     let book = read_book(&parts)?;
-    let pairs = check_swaps(&book, "workbook", &mut failures);
-    let new_book = apply_swaps(&book, &pairs);
+    let new_book = check_swaps(&book, "workbook", &mut failures);
 
     // Every swap must be visible as its old anchor or its replacement somewhere.
     let aggregate = format!("{book}\n{}", originals.join("\n"));

@@ -8,37 +8,10 @@ use ozzit::archive::Parts;
 use ozzit::common::{self, bounded};
 use roxmltree::{Document, Node};
 
-const EXPECTED_STRAPLINES: [(&str, &str); 8] = [
-    (
-        "oz.CountCλ",
-        "Count the number of times one or more characters appear in a string",
-    ),
-    (
-        "oz.CountRowsλ",
-        "Count the number of numbers in each row of an array",
-    ),
-    (
-        "oz.CountColsλ",
-        "Count the number of numbers in each column of an array",
-    ),
-    (
-        "oz.CountARowsλ",
-        "Count all non-empty cells in each row of an array",
-    ),
-    (
-        "oz.CountAColsλ",
-        "Count all non-empty cells in each column of an array",
-    ),
-    (
-        "oz.IsBetweenEλ",
-        "Determine if a value is between a lower and upper limit",
-    ),
-    (
-        "oz.RangeToDAEλ",
-        "Convert a static range into a dynamic array",
-    ),
-    ("oz.FinancialRatios", "Three dozen financial ratios"),
-];
+#[path = "../support/mod.rs"]
+mod support;
+
+use support::STRAPLINES as EXPECTED_STRAPLINES;
 
 struct Workbook {
     parts: Parts,

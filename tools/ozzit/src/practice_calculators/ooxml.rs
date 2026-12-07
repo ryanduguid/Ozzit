@@ -8,7 +8,7 @@ use super::model::{
 };
 use crate::archive::Parts;
 use crate::common::{Result, escape, escape_attr};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
@@ -22,16 +22,12 @@ const THEME_XML: &str = include_str!("theme1.xml");
 
 struct StyleTable {
     num_fmts: Vec<(u16, &'static str)>,
-    fonts: Vec<FontSpec>,
-    font_ids: HashMap<FontSpec, usize>,
-    fills: Vec<Option<&'static str>>,
-    fill_ids: HashMap<Option<&'static str>, usize>,
-    borders: Vec<Option<&'static str>>,
-    border_ids: HashMap<Option<&'static str>, usize>,
+    fonts: IndexSet<FontSpec>,
+    fills: IndexSet<Option<&'static str>>,
+    borders: IndexSet<Option<&'static str>>,
     xfs: Vec<XfRecord>,
     xf_ids: HashMap<CellStyle, usize>,
-    dxfs: Vec<DxfStyle>,
-    dxf_ids: HashMap<DxfStyle, usize>,
+    dxfs: IndexSet<DxfStyle>,
 }
 
 struct XfRecord {
@@ -68,16 +64,12 @@ impl StyleTable {
                 (166, FMT_DATE),
                 (167, FMT_DEC4),
             ],
-            fonts: vec![normal_font.clone(), hyperlink_base.clone()],
-            font_ids: HashMap::from([(normal_font, 0), (hyperlink_base, 1)]),
-            fills: vec![None, Some("gray125")],
-            fill_ids: HashMap::from([(None, 0), (Some("gray125"), 1)]),
-            borders: vec![None],
-            border_ids: HashMap::from([(None, 0)]),
+            fonts: IndexSet::from([normal_font, hyperlink_base]),
+            fills: IndexSet::from([None, Some("gray125")]),
+            borders: IndexSet::from([None]),
             xfs: Vec::new(),
             xf_ids: HashMap::new(),
-            dxfs: Vec::new(),
-            dxf_ids: HashMap::new(),
+            dxfs: IndexSet::new(),
         };
         let normal = CellStyle::normal();
         table.xf_ids.insert(normal.clone(), 0);
@@ -107,43 +99,13 @@ impl StyleTable {
         }
     }
 
-    fn intern_font(&mut self, font: &FontSpec) -> usize {
-        if let Some(&id) = self.font_ids.get(font) {
-            return id;
-        }
-        let id = self.fonts.len();
-        self.fonts.push(font.clone());
-        self.font_ids.insert(font.clone(), id);
-        id
-    }
-
-    fn intern_fill(&mut self, fill: Option<&'static str>) -> usize {
-        if let Some(&id) = self.fill_ids.get(&fill) {
-            return id;
-        }
-        let id = self.fills.len();
-        self.fills.push(fill);
-        self.fill_ids.insert(fill, id);
-        id
-    }
-
-    fn intern_border(&mut self, border: Option<&'static str>) -> usize {
-        if let Some(&id) = self.border_ids.get(&border) {
-            return id;
-        }
-        let id = self.borders.len();
-        self.borders.push(border);
-        self.border_ids.insert(border, id);
-        id
-    }
-
     fn intern_xf(&mut self, style: &CellStyle) -> usize {
         if let Some(&id) = self.xf_ids.get(style) {
             return id;
         }
-        let font_id = self.intern_font(&style.font);
-        let fill_id = self.intern_fill(style.fill);
-        let border_id = self.intern_border(style.border_bottom);
+        let font_id = self.fonts.insert_full(style.font.clone()).0;
+        let fill_id = self.fills.insert_full(style.fill).0;
+        let border_id = self.borders.insert_full(style.border_bottom).0;
         let num_fmt_id = self.num_fmt_id(style.num_fmt);
         let id = self.xfs.len();
         self.xfs.push(XfRecord {
@@ -159,13 +121,7 @@ impl StyleTable {
     }
 
     fn intern_dxf(&mut self, dxf: &DxfStyle) -> usize {
-        if let Some(&id) = self.dxf_ids.get(dxf) {
-            return id;
-        }
-        let id = self.dxfs.len();
-        self.dxfs.push(dxf.clone());
-        self.dxf_ids.insert(dxf.clone(), id);
-        id
+        self.dxfs.insert_full(dxf.clone()).0
     }
 
     fn to_xml(&self) -> String {
@@ -332,29 +288,24 @@ fn write_xf_entry(out: &mut String, xf: &XfRecord, font_id: usize) {
 }
 
 struct SharedStrings {
-    strings: Vec<String>,
-    ids: HashMap<String, usize>,
+    strings: IndexSet<String>,
     total_count: usize,
 }
 
 impl SharedStrings {
     fn new() -> Self {
         Self {
-            strings: Vec::new(),
-            ids: HashMap::new(),
+            strings: IndexSet::new(),
             total_count: 0,
         }
     }
 
     fn intern(&mut self, text: &str) -> usize {
         self.total_count += 1;
-        if let Some(&id) = self.ids.get(text) {
+        if let Some(id) = self.strings.get_index_of(text) {
             return id;
         }
-        let id = self.strings.len();
-        self.strings.push(text.to_owned());
-        self.ids.insert(text.to_owned(), id);
-        id
+        self.strings.insert_full(text.to_owned()).0
     }
 
     fn to_xml(&self) -> String {

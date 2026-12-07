@@ -30,6 +30,4 @@ is bounded evidence, not proof that every input is handled.
 
 The Python reference target, its Atheris requirements and its Python tests are
 retired. Stable Rust tests retain the seed replay and exercise the positive
-tolerance guard with a zero-tolerance refusal control. The statement parser's
-`Vec<String>` return type guarantees that every statement is a string; exact
-decimals cannot represent NaN or infinity.
+tolerance guard with a zero-tolerance refusal control.
