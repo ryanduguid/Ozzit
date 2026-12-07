@@ -75,16 +75,7 @@ fn swap_pairs() -> Vec<(String, String)> {
 
 pub fn run(workbook: &Path, src: &py::PyPath) -> Result<Vec<String>> {
     let mut failures = Vec::new();
-    let mut originals = Vec::new();
-    for module in MODULES {
-        let path = src.join(&format!("{module}.txt"));
-        if !path.fs().is_file() {
-            failures.push(format!("src: missing {path}"));
-            continue;
-        }
-        let text = read_text(&path.fs())?;
-        originals.push((module, path, text));
-    }
+    let originals = read_source_modules(src, &mut failures)?;
     let mut parts = read_parts(workbook)?;
     let book = read_book(&parts)?;
     validate(&book, "workbook", &mut failures);

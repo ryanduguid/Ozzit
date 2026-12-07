@@ -45,7 +45,6 @@ $fy = "oz.FinancialYear$L"
 # ATO effective lives are frequently fractional (3 1/3, 6 2/3, 13 1/3), and a life of
 # 2 years or less drives the diminishing-value rate to its 100% cap.
 foreach ($life in '1', '1.5', '2', '2.5', '3', '10/3', '4', '5', '20/3', '8', '10', '40/3', '15', '20', '25', '40') {
-    $tag = $life.Replace('/', 'over')
     Near "DV sums to cost, life $life"  "SUM($dv(1000,$life))"  '1000'
     Near "PC sums to cost, life $life"  "SUM($pc(1000,$life))"  '1000'
     Near "DV period count, life $life"  "COLUMNS($dv(1000,$life))"  "MAX(1,ROUNDUP($life,0))"
@@ -3380,16 +3379,6 @@ function Set-Block([string]$range, [object[]]$rows) {
         for ($c = 0; $c -lt $rows[0].Count; $c++) { $block[$r, $c] = $rows[$r][$c] }
     }
     Invoke-Excel { $tmp.Range($range).Value2 = $block }
-}
-
-function Invoke-Excel([scriptblock]$op, [int]$tries = 12) {
-    for ($i = 1; $i -le $tries; $i++) {
-        try { return & $op }
-        catch {
-            if ($i -eq $tries) { throw }
-            Start-Sleep -Milliseconds (250 * $i)
-        }
-    }
 }
 
 # Excel's COM server is shared: New-Object attaches to an already running EXCEL.EXE, and

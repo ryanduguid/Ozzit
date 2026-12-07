@@ -46,30 +46,8 @@ The [cross-platform recalculation check](docs/workbook-use.md#check-recalculatio
   5 December 2026 from the cut dated 5 December 2026, with 183 functions.
   [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.11.0/ozzit.xlsx)
   (643,096 bytes, SHA-256 `2c50fd3412f6a5ec6c49f47499d0602e9d39156c09ab7877b2c61157af7a4f02`).
-- **[v3.10.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.10.0)**, published
-  4 December 2026 from the cut dated 4 December 2026, with 181 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.10.0/ozzit.xlsx)
-  (627,322 bytes, SHA-256 `bd6b5bcb7e56873b4ece241feac76fe38f5e9d50dcbb7de62be5b4469b5b43c9`).
-- **[v3.9.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.9.0)**, published
-  1 December 2026 from the cut dated 1 December 2026, with 179 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.9.0/ozzit.xlsx)
-  (617,709 bytes, SHA-256 `be222526c8896058fd0ab8bbe7b7e4f69b3cd0d24c15a101937c5289c9e1a439`).
-- **[v3.8.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.8.0)**, published
-  24 November 2026 from the cut dated 24 November 2026, with 165 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.8.0/ozzit.xlsx)
-  (553,054 bytes, SHA-256 `6395c321ec12a1c77ae5a62c79cb9784f3bf99a408b8c1f97df278d15b13499a`).
-- **[v3.7.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.7.0)**, published
-  18 November 2026 from the cut dated 18 November 2026, with 151 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.7.0/ozzit.xlsx)
-  (492,757 bytes, SHA-256 `0ed09fc130d30394c97f6a41e40ab72d3f68093b65a5e109adf11bd901f006bd`).
-- **[v3.6.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.6.0)**, published
-  14 November 2026 from the cut dated 14 November 2026, with 150 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.6.0/ozzit.xlsx)
-  (485,256 bytes, SHA-256 `95006168d685496f27b04ab95099a7c103d3013cf031178046ffcbfcfd88d65b`).
-- **[v3.5.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.5.0)**, published
-  19 October 2026 from the cut dated 19 October 2026, with 143 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.5.0/ozzit.xlsx)
-  (462,490 bytes, SHA-256 `76d3722c785abd3813ffffffc5fbb2d6ab80628da10fb7f36cea7c67fd171330`).
+
+Earlier releases and their digests are on the [releases page](https://github.com/ryanduguid/Ozzit/releases).
 
 **Fixed in v3.5.0, still present in v3.4.2.** One blank cell in a column of GST rates gives every row
 10%, zero-rated rows included; one blank opening in `oz.Movementλ` sets every row's
@@ -133,15 +111,15 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Division 7A minimum yearly repayment, from v3.8.0 | `=oz.Div7AMinRepaymentλ(OpeningBalance, BenchmarkRate, RemainingTerm)` under ITAA 1936 s 109E(6) | [Formula, term and what is left out](docs/australian-modelling.md#division-7a-minimum-yearly-repayment) |
 | GST under the margin scheme, from v3.8.0 | `=oz.MarginSchemeGSTλ(Consideration, MarginBase)` under GST Act s 75-10 | [Margin, base and what is left out](docs/australian-modelling.md#margin-scheme-gst) |
 | FBT gross-up, from v3.8.0 | `=oz.FBTGrossUpλ(TaxableValues, Type)` under FBTAA s 5B at 47% | [Factors and what is left out](docs/australian-modelling.md#fbt-gross-up) |
-| Balancing adjustment on a depreciating asset, on `main` only | `=oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` under ITAA 1997 s 40-285, less non-taxable use under s 40-290 | [Reduction and what is left out](docs/australian-modelling.md#balancing-adjustment) |
-| Division 296 tax on superannuation earnings, 2026-27, on `main` only | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
-| Division 7A loan schedule, on `main` only | `=oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`: each income year's minimum yearly repayment, interest, principal, shortfall and closing balance under ITAA 1936 s 109E, with interest on the daily balance as the ATO's Division 7A calculator works it | [Basis of each figure and what is left out](docs/australian-modelling.md#division-7a-loan-schedule) |
-| Professional firm profit allocation risk, on `main` only | `=oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`: PCG 2021/4's risk assessment factor scores, aggregate and risk zone; the gateways stay the practitioner's | [Factors, zones and what is left out](docs/australian-modelling.md#professional-firm-profit-allocation) |
-| Division 296 tax projected by income year, on `main` only | `=oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`: 2026-27's enacted thresholds, later years indexed from the CPI you give | [Indexation and exact rounding](docs/australian-modelling.md#division-296-projection) |
-| Lump sum payment in arrears tax offset, 2012-13 to 2026-27, on `main` only | `=oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes)` under ITAA 1936 ss 159ZR to 159ZRD, at each year's resident rates | [Test, rates and what is left out](docs/australian-modelling.md#lump-sum-payment-in-arrears-tax-offset) |
-| Income test measures, 2024-25 to 2026-27, on `main` only | `=oz.IncomeTestλ(Measure, Components, IncomeYear)`: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income or spouse income for the spouse contribution offset | [Definitions, components and sources](docs/australian-modelling.md#income-test-measures) |
-| FBT car taxable value, on `main` only | `=oz.FBTCarStatutoryλ(BaseValue, DaysAvailable, FBTYear, [EmployeeContribution])` under FBTAA s 9 and `=oz.FBTCarCostλ(OperatingCost, BusinessUse, [EmployeeContribution])` under s 10 | [Methods and what is left out](docs/australian-modelling.md#fbt-car-taxable-value) |
-| Termination pay, on `main` only | `=oz.RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear, [TaxFreeUsed])` for the tax-free part of a genuine redundancy payment under ITAA 1997 s 83-170, 2007-08 to 2026-27, and `=oz.ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])` for the ETP cap and whole-of-income cap split under s 82-10, 2024-25 to 2026-27 | [Caps, limits and what is left out](docs/australian-modelling.md#termination-pay) |
+| Balancing adjustment on a depreciating asset | `=oz.BalancingAdjustmentλ(TerminationValue, AdjustableValue, [SumOfReductions], [TotalDecline])` under ITAA 1997 s 40-285, less non-taxable use under s 40-290 | [Reduction and what is left out](docs/australian-modelling.md#balancing-adjustment) |
+| Division 296 tax on superannuation earnings, 2026-27 | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
+| Division 7A loan schedule | `=oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`: each income year's minimum yearly repayment, interest, principal, shortfall and closing balance under ITAA 1936 s 109E, with interest on the daily balance as the ATO's Division 7A calculator works it | [Basis of each figure and what is left out](docs/australian-modelling.md#division-7a-loan-schedule) |
+| Professional firm profit allocation risk | `=oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`: PCG 2021/4's risk assessment factor scores, aggregate and risk zone; the gateways stay the practitioner's | [Factors, zones and what is left out](docs/australian-modelling.md#professional-firm-profit-allocation) |
+| Division 296 tax projected by income year | `=oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`: 2026-27's enacted thresholds, later years indexed from the CPI you give | [Indexation and exact rounding](docs/australian-modelling.md#division-296-projection) |
+| Lump sum payment in arrears tax offset, 2012-13 to 2026-27 | `=oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes)` under ITAA 1936 ss 159ZR to 159ZRD, at each year's resident rates | [Test, rates and what is left out](docs/australian-modelling.md#lump-sum-payment-in-arrears-tax-offset) |
+| Income test measures, 2024-25 to 2026-27 | `=oz.IncomeTestλ(Measure, Components, IncomeYear)`: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income or spouse income for the spouse contribution offset | [Definitions, components and sources](docs/australian-modelling.md#income-test-measures) |
+| FBT car taxable value | `=oz.FBTCarStatutoryλ(BaseValue, DaysAvailable, FBTYear, [EmployeeContribution])` under FBTAA s 9 and `=oz.FBTCarCostλ(OperatingCost, BusinessUse, [EmployeeContribution])` under s 10 | [Methods and what is left out](docs/australian-modelling.md#fbt-car-taxable-value) |
+| Termination pay | `=oz.RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear, [TaxFreeUsed])` for the tax-free part of a genuine redundancy payment under ITAA 1997 s 83-170, 2007-08 to 2026-27, and `=oz.ETPTaxλ(Taxable, IncomeYear, AtPreservationAge, OtherTaxableIncome, [Excluded], [CapUsed])` for the ETP cap and whole-of-income cap split under s 82-10, 2024-25 to 2026-27 | [Caps, limits and what is left out](docs/australian-modelling.md#termination-pay) |
 | Low-value and small business pools, from v3.8.0 | `=oz.LowValuePoolλ(OpeningBalance, LowCostAssets)` and `=oz.SmallBusinessPoolλ(OpeningBalance, Additions)`, a year in each column | [Rates, thresholds and what is left out](docs/australian-modelling.md#depreciation-pools) |
 
 `oz.PAYGWithholdingλ` arrived in v3.7.0. It works out the amount before tax

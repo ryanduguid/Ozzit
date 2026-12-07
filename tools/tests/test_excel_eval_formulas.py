@@ -85,7 +85,10 @@ class MessageFilterTests(unittest.TestCase):
     def test_a_block_is_read_again_until_it_fits_and_fails_if_it_never_does(self):  # pragma: no cover - Windows only; the coverage job runs on Ubuntu
         text = DUMPER.read_text(encoding="utf-8")
         run = powershell(
-            function(text, "Invoke-Excel") + "\n" + function(text, "Read-Block") + "\n"
+            function(EXCEL_PROCESS.read_text(encoding="utf-8"), "Invoke-Excel")
+            + "\n"
+            + function(text, "Read-Block")
+            + "\n"
             "function Fake($row, $rows, $columns, $values, $formula) {"
             " [pscustomobject]@{ Row = $row; Column = 1; Rows = [pscustomobject]@{ Count = $rows };"
             " Columns = [pscustomobject]@{ Count = $columns }; Value2 = $values; Formula = $formula } };"

@@ -608,88 +608,15 @@ fn command(spec: &Spec, args: &[String]) -> Output {
     }
 }
 
-pub fn working_capital_days(args: &[String]) -> Output {
-    command(&SPECS[0], args)
-}
-pub fn rate_date_helpers(args: &[String]) -> Output {
-    command(&SPECS[1], args)
-}
-pub fn ato_benchmarks_rate_lookup(args: &[String]) -> Output {
-    command(&SPECS[2], args)
-}
-pub fn variance_fy_periods(args: &[String]) -> Output {
-    command(&SPECS[3], args)
-}
-pub fn level_payment_corkscrew_rate(args: &[String]) -> Output {
-    command(&SPECS[4], args)
-}
-pub fn payg_withholding(args: &[String]) -> Output {
-    command(&SPECS[5], args)
-}
-pub fn finance_journals(args: &[String]) -> Output {
-    command(&SPECS[6], args)
-}
-pub fn cgt_parcels(args: &[String]) -> Output {
-    command(&SPECS[7], args)
-}
-pub fn income_tax(args: &[String]) -> Output {
-    command(&SPECS[8], args)
-}
-pub fn div7a_min_repayment(args: &[String]) -> Output {
-    command(&SPECS[9], args)
-}
-pub fn margin_scheme_gst(args: &[String]) -> Output {
-    command(&SPECS[10], args)
-}
-pub fn fbt_gross_up(args: &[String]) -> Output {
-    command(&SPECS[11], args)
-}
-pub fn depreciation_pools(args: &[String]) -> Output {
-    command(&SPECS[12], args)
-}
-pub fn index_factor_bullet_loan(args: &[String]) -> Output {
-    command(&SPECS[13], args)
-}
-pub fn valuation_sensitivity(args: &[String]) -> Output {
-    command(&SPECS[14], args)
-}
-pub fn check_rollup(args: &[String]) -> Output {
-    command(&SPECS[15], args)
-}
-pub fn ageing_difference(args: &[String]) -> Output {
-    command(&SPECS[16], args)
-}
-pub fn balancing_adjustment(args: &[String]) -> Output {
-    command(&SPECS[17], args)
-}
-pub fn division_296(args: &[String]) -> Output {
-    command(&SPECS[18], args)
-}
-pub fn lump_sum_arrears(args: &[String]) -> Output {
-    command(&SPECS[19], args)
-}
-pub fn income_tests(args: &[String]) -> Output {
-    command(&SPECS[20], args)
-}
-pub fn div7a_schedule(args: &[String]) -> Output {
-    command(&SPECS[21], args)
-}
-pub fn profit_allocation(args: &[String]) -> Output {
-    command(&SPECS[22], args)
-}
-pub fn division_296_projection(args: &[String]) -> Output {
-    command(&SPECS[23], args)
-}
-pub fn fbt_car(args: &[String]) -> Output {
-    command(&SPECS[24], args)
+pub fn dispatch(name: &str, args: &[String]) -> Option<Output> {
+    SPECS
+        .iter()
+        .find(|spec| spec.stem == name)
+        .map(|spec| command(spec, args))
 }
 
-pub fn termination_pay(args: &[String]) -> Output {
-    command(&SPECS[25], args)
-}
-
-pub fn meal_entertainment(args: &[String]) -> Output {
-    command(&SPECS[26], args)
+pub fn stems() -> impl Iterator<Item = &'static str> {
+    SPECS.iter().map(|spec| spec.stem)
 }
 
 #[cfg(test)]

@@ -110,11 +110,7 @@ fn compare(
         if a == b {
             matched += 1;
         } else {
-            let cut = a
-                .chars()
-                .zip(b.chars())
-                .position(|(a, b)| a != b)
-                .unwrap_or(a.chars().count().min(b.chars().count()));
+            let cut = crate::common::first_diff_char(&a, &b);
             failures.push(format!("{name} differs from its published source at character {cut}\n        src/ : {}\n        xlsx : {}", char_slice(&a, cut.saturating_sub(30), cut + 50), char_slice(&b, cut.saturating_sub(30), cut + 50)));
         }
     }

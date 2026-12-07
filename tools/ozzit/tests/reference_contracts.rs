@@ -133,8 +133,9 @@ fn fixture(index: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
 
 #[test]
 fn the_index_and_sources_must_describe_the_same_library() {
-    let header = "function,module,previous_name,signature,description\n";
-    let (_dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Dates,,Thisλ(x),Does this\n"));
+    let (_dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thisλ,Dates,,Thisλ(x),Does this\n"
+    ));
     let (document, count) = reference::build(&src, &csv).unwrap();
     assert_eq!(count, 1);
     assert_eq!(document["format"], reference::FORMAT);
@@ -143,14 +144,18 @@ fn the_index_and_sources_must_describe_the_same_library() {
     assert_eq!(function["summary"], "Does this");
     assert_eq!(function["parameters"][0]["name"], "x");
 
-    let (_dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Ratios,,Thisλ(x),Does this\n"));
+    let (_dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thisλ,Ratios,,Thisλ(x),Does this\n"
+    ));
     let problems = reference::build(&src, &csv).unwrap_err();
     assert_eq!(
         problems,
         ["oz.Thisλ is in src/Dates.txt but the index files it under Ratios"]
     );
 
-    let (_dir, src, csv) = fixture(&format!("{header}oz.Thatλ,Dates,,Thatλ(x),Does that\n"));
+    let (_dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thatλ,Dates,,Thatλ(x),Does that\n"
+    ));
     let problems = reference::build(&src, &csv).unwrap_err();
     assert!(problems.contains(&"oz.Thisλ is in src/Dates.txt but not in the index".to_string()));
 }
@@ -382,16 +387,18 @@ fn continuations_join_only_where_their_heading_kept_a_value() {
 
 #[test]
 fn source_statements_that_declare_nothing_are_skipped() {
-    let header = "function,module,previous_name,signature,description\n";
-    let (_dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Dates,,Thisλ(x),Does this\n"));
+    let (_dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thisλ,Dates,,Thisλ(x),Does this\n"
+    ));
     std::fs::write(src.join("Ratios.txt"), "not a declaration;\n").unwrap();
     assert_eq!(reference::build(&src, &csv).unwrap().1, 1);
 }
 
 #[test]
 fn the_command_reports_problems_and_unwritable_output() {
-    let header = "function,module,previous_name,signature,description\n";
-    let (dir, src, csv) = fixture(&format!("{header}oz.Thatλ,Dates,,Thatλ(x),Does that\n"));
+    let (dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thatλ,Dates,,Thatλ(x),Does that\n"
+    ));
     let path = |p: &Path| p.display().to_string();
     let output = dir.path().join("reference.json");
     let result = reference::command(&[path(&src), path(&csv), path(&output)]);
@@ -400,7 +407,9 @@ fn the_command_reports_problems_and_unwritable_output() {
     assert_eq!(result.out.len(), 3);
     assert!(!output.exists());
 
-    let (dir, src, csv) = fixture(&format!("{header}oz.Thisλ,Dates,,Thisλ(x),Does this\n"));
+    let (dir, src, csv) = fixture(&format!(
+        "{INDEX_HEADER}oz.Thisλ,Dates,,Thisλ(x),Does this\n"
+    ));
     let output = path(&dir.path().join("missing").join("reference.json"));
     let result = reference::command(&[path(&src), path(&csv), output.clone()]);
     assert_eq!(result.code, 1);

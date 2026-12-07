@@ -75,87 +75,6 @@ const COMMANDS: &[(&str, Handler)] = &[
     ("workbook_palette", postbuild::workbook_palette::command),
     ("help_corrections", postbuild::help_corrections::command),
     ("aasb16_leases", postbuild::aasb16_leases::command),
-    (
-        "working_capital_days",
-        postbuild::function_pass::working_capital_days,
-    ),
-    (
-        "rate_date_helpers",
-        postbuild::function_pass::rate_date_helpers,
-    ),
-    (
-        "ato_benchmarks_rate_lookup",
-        postbuild::function_pass::ato_benchmarks_rate_lookup,
-    ),
-    (
-        "variance_fy_periods",
-        postbuild::function_pass::variance_fy_periods,
-    ),
-    (
-        "level_payment_corkscrew_rate",
-        postbuild::function_pass::level_payment_corkscrew_rate,
-    ),
-    (
-        "payg_withholding",
-        postbuild::function_pass::payg_withholding,
-    ),
-    (
-        "finance_journals",
-        postbuild::function_pass::finance_journals,
-    ),
-    ("cgt_parcels", postbuild::function_pass::cgt_parcels),
-    ("income_tax", postbuild::function_pass::income_tax),
-    (
-        "div7a_min_repayment",
-        postbuild::function_pass::div7a_min_repayment,
-    ),
-    (
-        "margin_scheme_gst",
-        postbuild::function_pass::margin_scheme_gst,
-    ),
-    ("fbt_gross_up", postbuild::function_pass::fbt_gross_up),
-    (
-        "depreciation_pools",
-        postbuild::function_pass::depreciation_pools,
-    ),
-    (
-        "index_factor_bullet_loan",
-        postbuild::function_pass::index_factor_bullet_loan,
-    ),
-    (
-        "valuation_sensitivity",
-        postbuild::function_pass::valuation_sensitivity,
-    ),
-    ("check_rollup", postbuild::function_pass::check_rollup),
-    (
-        "ageing_difference",
-        postbuild::function_pass::ageing_difference,
-    ),
-    (
-        "balancing_adjustment",
-        postbuild::function_pass::balancing_adjustment,
-    ),
-    ("division_296", postbuild::function_pass::division_296),
-    (
-        "lump_sum_arrears",
-        postbuild::function_pass::lump_sum_arrears,
-    ),
-    ("income_tests", postbuild::function_pass::income_tests),
-    ("div7a_schedule", postbuild::function_pass::div7a_schedule),
-    (
-        "profit_allocation",
-        postbuild::function_pass::profit_allocation,
-    ),
-    (
-        "division_296_projection",
-        postbuild::function_pass::division_296_projection,
-    ),
-    ("fbt_car", postbuild::function_pass::fbt_car),
-    ("termination_pay", postbuild::function_pass::termination_pay),
-    (
-        "meal_entertainment",
-        postbuild::function_pass::meal_entertainment,
-    ),
 ];
 pub fn dispatch(args: &[String]) -> Output {
     let command = args.first().map(String::as_str);
@@ -165,11 +84,17 @@ pub fn dispatch(args: &[String]) -> Output {
     if let Some((_, run)) = COMMANDS.iter().find(|(name, _)| Some(*name) == command) {
         return run(&args[1..]);
     }
+    if let Some(output) =
+        command.and_then(|name| postbuild::function_pass::dispatch(name, &args[1..]))
+    {
+        return output;
+    }
     let usage = format!(
         "usage: ozzit <command> [arguments]\ncommands: {}",
         COMMANDS
             .iter()
             .map(|(name, _)| *name)
+            .chain(postbuild::function_pass::stems())
             .collect::<Vec<_>>()
             .join(", ")
     );

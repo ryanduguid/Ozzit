@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Physical help-cache contracts supplement the unchanged model fixture replay.
+mod support;
+
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ozzit::{archive::*, common::*, spills};
 use serde_json::Value;
@@ -33,23 +35,7 @@ impl Fixture {
         write_deterministic(&self.book, parts).unwrap();
     }
     fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in std::fs::read_dir(path).unwrap() {
-                let entry = entry.unwrap();
-                assert!(!entry.file_type().unwrap().is_symlink());
-                let path = entry.path();
-                let bytes = if path.is_dir() {
-                    visit(root, &path, result);
-                    None
-                } else {
-                    Some(std::fs::read(&path).unwrap())
-                };
-                result.insert(path.strip_prefix(root).unwrap().into(), bytes);
-            }
-        }
-        let mut result = BTreeMap::new();
-        visit(self.dir.path(), self.dir.path(), &mut result);
-        result
+        support::snapshot(self.dir.path())
     }
     fn cli(&self, args: &[String], encoding: &str) -> std::process::Output {
         let before = self.snapshot();

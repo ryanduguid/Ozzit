@@ -7,37 +7,10 @@ use ozzit::{archive, common::display, polish};
 use serde_json::Value;
 use std::{path::Path, process::Command};
 
-pub const STRAPLINES: [(&str, &str); 8] = [
-    (
-        "oz.CountCλ",
-        "Count the number of times one or more characters appear in a string",
-    ),
-    (
-        "oz.CountRowsλ",
-        "Count the number of numbers in each row of an array",
-    ),
-    (
-        "oz.CountColsλ",
-        "Count the number of numbers in each column of an array",
-    ),
-    (
-        "oz.CountARowsλ",
-        "Count all non-empty cells in each row of an array",
-    ),
-    (
-        "oz.CountAColsλ",
-        "Count all non-empty cells in each column of an array",
-    ),
-    (
-        "oz.IsBetweenEλ",
-        "Determine if a value is between a lower and upper limit",
-    ),
-    (
-        "oz.RangeToDAEλ",
-        "Convert a static range into a dynamic array",
-    ),
-    ("oz.FinancialRatios", "Three dozen financial ratios"),
-];
+#[path = "../support/mod.rs"]
+mod support;
+
+pub use support::STRAPLINES;
 pub const COVER_OLD: &str = "Each function worksheet has green shaded cells. These cells contain the function whose name appears in the worksheet's title.";
 pub const COVER_NEW: &str = "Each function worksheet has pale purple shaded cells. These cells contain the function whose name appears in the worksheet's title.";
 

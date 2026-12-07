@@ -45,19 +45,8 @@ pub(crate) fn children<'a, 'i>(
     node.children().filter(move |n| n.tag_name().name() == name)
 }
 
-fn letters(mut column: usize) -> String {
-    let mut out = Vec::new();
-    while column > 0 {
-        column -= 1;
-        out.push(b'A' + (column % 26) as u8);
-        column /= 26;
-    }
-    out.reverse();
-    String::from_utf8(out).unwrap_or_default()
-}
-
 pub(crate) fn a1((row, column): (usize, usize)) -> String {
-    format!("{}{row}", letters(column))
+    format!("{}{row}", crate::common::column_letters(column))
 }
 
 pub(crate) fn parse_a1(reference: &str) -> Option<(usize, usize)> {
@@ -472,13 +461,6 @@ mod tests {
             "A0",
         ] {
             assert_eq!(relative(text, (5, 5)), text);
-        }
-    }
-
-    #[test]
-    fn column_letters_round_trip() {
-        for column in [1, 26, 27, 702, 703, MAX_COLUMN] {
-            assert_eq!(column_number(&letters(column)), column);
         }
     }
 

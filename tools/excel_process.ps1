@@ -34,3 +34,26 @@ function Wait-ExcelExit($process, [int]$seconds = 30) {
     $process.WaitForExit()
     Write-Output "Excel (process $($process.Id)) was still running $seconds s after Quit(), so it was ended."
 }
+
+function Invoke-Excel([scriptblock]$op, [int]$tries = 12) {
+    for ($i = 1; $i -le $tries; $i++) {
+        try { return & $op }
+        catch { if ($i -eq $tries) { throw }; Start-Sleep -Milliseconds (250 * $i) }
+    }
+}
+
+# CalculationState comes back over COM as the enum's NAME, "xlDone", not as 0, so a
+# test against 0 is true forever and the wait below never ends early. Excel very
+# occasionally reports itself still busy after a rebuild that has in fact finished, so
+# ask a second time before giving up rather than failing a run for a transient state.
+function Wait-ExcelCalculation($xl) {
+    $settled = $false
+    for ($attempt = 1; $attempt -le 2 -and -not $settled; $attempt++) {
+        for ($k = 0; $k -lt 300 -and "$($xl.CalculationState)" -notin @('xlDone', '0'); $k++) {
+            Start-Sleep -Milliseconds 50
+        }
+        $settled = "$($xl.CalculationState)" -in @('xlDone', '0')
+        if (-not $settled) { Invoke-Excel { $xl.CalculateFullRebuild() } }
+    }
+    if (-not $settled) { throw 'Excel did not finish calculating within 30 seconds' }
+}

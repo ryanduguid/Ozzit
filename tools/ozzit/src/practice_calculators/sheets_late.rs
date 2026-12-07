@@ -151,27 +151,13 @@ pub fn kpi_awards() -> Sheet {
 }
 
 fn kpi_row(s: &mut Sheet, r: u16) {
-    s.input_text(
-        &format!("B{r}"),
-        if r == 14 { "Example employee" } else { "" },
-        FMT_TEXT,
-    );
-    for c in 3..=7u16 {
-        let fmt = if (4..=6).contains(&c) {
+    sample_row(s, r, "Example employee", &KPI_VALUES, |c| {
+        if (4..=6).contains(&c) {
             FMT_PCT
         } else {
             FMT_MONEY
-        };
-        if r == 14 {
-            s.input_num(
-                &format!("{}{r}", col_name(c)),
-                KPI_VALUES[usize::from(c - 3)],
-                fmt,
-            );
-        } else {
-            s.input_empty(&format!("{}{r}", col_name(c)), fmt);
         }
-    }
+    });
     s.row_status(
         r,
         "G",
@@ -673,18 +659,7 @@ pub fn benefit_totals() -> Sheet {
 
 fn benefit_rows(s: &mut Sheet) {
     for r in 14..=33 {
-        s.input_text(
-            &format!("B{r}"),
-            if r == 14 { "Example benefits" } else { "" },
-            FMT_TEXT,
-        );
-        if r == 14 {
-            s.input_num(&format!("C{r}"), 10000.0, FMT_MONEY);
-            s.input_num(&format!("D{r}"), 5000.0, FMT_MONEY);
-        } else {
-            s.input_empty(&format!("C{r}"), FMT_MONEY);
-            s.input_empty(&format!("D{r}"), FMT_MONEY);
-        }
+        sample_row(s, r, "Example benefits", &[10000.0, 5000.0], |_| FMT_MONEY);
         s.row_status(r, "D", "I", 2, &format!("MIN(C{r}:D{r})>=0"), 33);
         let exprs = [
             ("E", format!("C{r}*$D$5")),

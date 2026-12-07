@@ -152,6 +152,11 @@ impl Book {
         std::fs::write(&path, deterministic_bytes(&self.parts()).unwrap()).unwrap();
         path
     }
+    fn audited(&self) -> (i32, String) {
+        let dir = tempfile::tempdir().unwrap();
+        self.write(dir.path());
+        audit(&["book.xlsx"], dir.path())
+    }
 }
 
 fn audit(args: &[&str], dir: &Path) -> (i32, String) {
@@ -176,9 +181,7 @@ const CLEAN_ROW: &str = r#"<row r="2"><c r="A2"><v>1</v></c><c r="B2"><f>A2*2</f
 
 #[test]
 fn a_workbook_without_findings_passes() {
-    let dir = tempfile::tempdir().unwrap();
-    Book::new().sheet("Model", "", CLEAN_ROW).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", CLEAN_ROW).audited();
     assert_eq!((code, text.as_str()), (0, "OK: book.xlsx, no findings\n"));
 }
 
@@ -198,10 +201,8 @@ fn the_shipped_workbooks_pass_the_audit() {
 
 #[test]
 fn a_number_between_formulas_of_one_pattern_in_a_row_is_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = r#"<row r="2"><c r="A2"><v>1</v></c><c r="B2"><f>A2*2</f><v>2</v></c><c r="C2"><v>5</v></c><c r="D2"><f>C2*2</f><v>10</v></c></row>"#;
-    Book::new().sheet("Model", "", rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", rows).audited();
     assert_eq!(code, 1, "{text}");
     assert!(
         text.starts_with("FOUND: 1 finding(s) in book.xlsx\n"),
@@ -215,10 +216,8 @@ fn a_number_between_formulas_of_one_pattern_in_a_row_is_reported() {
 
 #[test]
 fn a_number_inside_a_shared_formula_column_is_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = r#"<row r="2"><c r="B2"><f t="shared" ref="B2:B5" si="0">A2+1</f><v>1</v></c></row><row r="3"><c r="B3"><f t="shared" si="0"/><v>1</v></c></row><row r="4"><c r="B4" t="n"><v>7</v></c></row><row r="5"><c r="B5"><f t="shared" si="0"/><v>1</v></c></row>"#;
-    Book::new().sheet("Cash flow", "", rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Cash flow", "", rows).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -228,25 +227,21 @@ fn a_number_inside_a_shared_formula_column_is_reported() {
 
 #[test]
 fn absolute_references_keep_their_row_and_column() {
-    let dir = tempfile::tempdir().unwrap();
     // B2 and D2 read the same absolute input; C2 overrides it.
     let rows = r#"<row r="2"><c r="B2"><f>$A$1*B1</f><v>0</v></c><c r="C2"><v>3</v></c><c r="D2"><f>$A$1*D1</f><v>0</v></c></row>"#;
-    Book::new().sheet("Model", "", rows).write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+    let (_, text) = Book::new().sheet("Model", "", rows).audited();
     assert_eq!(findings(&text).len(), 1, "{text}");
 }
 
 #[test]
 fn whole_column_and_row_references_compare_by_position() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = concat!(
         r#"<row r="2"><c r="B2"><f>SUM(A:A)</f><v>0</v></c><c r="C2"><v>4</v></c><c r="D2"><f>SUM(C:C)</f><v>0</v></c></row>"#,
         r#"<row r="3"><c r="F3"><f>SUM(2:2)</f><v>0</v></c></row>"#,
         r#"<row r="4"><c r="F4"><v>6</v></c></row>"#,
         r#"<row r="5"><c r="F5"><f>SUM(4:4)</f><v>0</v></c></row>"#,
     );
-    Book::new().sheet("Model", "", rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", rows).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -259,7 +254,6 @@ fn whole_column_and_row_references_compare_by_position() {
 
 #[test]
 fn numbers_beside_unlike_formulas_text_or_function_names_are_not_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = concat!(
         // Unlike patterns either side.
         r#"<row r="2"><c r="B2"><f>A2*2</f><v>0</v></c><c r="C2"><v>5</v></c><c r="D2"><f>SUM(A1:A3)</f><v>0</v></c></row>"#,
@@ -271,8 +265,7 @@ fn numbers_beside_unlike_formulas_text_or_function_names_are_not_reported() {
         // A reference inside a string literal or a quoted sheet name is text.
         r#"<row r="6"><c r="B6"><f>"A6"&amp;'Q1 A6'!A6</f><v>0</v></c><c r="C6"><v>9</v></c><c r="D6"><f>"A6"&amp;'Q1 A6'!C6</f><v>0</v></c></row>"#,
     );
-    Book::new().sheet("Model", "", rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", rows).audited();
     assert_eq!(
         (code, findings(&text)),
         (
@@ -346,19 +339,17 @@ fn mac_volume_paths_are_checked_as_mac_paths() {
 
 #[test]
 fn hidden_names_and_sheets_are_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="Shown">Model!$A$1</definedName>"#,
         r#"<definedName name="Secret" hidden="1">Model!$A$2</definedName>"#,
         r#"<definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Calc!$A$1:$B$2</definedName>"#,
     );
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("Model", "", CLEAN_ROW)
         .sheet("Calc", "hidden", "")
         .sheet("Keys", "veryHidden", "")
         .names(names)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -419,7 +410,6 @@ fn row(r: usize, cells: &[String]) -> String {
 
 #[test]
 fn names_that_nothing_uses_are_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="Rate">Model!$A$1</definedName>"#,
         r#"<definedName name="Unused">Model!$A$2</definedName>"#,
@@ -429,11 +419,7 @@ fn names_that_nothing_uses_are_reported() {
         r#"<definedName name="_xlnm.Print_Area" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
     );
     let rows = row(2, &[number("A2"), formula("B2", "twice+1")]);
-    Book::new()
-        .sheet("Model", "", &rows)
-        .names(names)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -446,7 +432,6 @@ fn names_that_nothing_uses_are_reported() {
 
 #[test]
 fn a_check_row_that_nothing_reads_is_buried() {
-    let dir = tempfile::tempdir().unwrap();
     let bs = [
         row(5, &[label("A5", "Assets"), number("C5"), number("D5")]),
         row(8, &[label("A8", "Liabilities"), number("C8"), number("D8")]),
@@ -475,11 +460,10 @@ fn a_check_row_that_nothing_reads_is_buried() {
     // A formatting rule over its own cell does not show it in a summary.
     let rule = r#"<conditionalFormatting sqref="C12"><cfRule type="expression" priority="1"><formula>C12&lt;&gt;0</formula></cfRule></conditionalFormatting>"#;
     let bs = format!("{bs}</sheetData>{rule}<sheetData>");
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("BS", "", &bs)
         .sheet("Summary", "", &summary)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -492,7 +476,6 @@ fn a_check_row_that_nothing_reads_is_buried() {
 
 #[test]
 fn a_check_roll_up_over_a_range_clears_every_check_it_reads() {
-    let dir = tempfile::tempdir().unwrap();
     let bs = [
         row(5, &[label("A5", "Assets"), number("C5")]),
         row(8, &[label("A8", "Liabilities"), number("C8")]),
@@ -511,11 +494,10 @@ fn a_check_roll_up_over_a_range_clears_every_check_it_reads() {
             formula("B2", "oz.CheckRollUpλ(BS!C10:C12,BS!A10:A12,0.005)"),
         ],
     );
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("BS", "", &bs)
         .sheet("Summary", "", &summary)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert!(
         !text.contains("buried check"),
         "the roll-up reads every check: {text}"
@@ -525,7 +507,6 @@ fn a_check_roll_up_over_a_range_clears_every_check_it_reads() {
 
 #[test]
 fn a_row_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = [
         row(2, &[label("A2", "Wages"), number("C2"), number("D2")]),
         row(3, &[label("A3", "Rent"), number("C3"), number("D3")]),
@@ -552,8 +533,7 @@ fn a_row_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
         row(10, &[formula("C10", "C8")]),
     ]
     .concat();
-    Book::new().sheet("Model", "", &rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -566,7 +546,6 @@ fn a_row_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
 
 #[test]
 fn a_column_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
-    let dir = tempfile::tempdir().unwrap();
     let cells = |r: usize| {
         let mut cells = vec![label(&format!("A{r}"), "Contractors")];
         cells.extend(["G", "H", "I"].map(|c| number(&format!("{c}{r}"))));
@@ -576,8 +555,7 @@ fn a_column_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
     // Row 3's I3 is read from another row, even in its own column, so only I2
     // is unlinked.
     let rows = [cells(2), cells(3), row(4, &[formula("I4", "I3")])].concat();
-    Book::new().sheet("Model", "", &rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -589,7 +567,6 @@ fn a_column_between_a_sum_and_its_total_that_nothing_reads_is_unlinked() {
 
 #[test]
 fn circular_references_and_iterative_calculation_are_reported() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = row(
         2,
         &[
@@ -602,12 +579,11 @@ fn circular_references_and_iterative_calculation_are_reported() {
         ],
     );
     let other = row(1, &[formula("A1", "1")]);
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("Model", "", &rows)
         .sheet("Other", "", &other)
         .calc(r#"<calcPr calcId="191029" iterate="1"/>"#)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -621,7 +597,6 @@ fn circular_references_and_iterative_calculation_are_reported() {
 
 #[test]
 fn indirect_or_offset_leaves_checks_and_rows_unchecked() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = row(
         2,
         &[
@@ -629,8 +604,7 @@ fn indirect_or_offset_leaves_checks_and_rows_unchecked() {
             formula("C2", "INDIRECT(\"B1\")"),
         ],
     );
-    Book::new().sheet("Model", "", &rows).write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -642,7 +616,6 @@ fn indirect_or_offset_leaves_checks_and_rows_unchecked() {
 
 #[test]
 fn references_excel_reads_otherwise_make_no_false_cycle() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="D0">1</definedName>"#,
         r#"<definedName name="Choice">Model!$F$1</definedName>"#,
@@ -675,15 +648,14 @@ fn references_excel_reads_otherwise_make_no_false_cycle() {
         r#"</row><row r="2"><c r="E2"><f t="shared" si="0"/><v>1</v></c></row>"#,
     ]
     .concat();
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("Jan", "", &row(1, &[number("A1")]))
         .sheet("Feb", "", &row(1, &[number("A1")]))
         .sheet("Total", "", &row(1, &[formula("A1", "SUM(Jan:Feb!A1)")]))
         .sheet("Model", "", &model)
         .sheet("Inputs", "", &row(1, &[number("B1")]))
         .names(names)
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         [
@@ -698,7 +670,6 @@ fn references_excel_reads_otherwise_make_no_false_cycle() {
 
 #[test]
 fn checks_read_by_any_route_are_not_buried() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="CheckRange">Checks!$C$11</definedName>"#,
         r#"<definedName name="CheckAlias">CheckRange</definedName>"#,
@@ -724,15 +695,14 @@ fn checks_read_by_any_route_are_not_buried() {
         ],
     );
     let check = |l: &str| row(2, &[label("A2", l), formula("B2", "1")]);
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("Checks", "", &checks)
         .sheet("Summary", "", &summary)
         .sheet("Cash&quot;flow", "", &check("Cash check"))
         .sheet("Q1 a", "", "")
         .sheet("Q1 b", "", &check("Q check"))
         .names(names)
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         [
@@ -743,7 +713,6 @@ fn checks_read_by_any_route_are_not_buried() {
 
 #[test]
 fn only_a_bare_structured_reference_reads_its_own_table() {
-    let dir = tempfile::tempdir().unwrap();
     // Inside Local, a reference to Other reads Other alone; inside Bare, a
     // reference without a table reads Bare.
     let rows = [
@@ -762,14 +731,13 @@ fn only_a_bare_structured_reference_reads_its_own_table() {
         row(11, &[label("A11", "Zero check"), formula("B11", "1")]),
     ]
     .concat();
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("T", "", &rows)
         .table(0, "Local", "A1:B3")
         .table(0, "Other", "D1:E3")
         .table(0, "Bare", "A5:B7")
         .table(0, "Zero", "A9:B11")
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         [
@@ -784,7 +752,6 @@ fn a_this_workbook_qualifier_names_the_workbook_scope() {
     // Excel 16 resolves it): A1 reads itself, B1 does not, and C1 and D1 read
     // only their own position.
     for model_first in [true, false] {
-        let dir = tempfile::tempdir().unwrap();
         let local = if model_first { "0" } else { "1" };
         let names = [
             r#"<definedName name="PickA">Model!$A$1</definedName>"#.to_owned(),
@@ -809,8 +776,7 @@ fn a_this_workbook_qualifier_names_the_workbook_scope() {
         } else {
             book.sheet("Other", "", "").sheet("Model", "", &model)
         };
-        book.names(&names).write(dir.path());
-        let (_, text) = audit(&["book.xlsx"], dir.path());
+        let (_, text) = book.names(&names).audited();
         assert_eq!(
             findings(&text),
             [
@@ -825,7 +791,6 @@ fn a_this_workbook_qualifier_names_the_workbook_scope() {
 
 #[test]
 fn this_workbook_sheet_qualifiers_read_the_local_sheet() {
-    let dir = tempfile::tempdir().unwrap();
     let check = |l: &str| row(3, &[label("A3", l), formula("B3", "1")]);
     let summary = row(
         1,
@@ -834,19 +799,17 @@ fn this_workbook_sheet_qualifiers_read_the_local_sheet() {
             formula("B1", "SUM([0]Jan:Feb!B3)"),
         ],
     );
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("Jan", "", &check("Month check"))
         .sheet("Feb", "", &check("Month check"))
         .sheet("Cash flow", "", &check("Cash check"))
         .sheet("Summary", "", &summary)
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!((code, findings(&text)), (0, vec![]), "{text}");
 }
 
 #[test]
 fn quoted_this_book_prefix_stays_verbatim_inside_structured_brackets() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = [
         row(
             1,
@@ -859,11 +822,10 @@ fn quoted_this_book_prefix_stays_verbatim_inside_structured_brackets() {
         row(3, &[number("B3")]),
     ]
     .concat();
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("Model", "", &rows)
         .table(0, "Sales", "B1:B3")
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
@@ -873,24 +835,21 @@ fn quoted_this_book_prefix_stays_verbatim_inside_structured_brackets() {
 
 #[test]
 fn this_book_prefix_does_not_strip_before_a_range_colon() {
-    let dir = tempfile::tempdir().unwrap();
     let rows = [
         row(1, &[label("B1", "0")]),
         row(2, &[formula("B2", "ROWS([0]:Model!B2)")]),
         row(3, &[number("B3")]),
     ]
     .concat();
-    Book::new()
+    let (code, text) = Book::new()
         .sheet("Model", "", &rows)
         .table(0, "Zero", "B1:B3")
-        .write(dir.path());
-    let (code, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!((code, findings(&text)), (0, vec![]), "{text}");
 }
 
 #[test]
 fn dollar_references_do_not_hide_unused_names_or_drop_identifiers() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="X">Model!$D$1</definedName>"#,
         r#"<definedName name="Tax">Model!$E$1</definedName>"#,
@@ -908,11 +867,10 @@ fn dollar_references_do_not_hide_unused_names_or_drop_identifiers() {
             number("F1"),
         ],
     );
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("Model", "", &model)
         .names(names)
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         [
@@ -925,7 +883,6 @@ fn dollar_references_do_not_hide_unused_names_or_drop_identifiers() {
 
 #[test]
 fn alias_chains_and_this_book_names_follow_reference_only_cycles() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="Target">[0]Model!$A$1</definedName>"#,
         r#"<definedName name="Alias">Target</definedName>"#,
@@ -940,11 +897,10 @@ fn alias_chains_and_this_book_names_follow_reference_only_cycles() {
             formula("C1", "BadAlias"),
         ],
     );
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("Model", "", &model)
         .names(names)
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         ["circular reference: Model!A1, Model!B1 read one another"]
@@ -953,7 +909,6 @@ fn alias_chains_and_this_book_names_follow_reference_only_cycles() {
 
 #[test]
 fn unused_names_respect_sheet_scope_and_parens_outside_calls() {
-    let dir = tempfile::tempdir().unwrap();
     let names = concat!(
         r#"<definedName name="Choice">'Note(1)'!$A$1</definedName>"#,
         r#"<definedName name="Choice" localSheetId="1">1</definedName>"#,
@@ -961,7 +916,7 @@ fn unused_names_respect_sheet_scope_and_parens_outside_calls() {
         r#"<definedName name="ColRef">Sales[Total(USD)]</definedName>"#,
         r#"<definedName name="Helper">LAMBDA(x,x+1)</definedName>"#,
     );
-    Book::new()
+    let (_, text) = Book::new()
         .sheet("Note(1)", "", &row(1, &[number("A1")]))
         .sheet(
             "Model",
@@ -970,8 +925,7 @@ fn unused_names_respect_sheet_scope_and_parens_outside_calls() {
         )
         .table(1, "Sales", "A1:B2")
         .names(names)
-        .write(dir.path());
-    let (_, text) = audit(&["book.xlsx"], dir.path());
+        .audited();
     assert_eq!(
         findings(&text),
         [

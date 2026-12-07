@@ -261,11 +261,14 @@ pub fn dead_conversions(body: &str) -> BTreeSet<String> {
 /// not counting. A `_` prefix marks one left unread on purpose.
 // shortcut: a name rebound by a nested LET or LAMBDA counts as read. Telling them
 // apart needs scope tracking, so such a binding passes.
-pub fn unread_bindings(body: &str) -> BTreeSet<String> {
-    let code = split_literals(body)
+fn mask_literals(body: &str) -> String {
+    split_literals(body)
         .into_iter()
         .map(|(lit, s)| if lit { "\"\"" } else { s })
-        .collect::<String>();
+        .collect()
+}
+pub fn unread_bindings(body: &str) -> BTreeSet<String> {
+    let code = mask_literals(body);
     let mut unread = BTreeSet::new();
     for m in re(r"(?i)(?<![A-Za-z0-9_.?λ])LET\s*\(").find_iter(&code) {
         let args = call_arguments(&code, m.expect("LET matching").end());
@@ -367,10 +370,7 @@ fn reads_any(code: &str, names: &HashSet<String>, stop: &str) -> bool {
 }
 type StringRef<'a> = &'a String;
 pub fn collapsed_defaults(body: &str) -> BTreeSet<String> {
-    let code = split_literals(body)
-        .into_iter()
-        .map(|(lit, s)| if lit { "\"\"" } else { s })
-        .collect::<String>();
+    let code = mask_literals(body);
     let head = re(r"(?i)^\s*LAMBDA\s*\(");
     let Some(head) = head.find(&code).expect("LAMBDA matching") else {
         return BTreeSet::new();
@@ -418,10 +418,7 @@ pub fn header_comments(text: &str) -> std::collections::BTreeMap<String, String>
     .collect()
 }
 pub fn local_names(code: &str) -> Vec<String> {
-    let code = split_literals(code)
-        .into_iter()
-        .map(|(lit, s)| if lit { "\"\"" } else { s })
-        .collect::<String>();
+    let code = mask_literals(code);
     let mut out = Vec::new();
     for call in ["LAMBDA", "LET"] {
         for m in re(&format!(r"(?i)(?<![A-Za-z0-9_.λ]){call}\s*\(")).find_iter(&code) {

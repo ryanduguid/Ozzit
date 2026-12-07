@@ -63,10 +63,7 @@ reviewed each year, and it changes only where that expected pattern has
 changed significantly, accounted for as a change in estimate. A change made to
 force the balance to nil, with the pattern unchanged, is not that.
 
-So the two figures are not two right answers. `oz.DiminishingValueλ` reconciles
-to cost because a model has to, and an engine that keeps applying the factor
-has an unallocated balance that its own assumptions must account for. A
-comparison that does not say which convention each side used will read as a
+A comparison that does not say which convention each side used will read as a
 9,331.20 error, and the real question is what the 9,331.20 is.
 
 ### Four things to line up before comparing a figure
@@ -78,12 +75,9 @@ comparison that does not say which convention each side used will read as a
 2. **Day count.** An engine may charge on actual days, on a 365-day year or in
    equal monthly instalments. Over a leap-containing year those differ. These
    functions have no day count at all: a period is a period.
-3. **The final period.** `oz.DiminishingValueλ` writes the closing balance off.
-   Most engines do not. The difference lands entirely in the last period, and
-   it is not a rounding difference: it is the whole unallocated balance, which
-   under AASB 116 has to be explained by a residual value or a different
-   useful life rather than left sitting there. A change of method explains it
-   only where the expected consumption pattern has changed significantly.
+3. **The final period.** `oz.DiminishingValueλ` writes the closing balance off;
+   most engines do not, so the whole unallocated balance lands in the final
+   period as explained above.
 4. **What the number is.** This is a modelling schedule. It is not a deduction
    under ITAA 1997 Division 40, and an AASB 116 carrying amount is not one
    either. Neither figure belongs in a tax return without being worked out on

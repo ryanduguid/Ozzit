@@ -402,15 +402,6 @@ fn outcome_with_floor(
         Err(CachedError::Error(message)) => return Output::failure(format!("FAIL: {message}")),
     };
     let cached = &values.0;
-    let both = cached
-        .keys()
-        .filter(|k| live.contains_key(*k))
-        .collect::<Vec<_>>();
-    let stale = both
-        .iter()
-        .copied()
-        .filter(|k| !agree(&cached[*k], &live[*k]))
-        .collect::<Vec<_>>();
 
     // A total or a per-sheet check can still pass when individual cells are missing.
     let missing = cached
@@ -421,20 +412,24 @@ fn outcome_with_floor(
         return missing_report(&missing, &values.1);
     }
 
-    if both.len() < floor {
+    if cached.len() < floor {
         return fail(vec![format!(
             "FAIL: only {} cells carried both a cached and a calculated value, under the floor of {floor}. Something skipped most of the workbook rather than checking it.",
-            both.len()
+            cached.len()
         )]);
     }
 
+    let stale = cached
+        .keys()
+        .filter(|k| !agree(&cached[*k], &live[*k]))
+        .collect::<Vec<_>>();
     if !stale.is_empty() {
-        return stale_report(&stale, both.len(), &values, &live);
+        return stale_report(&stale, cached.len(), &values, &live);
     }
 
     Output::ok(vec![format!(
         "OK: all {} cached values in {workbook} are the values their formulas produce",
-        both.len()
+        cached.len()
     )])
 }
 
