@@ -826,7 +826,15 @@ workbooks in `templates/`.
 ### Corrections to the v3.4.1 workbook; no functions added
 
 Calculation, refusal and help corrections to the v3.4.1 workbook, with tooling, test and
-documentation work around them. The library is still 133 LAMBDAs and 5 help tables. The Cover sheet's version label,
+documentation work around them. `oz.Amortiseλ` counts calendar months on its default
+timeline and refuses non-advancing supplied dates; `oz.DBλ` and `oz.DDBλ` return the full
+depreciable amount for a one-year life and `oz.SLNλ` keeps fractional-life remainders.
+Seven functions now return their own message or answer instead of spilling an Excel error
+(zero DSCR in debt-sculpting, invalid terms in `oz.AmortiseBλ`, weekly or unrecognised
+intervals in `oz.PeriodDiffλ`, and substring methods or zero factors in `oz.DepreciateλDV`).
+The 2 diagnostic companions accept zero APR and sub-monthly timelines and check every
+timeline gap; ratio, lease and `DATEDIF` help is corrected without changing calculations.
+The library is still 133 LAMBDAs and 5 help tables. The Cover sheet's version label,
 which still read 20 August 2026 and 130 functions, now states this cut's date and count,
 and `tools/verify_cover.py` keeps it equal to `functions.csv` and this changelog.
 The workbook is lighter: Excel's Check Performance pass removed 1,500 formatted empty
