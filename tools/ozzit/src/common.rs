@@ -479,4 +479,11 @@ mod tests {
             assert_eq!(column_number(&column_letters(col)), col);
         }
     }
+
+    #[test]
+    fn first_diff_char_handles_mismatch_and_prefix() {
+        assert_eq!(first_diff_char("abc", "axc"), 1);
+        assert_eq!(first_diff_char("abc", "abcd"), 3);
+        assert_eq!(first_diff_char("abc", "abc"), 3);
+    }
 }

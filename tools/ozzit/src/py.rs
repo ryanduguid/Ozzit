@@ -38,11 +38,6 @@ pub fn is_printable(c: char) -> bool {
     !in_table(c as u32, tables::NOT_PRINTABLE)
 }
 
-/// `str.isdecimal` for one character: what `\d` matches in a `str` pattern.
-pub fn is_decimal(c: char) -> bool {
-    in_table(c as u32, tables::DECIMAL)
-}
-
 /// The value `int()` gives a decimal digit, ASCII or not.
 pub fn decimal_value(c: char) -> Option<u32> {
     let cp = c as u32;
