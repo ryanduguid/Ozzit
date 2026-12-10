@@ -12,10 +12,12 @@ use roxmltree::{Document, Node};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
-/// An A1 cell, cell range (with `:` or trim operators `.:.`, `.:`, `:.`),
-/// whole-column or whole-row reference outside a name, a function call or a
-/// structured reference: groups 1 to 9, 10 to 14 and 15 to 19.
-const REFERENCE: &str = r"(?<![A-Za-z0-9_.$\[\]])(?:(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7})(?:(\.?:\.?)(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7}))?|(\$?)([A-Z]{1,3})(\.?:\.?)(\$?)([A-Z]{1,3})|(\$?)([0-9]{1,7})(\.?:\.?)(\$?)([0-9]{1,7}))(?![A-Za-z0-9_.(\[])";
+/// An A1 cell, trim-operator cell range (`.:.`, `.:`, `:.`), whole-column or
+/// whole-row reference outside a name, a function call or a structured
+/// reference: groups 1 to 9, 10 to 14 and 15 to 19. Ordinary `:` cell ranges
+/// normalise each endpoint independently so an out-of-range defined name like
+/// `XFE1` does not suppress normalisation of the valid endpoint.
+const REFERENCE: &str = r"(?<![A-Za-z0-9_.$\[\]])(?:(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7})(?:(\.:\.?|:\.)(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7}))?|(\$?)([A-Z]{1,3})(\.?:\.?)(\$?)([A-Z]{1,3})|(\$?)([0-9]{1,7})(\.?:\.?)(\$?)([0-9]{1,7}))(?![A-Za-z0-9_.(\[])";
 pub(crate) const MAX_COLUMN: usize = 16_384;
 pub(crate) const MAX_ROW: usize = 1_048_576;
 
@@ -592,5 +594,9 @@ mod tests {
         ] {
             assert_eq!(mac_volume_paths(path), None, "{path}");
         }
+        assert_eq!(
+            relative(r#"SUM('O''Brien'!A1.:.B2) & "a""b""c""#, (1, 1)),
+            r#"SUM('O''Brien'!R[0]C[0].:.R[1]C[1]) & "a""b""c""#
+        );
     }
 }

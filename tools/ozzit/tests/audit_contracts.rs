@@ -1476,3 +1476,100 @@ fn what_if_data_table_flags_axis_headers_referencing_inputs() {
         ]
     );
 }
+
+#[test]
+fn malformed_data_tables_and_position_only_axis_headers_do_not_panic_or_false_flag() {
+    let rows = [
+        row(1, &[number("A1")]),
+        row(2, &[formula("B2", "ROW(A1)+COLUMN(A1)")]),
+        row(
+            3,
+            &[
+                formula("B3", "ROWS(A1:A1)"),
+                data_table("C3", r#"ref="C3:C4" r1="A1""#),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        // Reversed ref, missing ref, anchor outside ref, and multi-cell r1 must be skipped safely.
+        row(
+            6,
+            &[
+                formula("B6", "A1+1"),
+                data_table("C6", r#"ref="C6:C5" r1="A1""#),
+                data_table("D6", r#"r1="A1""#),
+                data_table("E6", r#"ref="G6:G7" r1="A1""#),
+                data_table("F6", r#"ref="F6:F7" r1="A1:A2""#),
+                data_table("H6", r#"ref="H6:H7" r1="not_a_cell""#),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 0, "{text}");
+    assert!(findings(&text).is_empty(), "{text}");
+}
+
+#[test]
+fn coercion_checks_skip_relational_cell_criteria_and_indirect_range_expressions() {
+    let rows = [
+        row(
+            1,
+            &[
+                label("A1", "0100"),
+                label("B1", "&gt;50"),
+                number("C1"),
+                number("D1"),
+            ],
+        ),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+        row(
+            4,
+            &[
+                formula("A4", "COUNTIF(A1:A2,B1)"),
+                formula("B4", "COUNTIF(A1:A2,\"&gt;\"&amp;C1)"),
+                formula("C4", "COUNTIF(INDEX(A1:A2,2),100)"),
+                formula("D4", "COUNTIF(Sales[Status],100)"),
+                formula("E4", "COUNTIF(A1:A2,B1:B2)"),
+                formula("F4", "COUNTIF(Codes,100)"),
+                formula("G4", "COUNTIF(MissingName,100)"),
+            ],
+        ),
+    ]
+    .concat();
+    let names = r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#;
+    let (code, text) = Book::new()
+        .sheet("Model", "", &rows)
+        .names(names)
+        .table(0, "Sales", "A1:B2")
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            r#"formula trap: Model!F4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+        ]
+    );
+}
+
+#[test]
+fn ordinary_range_with_out_of_bounds_defined_name_preserves_independent_normalisation() {
+    let names = r#"<definedName name="XFE1">Model!$E$1</definedName>"#;
+    let rows = [
+        row(1, &[number("A1"), number("B1"), number("C1"), number("E1")]),
+        row(
+            2,
+            &[
+                formula("A2", "SUM(A1:XFE1)"),
+                number("B2"),
+                formula("C2", "SUM(C1:XFE1)"),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        ["hard-coded number: Model!B2 holds 1 between A2 and C2, formulas of one pattern"]
+    );
+}

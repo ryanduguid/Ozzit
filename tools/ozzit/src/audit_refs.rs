@@ -464,23 +464,7 @@ fn add_formula(
     at: (usize, usize),
 ) {
     if attr(f, "t") == Some("dataTable") {
-        let body = attr(f, "ref")
-            .and_then(|r| parse_area(sheet, r))
-            .unwrap_or_else(|| line(sheet, at.0, at.1, at.0, at.1));
-        let flag = |name| matches!(attr(f, name), Some("1" | "true"));
-        let r1 = (!flag("del1"))
-            .then(|| attr(f, "r1").map(str::to_owned))
-            .flatten();
-        let r2 = (!flag("del2"))
-            .then(|| attr(f, "r2").map(str::to_owned))
-            .flatten();
-        grid.data_tables.push(DataTable {
-            body,
-            dt2d: flag("dt2D"),
-            dtr: flag("dtr"),
-            r1,
-            r2,
-        });
+        add_data_table(grid, f, sheet, at);
         return;
     }
     let text = f.text().unwrap_or_default().to_owned();
@@ -507,6 +491,37 @@ fn add_formula(
             },
         );
     }
+}
+
+fn add_data_table(grid: &mut Grid, f: Node<'_, '_>, sheet: usize, at: (usize, usize)) {
+    let Some(body) = attr(f, "ref").and_then(|r| parse_area(sheet, r)) else {
+        return;
+    };
+    if body.top == 0
+        || body.left == 0
+        || body.bottom > MAX_ROW
+        || body.right > MAX_COLUMN
+        || body.top > body.bottom
+        || body.left > body.right
+        || !(body.top..=body.bottom).contains(&at.0)
+        || !(body.left..=body.right).contains(&at.1)
+    {
+        return;
+    }
+    let flag = |name| matches!(attr(f, name), Some("1" | "true"));
+    let r1 = (!flag("del1"))
+        .then(|| attr(f, "r1").map(str::to_owned))
+        .flatten();
+    let r2 = (!flag("del2"))
+        .then(|| attr(f, "r2").map(str::to_owned))
+        .flatten();
+    grid.data_tables.push(DataTable {
+        body,
+        dt2d: flag("dt2D"),
+        dtr: flag("dtr"),
+        r1,
+        r2,
+    });
 }
 
 fn add_value(grid: &mut Grid, cell: Node<'_, '_>, at: (usize, usize), strings: &[String]) {
@@ -1719,6 +1734,56 @@ struct CellCtx<'a> {
     place: String,
 }
 
+/// Resolve a direct criteria-range expression (a plain cell/range reference or
+/// a single plain defined name) without scanning function arguments such as
+/// `INDEX(A1:A3, 3)` or multi-column structured table references.
+fn resolve_direct_criteria_areas(
+    book: &Book,
+    expr: &str,
+    origin: (usize, usize),
+    at: (usize, usize),
+    sheet: usize,
+) -> Option<Vec<Area>> {
+    let trimmed = expr.trim();
+    if trimmed.is_empty()
+        || trimmed.contains('(')
+        || trimmed.contains('[')
+        || trimmed.contains(',')
+        || trimmed.contains('&')
+        || trimmed.contains('+')
+        || trimmed.contains('*')
+        || trimmed.contains('/')
+    {
+        return None;
+    }
+    let refs = references(trimmed, origin, at, Some(sheet), &book.names);
+    if refs.len() == 1 {
+        return Some(vec![book.resolve(refs[0])]);
+    }
+    let tokens = refs.is_empty().then(|| name_tokens(trimmed))?;
+    let token =
+        (tokens.len() == 1 && tokens[0].0.is_none() && tokens[0].1.eq_ignore_ascii_case(trimmed))
+            .then(|| &tokens[0])?;
+    let areas = book.name_areas(&book.named, sheet, token);
+    (!areas.is_empty()).then(|| areas.to_vec())
+}
+
+fn push_coercion_finding(
+    out: &mut Vec<String>,
+    place: &str,
+    name: &str,
+    collision: Option<(String, String)>,
+    potential: Option<String>,
+) {
+    if let Some((a, b)) = collision {
+        out.push(format!(
+            "formula trap: {place} uses {name} on a criteria range with observed identifier coercion collision ({a} and {b} coerce identically)"
+        ));
+    } else if let Some(msg) = potential {
+        out.push(msg);
+    }
+}
+
 fn check_ifs_coercion(
     book: &Book,
     ctx: &CellCtx<'_>,
@@ -1728,48 +1793,58 @@ fn check_ifs_coercion(
 ) {
     for (range_i, crit_i) in ifs_criteria_pairs(name, args.len()) {
         let crit = args[crit_i].trim();
-        let areas = resolve_expr_areas(book, args[range_i], ctx.f.origin, ctx.at, ctx.sheet);
+        let collision =
+            resolve_direct_criteria_areas(book, args[range_i], ctx.f.origin, ctx.at, ctx.sheet)
+                .as_deref()
+                .and_then(|areas| range_coercion_collision(book, areas));
         if let Some(lit) = unquote_string_literal(crit) {
-            if lit.starts_with('<') || lit.starts_with('>') {
-                continue;
-            }
-            if excel_numeric_key(lit.strip_prefix('=').unwrap_or(&lit)).is_some() {
-                if let Some((a, b)) = range_coercion_collision(book, &areas) {
-                    out.push(format!(
-                        "formula trap: {} uses {name} on a criteria range with observed identifier coercion collision ({a} and {b} coerce identically)",
-                        ctx.place
-                    ));
-                } else {
-                    out.push(format!(
-                        "formula trap: {} uses {name} with numeric-looking string criterion {crit}, which Excel coerces to a number (potential identifier coercion risk)",
-                        ctx.place
-                    ));
-                }
-            }
-        } else if let Some((a, b)) = range_coercion_collision(book, &areas) {
-            out.push(format!(
-                "formula trap: {} uses {name} on a criteria range with observed identifier coercion collision ({a} and {b} coerce identically)",
-                ctx.place
-            ));
-        } else {
-            let crit_refs = references(crit, ctx.f.origin, ctx.at, Some(ctx.sheet), &book.names);
-            if crit_refs.len() == 1
-                && crit_refs[0].area.top == crit_refs[0].area.bottom
-                && crit_refs[0].area.left == crit_refs[0].area.right
+            if !lit.starts_with('<')
+                && !lit.starts_with('>')
+                && excel_numeric_key(lit.strip_prefix('=').unwrap_or(&lit)).is_some()
             {
-                let a = crit_refs[0].area;
-                if let Some(lbl) = book.grids[a.sheet].labels.get(&(a.top, a.left))
-                    && !lbl.starts_with('<')
-                    && !lbl.starts_with('>')
-                    && excel_numeric_key(lbl.strip_prefix('=').unwrap_or(lbl)).is_some()
-                {
-                    out.push(format!(
-                        "formula trap: {} uses {name} with criterion {crit} holding numeric-looking string \"{lbl}\", which Excel coerces to a number (potential identifier coercion risk)",
-                        ctx.place
-                    ));
-                }
+                let potential = format!(
+                    "formula trap: {} uses {name} with numeric-looking string criterion {crit}, which Excel coerces to a number (potential identifier coercion risk)",
+                    ctx.place
+                );
+                push_coercion_finding(out, &ctx.place, name, collision, Some(potential));
             }
+        } else if excel_numeric_key(crit).is_some() {
+            push_coercion_finding(out, &ctx.place, name, collision, None);
+        } else if !crit.contains('(') && !crit.contains('&') && !crit.contains('"') {
+            check_ifs_cell_criterion(book, ctx, name, crit, collision, out);
         }
+    }
+}
+
+fn check_ifs_cell_criterion(
+    book: &Book,
+    ctx: &CellCtx<'_>,
+    name: &str,
+    crit: &str,
+    collision: Option<(String, String)>,
+    out: &mut Vec<String>,
+) {
+    let crit_refs = references(crit, ctx.f.origin, ctx.at, Some(ctx.sheet), &book.names);
+    if crit_refs.len() != 1
+        || crit_refs[0].area.top != crit_refs[0].area.bottom
+        || crit_refs[0].area.left != crit_refs[0].area.right
+    {
+        return;
+    }
+    let a = crit_refs[0].area;
+    if let Some(lbl) = book.grids[a.sheet].labels.get(&(a.top, a.left)) {
+        if !lbl.starts_with('<')
+            && !lbl.starts_with('>')
+            && excel_numeric_key(lbl.strip_prefix('=').unwrap_or(lbl)).is_some()
+        {
+            let potential = format!(
+                "formula trap: {} uses {name} with criterion {crit} holding numeric-looking string \"{lbl}\", which Excel coerces to a number (potential identifier coercion risk)",
+                ctx.place
+            );
+            push_coercion_finding(out, &ctx.place, name, collision, Some(potential));
+        }
+    } else if book.grids[a.sheet].numbers.contains_key(&(a.top, a.left)) {
+        push_coercion_finding(out, &ctx.place, name, collision, None);
     }
 }
 
@@ -1852,8 +1927,20 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
             let inputs: Vec<Area> = [&dt.r1, if dt.dt2d { &dt.r2 } else { &None }]
                 .into_iter()
                 .flatten()
-                .flat_map(|raw| references(raw, (1, 1), (1, 1), Some(sheet), &book.names))
-                .map(|r| r.area)
+                .filter_map(|raw| {
+                    let refs = references(raw, (1, 1), (1, 1), Some(sheet), &book.names);
+                    if refs.len() == 1 {
+                        let a = refs[0].area;
+                        if a.top == a.bottom
+                            && a.left == a.right
+                            && (1..=MAX_ROW).contains(&a.top)
+                            && (1..=MAX_COLUMN).contains(&a.left)
+                        {
+                            return Some(a);
+                        }
+                    }
+                    None
+                })
                 .collect();
             if inputs.is_empty() {
                 continue;
@@ -1865,7 +1952,8 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
                     .range((axis.top, 0)..=(axis.bottom, MAX_COLUMN))
                     .filter(|&(&at, _)| (axis.left..=axis.right).contains(&at.1))
                 {
-                    let deps = resolve_expr_areas(book, &f.text, f.origin, at, sheet);
+                    let filtered = strip_position_only(&f.text);
+                    let deps = resolve_expr_areas(book, &filtered, f.origin, at, sheet);
                     if let Some(hit) = inputs.iter().find(|inp| deps.iter().any(|d| d.meets(inp))) {
                         out.push(format!(
                             "Potential Data Table input/axis dependency hazard: {}!{} (axis header of Data Table {table_place}) references Data Table input {}",
@@ -2244,9 +2332,11 @@ mod tests {
         assert_eq!(unquote_string_literal(r#""a" & "b""#), None);
         assert_eq!(unquote_string_literal("100"), None);
         assert_eq!(ifs_range_indices("SUMIF", 3), [0, 2]);
+        assert!(ifs_range_indices("SUMIF", 0).is_empty());
         assert_eq!(ifs_range_indices("COUNTIF", 2), [0]);
         assert_eq!(ifs_range_indices("COUNTIFS", 4), [0, 2]);
         assert_eq!(ifs_range_indices("SUMIFS", 5), [0, 1, 3]);
+        assert!(ifs_range_indices("SUMIFS", 0).is_empty());
         assert!(ifs_range_indices("SUM", 2).is_empty());
         assert_eq!(ifs_criteria_pairs("COUNTIFS", 4), [(0, 1), (2, 3)]);
         assert_eq!(ifs_criteria_pairs("MAXIFS", 5), [(1, 2), (3, 4)]);
