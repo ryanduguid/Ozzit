@@ -1502,22 +1502,46 @@ fn malformed_data_tables_and_position_only_axis_headers_do_not_panic_or_false_fl
                 data_table("H6", r#"ref="H6:H7" r1="not_a_cell""#),
             ],
         ),
-        row(
-            9,
-            &[
-                formula("B9", "ROWS(A1.:.A2)"),
-                data_table("C9", r#"ref="C9:C10" r1="A1""#),
-            ],
-        ),
-        row(10, &[number("B10")]),
     ]
     .concat();
     let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 0, "{text}");
+    assert!(findings(&text).is_empty(), "{text}");
+}
+
+#[test]
+fn data_table_axis_headers_retain_trim_range_and_alias_dependencies() {
+    let rows = [
+        row(1, &[number("A1")]),
+        row(
+            3,
+            &[
+                formula("B3", "ROWS(A1.:.A2)"),
+                data_table("C3", r#"ref="C3:C4" r1="A1""#),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        row(
+            6,
+            &[
+                formula("B6", "ROWS(AliasTrim)"),
+                data_table("C6", r#"ref="C6:C7" r1="A1""#),
+            ],
+        ),
+        row(7, &[number("B7")]),
+    ]
+    .concat();
+    let names = concat!(
+        r#"<definedName name="TrimCodes">Model!$A$1.:.$A$2</definedName>"#,
+        r#"<definedName name="AliasTrim">TrimCodes</definedName>"#,
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
         findings(&text),
         vec![
-            "Potential Data Table input/axis dependency hazard: Model!B9 (axis header of Data Table Model!C9:C10) references Data Table input Model!A1",
+            "Potential Data Table input/axis dependency hazard: Model!B3 (axis header of Data Table Model!C3:C4) references Data Table input Model!A1",
+            "Potential Data Table input/axis dependency hazard: Model!B6 (axis header of Data Table Model!C6:C7) references Data Table input Model!A1",
         ]
     );
 }
@@ -1550,6 +1574,7 @@ fn coercion_checks_skip_relational_cell_criteria_and_indirect_range_expressions(
                 formula("J4", "COUNTIF(BadTable,100)"),
                 formula("K4", "COUNTIF(BadRef,100)"),
                 formula("L4", "COUNTIF(A1:A2,NotACell)"),
+                formula("M4", "COUNTIF(A1:A2-1,100)"),
             ],
         ),
     ]
@@ -1570,6 +1595,41 @@ fn coercion_checks_skip_relational_cell_criteria_and_indirect_range_expressions(
         findings(&text),
         vec![
             r#"formula trap: Model!F4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+        ]
+    );
+}
+
+#[test]
+fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
+    let rows = [
+        row(1, &[label("A1", "0100")]),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+        row(
+            4,
+            &[
+                formula("A4", "COUNTIF('Profit &amp; Loss'!A1:A2,100)"),
+                formula("B4", "COUNTIF(A1:A2,État!C1)"),
+            ],
+        ),
+    ]
+    .concat();
+    let pl_rows = [
+        row(1, &[label("A1", "0100")]),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+    ]
+    .concat();
+    let etat_rows = row(1, &[label("C1", "0100")]);
+    let (code, text) = Book::new()
+        .sheet("Model", "", &rows)
+        .sheet("Profit &amp; Loss", "", &pl_rows)
+        .sheet("État", "", &etat_rows)
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            r#"formula trap: Model!A4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!B4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
         ]
     );
 }

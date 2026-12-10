@@ -126,6 +126,8 @@ struct Book {
     named: HashMap<Scoped, Vec<Area>>,
     /// The same, for names that are references alone.
     plain_names: HashMap<Scoped, Vec<Area>>,
+    /// Defined names whose definitions (or aliases) contain TRIMRANGE operators.
+    trim_names: BTreeSet<Scoped>,
     tables: Vec<Area>,
     dynamic: Option<String>,
 }
@@ -628,6 +630,7 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
         reads: Vec::new(),
         named: HashMap::new(),
         plain_names: HashMap::new(),
+        trim_names: BTreeSet::new(),
         tables: Vec::new(),
         dynamic: None,
     };
@@ -732,6 +735,7 @@ struct Defined {
     areas: Vec<Area>,
     tokens: Vec<NameRef>,
     deps: Option<Vec<Scoped>>,
+    has_trim: bool,
 }
 
 fn plain_keys(direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
@@ -803,6 +807,7 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
                     areas,
                     tokens: name_tokens(&text),
                     deps,
+                    has_trim: text.contains(".:") || text.contains(":."),
                 },
             )
         })
@@ -814,6 +819,31 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
             out.plain_names.insert(key.clone(), all.clone());
         }
         out.named.entry(key.clone()).or_default().extend(all);
+    }
+    out.trim_names = collect_trim_names(&out.names, &direct);
+}
+
+fn collect_trim_names(names: &[String], direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
+    let mut trim_names: BTreeSet<Scoped> = direct
+        .iter()
+        .filter(|(_, d)| d.has_trim)
+        .map(|(k, _)| k.clone())
+        .collect();
+    loop {
+        let before = trim_names.len();
+        for (key, d) in direct {
+            if !trim_names.contains(key)
+                && d.tokens.iter().any(|t| {
+                    name_key(names, |k| trim_names.contains(k), key.0, t)
+                        .is_some_and(|k| trim_names.contains(&k))
+                })
+            {
+                trim_names.insert(key.clone());
+            }
+        }
+        if trim_names.len() == before {
+            return trim_names;
+        }
     }
 }
 
@@ -1211,7 +1241,17 @@ fn bracket_span(text: &str, mut j: usize) -> usize {
 /// Replace position-only function calls (`ROW(A1)`, `_xlfn.ISFORMULA(A1)`,
 /// ...) with `0`, skipping string literals, quoted sheet names and structured
 /// reference brackets so names like `'ROW(A1)'!B1` stay intact.
+#[cfg(test)]
 fn strip_position_only(formula: &str) -> String {
+    strip_position_only_with_trim(formula, &[], 0, &BTreeSet::new())
+}
+
+fn strip_position_only_with_trim(
+    formula: &str,
+    names: &[String],
+    sheet: usize,
+    trim_names: &BTreeSet<Scoped>,
+) -> String {
     let mut out = String::with_capacity(formula.len());
     let pattern = re(POSITION_ONLY);
     let (mut i, mut prev) = (0, None);
@@ -1236,6 +1276,10 @@ fn strip_position_only(formula: &str) -> String {
             && let Some(m) = pattern.find(&formula[i..]).ok().flatten()
             && !m.as_str().contains(".:")
             && !m.as_str().contains(":.")
+            && !name_tokens(m.as_str()).iter().any(|t| {
+                name_key(names, |k| trim_names.contains(k), Some(sheet), t)
+                    .is_some_and(|k| trim_names.contains(&k))
+            })
         {
             out.push('0');
             i += m.end();
@@ -1253,7 +1297,7 @@ fn edges(book: &Book) -> BTreeMap<Place, Vec<Place>> {
     let mut out = BTreeMap::new();
     for (sheet, grid) in book.grids.iter().enumerate() {
         for (&at, f) in &grid.formulas {
-            let text = strip_position_only(&f.text);
+            let text = strip_position_only_with_trim(&f.text, &book.names, sheet, &book.trim_names);
             let mut areas: Vec<Area> = references(&text, f.origin, at, Some(sheet), &book.names)
                 .into_iter()
                 .map(|r| book.resolve(r))
@@ -1747,6 +1791,15 @@ struct CellCtx<'a> {
     place: String,
 }
 
+fn is_full_reference(expr: &str) -> bool {
+    !expr.is_empty()
+        && re(REFERENCE)
+            .find(expr)
+            .ok()
+            .flatten()
+            .is_some_and(|m| m.start() == 0 && m.end() == expr.len())
+}
+
 /// Resolve a direct criteria-range expression (a plain cell/range reference or
 /// a single plain defined name) without scanning function arguments such as
 /// `INDEX(A1:A3, 3)` or multi-column structured table references.
@@ -1758,22 +1811,11 @@ fn resolve_direct_criteria_areas(
     sheet: usize,
 ) -> Option<Vec<Area>> {
     let trimmed = expr.trim();
-    if trimmed.is_empty()
-        || trimmed.contains('(')
-        || trimmed.contains('[')
-        || trimmed.contains(',')
-        || trimmed.contains('&')
-        || trimmed.contains('+')
-        || trimmed.contains('*')
-        || trimmed.contains('/')
-    {
-        return None;
+    if is_full_reference(trimmed) {
+        let refs = references(trimmed, origin, at, Some(sheet), &book.names);
+        return (refs.len() == 1).then(|| vec![book.resolve(refs[0])]);
     }
-    let refs = references(trimmed, origin, at, Some(sheet), &book.names);
-    if refs.len() == 1 {
-        return Some(vec![book.resolve(refs[0])]);
-    }
-    let tokens = refs.is_empty().then(|| name_tokens(trimmed))?;
+    let tokens = name_tokens(trimmed);
     let token =
         (tokens.len() == 1 && tokens[0].0.is_none() && tokens[0].1.eq_ignore_ascii_case(trimmed))
             .then(|| &tokens[0])?;
@@ -1795,39 +1837,6 @@ fn push_coercion_finding(
     } else if let Some(msg) = potential {
         out.push(msg);
     }
-}
-
-fn is_plain_cell_ref(expr: &str) -> bool {
-    let cell = if let Some(rest) = expr.strip_prefix('\'') {
-        let mut iter = rest.char_indices().peekable();
-        let mut after_quote = None;
-        while let Some((idx, c)) = iter.next() {
-            if c == '\'' {
-                if iter.peek().is_some_and(|&(_, next)| next == '\'') {
-                    iter.next();
-                } else {
-                    after_quote = Some(&rest[idx + 1..]);
-                    break;
-                }
-            }
-        }
-        let Some(tail) = after_quote.and_then(|s| s.strip_prefix('!')) else {
-            return false;
-        };
-        tail
-    } else if let Some((sheet, tail)) = expr.split_once('!') {
-        if sheet.is_empty()
-            || !sheet
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
-        {
-            return false;
-        }
-        tail
-    } else {
-        expr
-    };
-    !cell.is_empty() && cell.chars().all(|c| c.is_ascii_alphanumeric() || c == '$')
 }
 
 fn check_ifs_coercion(
@@ -1857,7 +1866,7 @@ fn check_ifs_coercion(
             }
         } else if excel_numeric_key(crit).is_some() {
             push_coercion_finding(out, &ctx.place, name, collision(), None);
-        } else if is_plain_cell_ref(crit) {
+        } else if is_full_reference(crit) {
             check_ifs_cell_criterion(book, ctx, name, crit, collision, out);
         }
     }
@@ -1965,30 +1974,34 @@ fn data_table_axes(sheet: usize, dt: &DataTable) -> Vec<Area> {
     axes
 }
 
+fn data_table_inputs(book: &Book, sheet: usize, dt: &DataTable) -> Vec<Area> {
+    [&dt.r1, if dt.dt2d { &dt.r2 } else { &None }]
+        .into_iter()
+        .flatten()
+        .filter_map(|raw| {
+            let refs = references(raw, (1, 1), (1, 1), Some(sheet), &book.names);
+            if refs.len() == 1 {
+                let a = refs[0].area;
+                if a.top == a.bottom
+                    && a.left == a.right
+                    && (1..=MAX_ROW).contains(&a.top)
+                    && (1..=MAX_COLUMN).contains(&a.left)
+                {
+                    return Some(a);
+                }
+            }
+            None
+        })
+        .collect()
+}
+
 /// A2.2: Flag What-If Data Tables whose axis header cells hold formulas
 /// referencing `r1` or `r2` (directly or via defined name).
 fn data_table_hazards(book: &Book) -> Vec<String> {
     let mut out = Vec::new();
     for (sheet, grid) in book.grids.iter().enumerate() {
         for dt in &grid.data_tables {
-            let inputs: Vec<Area> = [&dt.r1, if dt.dt2d { &dt.r2 } else { &None }]
-                .into_iter()
-                .flatten()
-                .filter_map(|raw| {
-                    let refs = references(raw, (1, 1), (1, 1), Some(sheet), &book.names);
-                    if refs.len() == 1 {
-                        let a = refs[0].area;
-                        if a.top == a.bottom
-                            && a.left == a.right
-                            && (1..=MAX_ROW).contains(&a.top)
-                            && (1..=MAX_COLUMN).contains(&a.left)
-                        {
-                            return Some(a);
-                        }
-                    }
-                    None
-                })
-                .collect();
+            let inputs = data_table_inputs(book, sheet, dt);
             if inputs.is_empty() {
                 continue;
             }
@@ -1999,7 +2012,12 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
                     .range((axis.top, 0)..=(axis.bottom, MAX_COLUMN))
                     .filter(|&(&at, _)| (axis.left..=axis.right).contains(&at.1))
                 {
-                    let filtered = strip_position_only(&f.text);
+                    let filtered = strip_position_only_with_trim(
+                        &f.text,
+                        &book.names,
+                        sheet,
+                        &book.trim_names,
+                    );
                     let deps = resolve_expr_areas(book, &filtered, f.origin, at, sheet);
                     if let Some(hit) = inputs.iter().find(|inp| deps.iter().any(|d| d.meets(inp))) {
                         out.push(format!(
@@ -2208,6 +2226,7 @@ mod tests {
             reads: Vec::new(),
             named: HashMap::new(),
             plain_names: HashMap::new(),
+            trim_names: BTreeSet::new(),
             tables: Vec::new(),
             dynamic: None,
         }
@@ -2396,17 +2415,18 @@ mod tests {
 
     #[test]
     fn plain_cell_ref_and_malformed_area_guard() {
-        assert!(is_plain_cell_ref("B1"));
-        assert!(is_plain_cell_ref("Model!$B$1"));
-        assert!(is_plain_cell_ref("'O''Brien'!B1"));
-        assert!(!is_plain_cell_ref("'O''Brien'"));
-        assert!(!is_plain_cell_ref("bad sheet!B1"));
-        assert!(!is_plain_cell_ref("B1>0"));
+        assert!(is_full_reference("B1"));
+        assert!(is_full_reference("Model!$B$1"));
+        assert!(is_full_reference("'Profit & Loss'!A1:A2"));
+        assert!(is_full_reference("État!C1"));
+        assert!(!is_full_reference("A1:A2-1"));
+        assert!(!is_full_reference("B1>0"));
         let empty_book = Book {
             names: vec!["Model".into()],
             grids: vec![Grid::default()],
             named: HashMap::new(),
             plain_names: HashMap::new(),
+            trim_names: BTreeSet::new(),
             tables: Vec::new(),
             reads: Vec::new(),
             dynamic: None,
