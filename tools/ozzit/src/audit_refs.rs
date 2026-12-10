@@ -834,7 +834,7 @@ fn collect_trim_names(names: &[String], direct: &HashMap<Scoped, Defined>) -> BT
         for (key, d) in direct {
             if !trim_names.contains(key)
                 && d.tokens.iter().any(|t| {
-                    name_key(names, |k| trim_names.contains(k), key.0, t)
+                    name_key(names, |k| direct.contains_key(k), key.0, t)
                         .is_some_and(|k| trim_names.contains(&k))
                 })
             {
@@ -1243,13 +1243,14 @@ fn bracket_span(text: &str, mut j: usize) -> usize {
 /// reference brackets so names like `'ROW(A1)'!B1` stay intact.
 #[cfg(test)]
 fn strip_position_only(formula: &str) -> String {
-    strip_position_only_with_trim(formula, &[], 0, &BTreeSet::new())
+    strip_position_only_with_trim(formula, &[], 0, &HashMap::new(), &BTreeSet::new())
 }
 
 fn strip_position_only_with_trim(
     formula: &str,
     names: &[String],
     sheet: usize,
+    named: &HashMap<Scoped, Vec<Area>>,
     trim_names: &BTreeSet<Scoped>,
 ) -> String {
     let mut out = String::with_capacity(formula.len());
@@ -1277,7 +1278,7 @@ fn strip_position_only_with_trim(
             && !m.as_str().contains(".:")
             && !m.as_str().contains(":.")
             && !name_tokens(m.as_str()).iter().any(|t| {
-                name_key(names, |k| trim_names.contains(k), Some(sheet), t)
+                name_key(names, |k| named.contains_key(k), Some(sheet), t)
                     .is_some_and(|k| trim_names.contains(&k))
             })
         {
@@ -1297,7 +1298,13 @@ fn edges(book: &Book) -> BTreeMap<Place, Vec<Place>> {
     let mut out = BTreeMap::new();
     for (sheet, grid) in book.grids.iter().enumerate() {
         for (&at, f) in &grid.formulas {
-            let text = strip_position_only_with_trim(&f.text, &book.names, sheet, &book.trim_names);
+            let text = strip_position_only_with_trim(
+                &f.text,
+                &book.names,
+                sheet,
+                &book.named,
+                &book.trim_names,
+            );
             let mut areas: Vec<Area> = references(&text, f.origin, at, Some(sheet), &book.names)
                 .into_iter()
                 .map(|r| book.resolve(r))
@@ -1792,12 +1799,13 @@ struct CellCtx<'a> {
 }
 
 fn is_full_reference(expr: &str) -> bool {
-    !expr.is_empty()
+    let norm = strip_this_book(expr);
+    !norm.is_empty()
         && re(REFERENCE)
-            .find(expr)
+            .find(&norm)
             .ok()
             .flatten()
-            .is_some_and(|m| m.start() == 0 && m.end() == expr.len())
+            .is_some_and(|m| m.start() == 0 && m.end() == norm.len())
 }
 
 /// Resolve a direct criteria-range expression (a plain cell/range reference or
@@ -2016,6 +2024,7 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
                         &f.text,
                         &book.names,
                         sheet,
+                        &book.named,
                         &book.trim_names,
                     );
                     let deps = resolve_expr_areas(book, &filtered, f.origin, at, sheet);

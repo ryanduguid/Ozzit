@@ -1609,6 +1609,8 @@ fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
             &[
                 formula("A4", "COUNTIF('Profit &amp; Loss'!A1:A2,100)"),
                 formula("B4", "COUNTIF(A1:A2,État!C1)"),
+                formula("C4", "COUNTIF([0]Model!A1:A2,100)"),
+                formula("D4", "COUNTIF(A1:A2,[0]État!C1)"),
             ],
         ),
     ]
@@ -1630,7 +1632,32 @@ fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
         vec![
             r#"formula trap: Model!A4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
             r#"formula trap: Model!B4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!C4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!D4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
         ]
+    );
+}
+
+#[test]
+fn sheet_scoped_shadowing_of_trim_name_does_not_create_false_cycle() {
+    let rows = [
+        row(1, &[formula("A1", "ROWS(TrimCodes)")]),
+        row(2, &[formula("A2", "ROWS(LocalAlias)")]),
+    ]
+    .concat();
+    let names = concat!(
+        r#"<definedName name="TrimCodes">Model!$A$1.:.$A$2</definedName>"#,
+        r#"<definedName name="TrimCodes" localSheetId="0">Model!$A$1</definedName>"#,
+        r#"<definedName name="LocalAlias" localSheetId="0">TrimCodes</definedName>"#,
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    // Only the sheet-scoped shadowing finding fires; no false circular reference on A1 or A2.
+    assert!(
+        findings(&text)
+            .iter()
+            .all(|f| !f.contains("circular reference")),
+        "{text}"
     );
 }
 
