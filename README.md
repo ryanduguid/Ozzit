@@ -288,9 +288,9 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.11.
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.11.0) immutable. [The v3.11.0 changes](CHANGELOG.md) describe what it adds and changes.
 
 **v3.12.0**, cut dated 5 December 2026, is under the Apache License, Version 2.0.
-Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.12.0` once its
-[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.12.0) exists, and the
-exact commit before then. [The v3.12.0 changes](CHANGELOG.md) describe what it adds and changes.
+Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.12.0` on commit
+`04a6cf6da5b5860490bd7251449e9b4cc2f0a302`; GitHub reports its
+[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.12.0) immutable. [The v3.12.0 changes](CHANGELOG.md) describe what it adds, fixes and changes.
 
 Tracked `ozzit.xlsx` SHA-256: `876c0740e56c2044a50cdcbcfb2025ced4fb232726dce71a4e6eacaef194ab82` (651,491 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It is the v3.11.0 release asset (SHA-256 `2c50fd3412f6a5ec6c49f47499d0602e9d39156c09ab7877b2c61157af7a4f02`, 643,096 bytes) with the 2 meal entertainment functions added. On 5 December 2026, Excel 16.0 build 20729 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 3,907 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
