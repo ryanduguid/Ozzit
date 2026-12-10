@@ -1611,6 +1611,8 @@ fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
                 formula("B4", "COUNTIF(A1:A2,État!C1)"),
                 formula("C4", "COUNTIF([0]Model!A1:A2,100)"),
                 formula("D4", "COUNTIF(A1:A2,[0]État!C1)"),
+                formula("E4", "COUNTIF([0]!Codes,100)"),
+                formula("F4", "COUNTIF(Model!LocalCodes,100)"),
             ],
         ),
     ]
@@ -1621,10 +1623,15 @@ fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
     ]
     .concat();
     let etat_rows = row(1, &[label("C1", "0100")]);
+    let names = concat!(
+        r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#,
+        r#"<definedName name="LocalCodes" localSheetId="0">Model!$A$1:$A$2</definedName>"#,
+    );
     let (code, text) = Book::new()
         .sheet("Model", "", &rows)
         .sheet("Profit &amp; Loss", "", &pl_rows)
         .sheet("État", "", &etat_rows)
+        .names(names)
         .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(
@@ -1634,6 +1641,8 @@ fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
             r#"formula trap: Model!B4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
             r#"formula trap: Model!C4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
             r#"formula trap: Model!D4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!E4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!F4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
         ]
     );
 }

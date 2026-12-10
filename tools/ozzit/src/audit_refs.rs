@@ -1823,11 +1823,18 @@ fn resolve_direct_criteria_areas(
         let refs = references(trimmed, origin, at, Some(sheet), &book.names);
         return (refs.len() == 1).then(|| vec![book.resolve(refs[0])]);
     }
-    let tokens = name_tokens(trimmed);
-    let token =
-        (tokens.len() == 1 && tokens[0].0.is_none() && tokens[0].1.eq_ignore_ascii_case(trimmed))
-            .then(|| &tokens[0])?;
-    let areas = book.name_areas(&book.plain_names, sheet, token);
+    let norm = strip_this_book(trimmed);
+    let full_name = !norm.is_empty()
+        && re(NAME_TOKEN)
+            .find(&norm)
+            .ok()
+            .flatten()
+            .is_some_and(|m| m.start() == 0 && m.end() == norm.len());
+    let token = full_name
+        .then(|| name_tokens(trimmed))
+        .filter(|t| t.len() == 1)
+        .and_then(|mut t| t.pop())?;
+    let areas = book.name_areas(&book.plain_names, sheet, &token);
     (!areas.is_empty()).then(|| areas.to_vec())
 }
 
