@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.12.0, 5 December 2026, meal entertainment
 
-Changes on `main` since the v3.11.0 cut. They reach the published workbook in the next
-release; until then v3.11.0 behaves as it did.
+Cut on 5 December 2026 from the changes on `main` since v3.11.0. It takes the library
+from 183 to 185 functions.
 
 ### Added
 
