@@ -273,3 +273,10 @@ Each module has its own tab colour, gridlines are hidden, and every sheet opens 
 
 The [rolling-sum benchmark](rolling-sum-benchmark.md) records calculation timings
 and the numerical checks behind retaining the current `oz.RollingSumλ` formula.
+
+In Excel, `LET` bindings, `IFS` and `SWITCH` have been observed to evaluate
+branches eagerly, whereas `IF` and `CHOOSE` short-circuit unselected branches.
+Benchmark alternative formulations on realistic workbook sizes before optimising
+for calculation speed. Ozzit's current functions bind `Help` inside `LET` for
+readability and self-contained documentation; keep that trade-off in mind when
+profiling large call volumes.
