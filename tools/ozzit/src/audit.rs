@@ -7,15 +7,17 @@
 //! archive and writes nothing.
 use crate::archive::{BOOK, Parts, read_selected_inventory};
 use crate::common::{Output, Result, column_number, sub_fn};
-use crate::formula::split_literals;
 use crate::workbook::xml_part;
 use roxmltree::{Document, Node};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
-/// An A1 cell, whole-column or whole-row reference outside a name, a function
-/// call or a structured reference: groups 1 to 4, 5 to 8 and 9 to 12.
-const REFERENCE: &str = r"(?<![A-Za-z0-9_.$\[\]])(?:(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7})|(\$?)([A-Z]{1,3}):(\$?)([A-Z]{1,3})|(\$?)([0-9]{1,7}):(\$?)([0-9]{1,7}))(?![A-Za-z0-9_.(\[])";
+/// An A1 cell, trim-operator cell range (`.:.`, `.:`, `:.`), whole-column or
+/// whole-row reference outside a name, a function call or a structured
+/// reference: groups 1 to 9, 10 to 14 and 15 to 19. Ordinary `:` cell ranges
+/// normalise each endpoint independently so an out-of-range defined name like
+/// `XFE1` does not suppress normalisation of the valid endpoint.
+const REFERENCE: &str = r"(?<![A-Za-z0-9_.$\[\]])(?:(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7})(?:(\.:\.?|:\.)(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7}))?|(\$?)([A-Z]{1,3})(\.?:\.?)(\$?)([A-Z]{1,3})|(\$?)([0-9]{1,7})(\.?:\.?)(\$?)([0-9]{1,7}))(?![A-Za-z0-9_.(\[])";
 pub(crate) const MAX_COLUMN: usize = 16_384;
 pub(crate) const MAX_ROW: usize = 1_048_576;
 
@@ -80,36 +82,77 @@ fn column(dollar: &str, letters: &str, host: usize) -> Option<String> {
 fn reference(m: &fancy_regex::Captures<'_, str>, host: (usize, usize)) -> Option<String> {
     let group = |i: usize| m.get(i).map_or("", |g| g.as_str());
     if m.get(2).is_some() {
-        Some(row(group(3), group(4), host.0)? + &column(group(1), group(2), host.1)?)
-    } else if m.get(6).is_some() {
-        Some(column(group(5), group(6), host.1)? + ":" + &column(group(7), group(8), host.1)?)
+        let first = row(group(3), group(4), host.0)? + &column(group(1), group(2), host.1)?;
+        if m.get(7).is_some() {
+            let second = row(group(8), group(9), host.0)? + &column(group(6), group(7), host.1)?;
+            Some(first + group(5) + &second)
+        } else {
+            Some(first)
+        }
+    } else if m.get(11).is_some() {
+        Some(
+            column(group(10), group(11), host.1)?
+                + group(12)
+                + &column(group(13), group(14), host.1)?,
+        )
     } else {
-        Some(row(group(9), group(10), host.0)? + ":" + &row(group(11), group(12), host.0)?)
+        Some(row(group(15), group(16), host.0)? + group(17) + &row(group(18), group(19), host.0)?)
     }
 }
 
 /// The formula with each A1 reference rewritten relative to the cell at `host`.
-/// String literals and quoted sheet names stay as written.
+/// String literals, quoted sheet names and structured-reference brackets stay
+/// as written.
 fn relative(formula: &str, host: (usize, usize)) -> String {
-    let mut out = String::new();
-    for (literal, piece) in split_literals(formula) {
-        if literal {
-            out.push_str(piece);
-            continue;
-        }
-        for (i, segment) in piece.split('\'').enumerate() {
-            if i > 0 {
-                out.push('\'');
-            }
-            if i % 2 == 1 {
-                out.push_str(segment);
-                continue;
-            }
-            out.push_str(&sub_fn(REFERENCE, segment, |m| {
+    let mut out = String::with_capacity(formula.len());
+    let mut chunk = String::new();
+    let flush = |chunk: &mut String, out: &mut String| {
+        if !chunk.is_empty() {
+            out.push_str(&sub_fn(REFERENCE, chunk, |m| {
                 reference(m, host).unwrap_or_else(|| m[0].to_owned())
             }));
+            chunk.clear();
+        }
+    };
+    let mut chars = formula.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '[' {
+            flush(&mut chunk, &mut out);
+            out.push(c);
+            let mut depth = 1usize;
+            while let Some(d) = chars.next() {
+                out.push(d);
+                match d {
+                    '\'' => out.extend(chars.next()),
+                    '[' => depth += 1,
+                    ']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        } else if c == '"' || c == '\'' {
+            flush(&mut chunk, &mut out);
+            out.push(c);
+            while let Some(d) = chars.next() {
+                out.push(d);
+                if d == c {
+                    if chars.peek() == Some(&c) {
+                        out.push(c);
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+            }
+        } else {
+            chunk.push(c);
         }
     }
+    flush(&mut chunk, &mut out);
     out
 }
 
@@ -447,6 +490,30 @@ mod tests {
             "SUM(C[1]:C3)+SUM(R[1]:R3)"
         );
         assert_eq!(relative("SUM(A:A)", (1, 2)), relative("SUM(B:B)", (1, 3)));
+        assert_eq!(
+            relative("SUM(A1.:.B2)+SUM($A1:.B$2)+SUM(A$1.:$B2)", (1, 1)),
+            "SUM(R[0]C[0].:.R[1]C[1])+SUM(R[0]C1:.R2C[1])+SUM(R1C[0].:R[1]C2)"
+        );
+        assert_eq!(
+            relative("SUM(A.:.B)+SUM(A:.B)+SUM(A.:B)", (1, 1)),
+            "SUM(C[0].:.C[1])+SUM(C[0]:.C[1])+SUM(C[0].:C[1])"
+        );
+        assert_eq!(
+            relative("SUM(1.:.5)+SUM(1:.5)+SUM(1.:5)", (1, 1)),
+            "SUM(R[0].:.R[4])+SUM(R[0]:.R[4])+SUM(R[0].:R[4])"
+        );
+        assert_ne!(
+            relative("SUM(A1.:.B2)", (1, 1)),
+            relative("SUM(A1:.B2)", (1, 1))
+        );
+        assert_ne!(
+            relative("SUM(A1.:B2)", (1, 1)),
+            relative("SUM(A1:B2)", (1, 1))
+        );
+        assert_eq!(
+            relative("'Cash flow'!A1.:.B2", (1, 1)),
+            "'Cash flow'!R[0]C[0].:.R[1]C[1]"
+        );
     }
 
     #[test]
@@ -455,8 +522,12 @@ mod tests {
             "LOG10(2)",
             "oz.Rate1",
             "\"A1\"",
+            "\"A1.:.B2\"",
             "'Q1 A1'!B",
+            "'Q1 A1.:.B2'!B",
             "Table1[A1]",
+            "Table1[Cost A1.:.B2]",
+            "Table1[[#Data],[x']A1.:.B2]]",
             "XFE1",
             "A0",
         ] {
@@ -523,5 +594,9 @@ mod tests {
         ] {
             assert_eq!(mac_volume_paths(path), None, "{path}");
         }
+        assert_eq!(
+            relative(r#"SUM('O''Brien'!A1.:.B2) & "a""b""c""#, (1, 1)),
+            r#"SUM('O''Brien'!R[0]C[0].:.R[1]C[1]) & "a""b""c""#
+        );
     }
 }

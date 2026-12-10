@@ -18,11 +18,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 /// or function name does not match; [`scrub`] has already removed references to
 /// other workbooks and structured references. Columns are ASCII letters in
 /// either case: a case-insensitive `[A-Z]` would also match `ſ` and `K`.
-const REFERENCE: &str = r"(?<![\p{L}\p{N}_.$\[\]'!])(?:(?:'((?:[^']|'')+)'|([\p{L}_\\][\p{L}\p{N}_.]*(?::[\p{L}_\\][\p{L}\p{N}_.]*)?))!)?(\$?[A-Za-z]{1,3}\$?[0-9]{1,7}(?::\$?[A-Za-z]{1,3}\$?[0-9]{1,7})?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?[0-9]{1,7}:\$?[0-9]{1,7})(#?)(?![\p{L}\p{N}_.(\[])";
+const REFERENCE: &str = r"(?<![\p{L}\p{N}_.$\[\]'!])(?:(?:'((?:[^']|'')+)'|([\p{L}_\\][\p{L}\p{N}_.]*(?::[\p{L}_\\][\p{L}\p{N}_.]*)?))!)?(\$?[A-Za-z]{1,3}\$?[0-9]{1,7}(?:\.?:\.?\$?[A-Za-z]{1,3}\$?[0-9]{1,7})?|\$?[A-Za-z]{1,3}\.?:\.?\$?[A-Za-z]{1,3}|\$?[0-9]{1,7}\.?:\.?\$?[0-9]{1,7})(#?)(?![\p{L}\p{N}_.(\[])";
 /// A function whose reference or name argument is read for its position, not
 /// its value, such as `ROW(A1)` or `CELL("filename", A1)`. Anchored at the
 /// start of a non-quoted slice; [`strip_position_only`] guards word boundaries.
-const POSITION_ONLY: &str = r#"^(?i)(?:(?:ROWS?|COLUMNS?|ISREF|(?:_xlfn\.)?(?:ISFORMULA|FORMULATEXT))\(|CELL\(\s*"(?:filename|address|row|col|width)"\s*,)\s*(?:\[0\]!|'(?:[^']|'')+'!|(?:\[0\])?[\p{L}_\\][\p{L}\p{N}_.]*(?::[\p{L}_\\][\p{L}\p{N}_.]*)?!)?(?:\$?[A-Z]{0,3}\$?[0-9]{0,7}(?::\$?[A-Z]{0,3}\$?[0-9]{0,7})?#?|[\p{L}_\\][\p{L}\p{N}_.\\?]*#?)\s*\)"#;
+const POSITION_ONLY: &str = r#"^(?i)(?:(?:ROWS?|COLUMNS?|ISREF|(?:_xlfn\.)?(?:ISFORMULA|FORMULATEXT))\(|CELL\(\s*"(?:filename|address|row|col|width)"\s*,)\s*(?:\[0\]!|'(?:[^']|'')+'!|(?:\[0\])?[\p{L}_\\][\p{L}\p{N}_.]*(?::[\p{L}_\\][\p{L}\p{N}_.]*)?!)?(?:\$?[A-Z]{0,3}\$?[0-9]{0,7}(?:\.?:\.?\$?[A-Z]{0,3}\$?[0-9]{0,7})?#?|[\p{L}_\\][\p{L}\p{N}_.\\?]*#?)\s*\)"#;
 const DYNAMIC: &str = r"(?i)(?<![\p{L}\p{N}_.])(?:INDIRECT|OFFSET)\(";
 const CALL: &str = r"[\p{L}_][\p{L}\p{N}_.]*\(";
 /// A name, with its sheet, sheet-range or workbook ([`WORKBOOK`]) qualifier if
@@ -93,12 +93,21 @@ struct Formula {
     spill: Option<(usize, usize)>,
 }
 
+struct DataTable {
+    body: Area,
+    dt2d: bool,
+    dtr: bool,
+    r1: Option<String>,
+    r2: Option<String>,
+}
+
 #[derive(Default)]
 struct Grid {
     formulas: BTreeMap<(usize, usize), Formula>,
-    numbers: BTreeSet<(usize, usize)>,
+    numbers: BTreeMap<(usize, usize), String>,
     labels: BTreeMap<(usize, usize), String>,
     spills: Vec<Area>,
+    data_tables: Vec<DataTable>,
 }
 
 /// Something that reads an area: a formula cell, or a formatting or validation
@@ -117,6 +126,8 @@ struct Book {
     named: HashMap<Scoped, Vec<Area>>,
     /// The same, for names that are references alone.
     plain_names: HashMap<Scoped, Vec<Area>>,
+    /// Defined names whose definitions (or aliases) contain TRIMRANGE operators.
+    trim_names: BTreeSet<Scoped>,
     tables: Vec<Area>,
     dynamic: Option<String>,
 }
@@ -294,6 +305,16 @@ fn prefix_sheets(prefix: &str, sheets: &[String]) -> Vec<usize> {
     }
 }
 
+fn split_range(text: &str) -> (&str, &str) {
+    match text.split_once(':') {
+        Some((a, b)) => (
+            a.strip_suffix('.').unwrap_or(a),
+            b.strip_prefix('.').unwrap_or(b),
+        ),
+        None => (text, text),
+    }
+}
+
 fn references(
     formula: &str,
     origin: (usize, usize),
@@ -316,7 +337,7 @@ fn references(
                 (None, None) => own.into_iter().collect(),
             };
             let text = &m[3];
-            let (first, last) = text.split_once(':').unwrap_or((text, text));
+            let (first, last) = split_range(text);
             let rows = |e: End| {
                 e.0.map_or(Some(None), |r| shift(r, by.0, MAX_ROW).map(Some))
             };
@@ -444,6 +465,10 @@ fn add_formula(
     sheet: usize,
     at: (usize, usize),
 ) {
+    if attr(f, "t") == Some("dataTable") {
+        add_data_table(grid, f, sheet, at);
+        return;
+    }
     let text = f.text().unwrap_or_default().to_owned();
     let spill = (attr(f, "t") == Some("array"))
         .then(|| attr(f, "ref").and_then(|r| parse_area(sheet, r)))
@@ -470,10 +495,44 @@ fn add_formula(
     }
 }
 
+fn add_data_table(grid: &mut Grid, f: Node<'_, '_>, sheet: usize, at: (usize, usize)) {
+    let Some(body) = attr(f, "ref").and_then(|r| parse_area(sheet, r)) else {
+        return;
+    };
+    if body.top == 0
+        || body.left == 0
+        || body.bottom > MAX_ROW
+        || body.right > MAX_COLUMN
+        || body.top > body.bottom
+        || body.left > body.right
+        || !(body.top..=body.bottom).contains(&at.0)
+        || !(body.left..=body.right).contains(&at.1)
+    {
+        return;
+    }
+    let flag = |name| matches!(attr(f, name), Some("1" | "true"));
+    let r1 = (!flag("del1"))
+        .then(|| attr(f, "r1").map(str::to_owned))
+        .flatten();
+    let r2 = (!flag("del2"))
+        .then(|| attr(f, "r2").map(str::to_owned))
+        .flatten();
+    grid.data_tables.push(DataTable {
+        body,
+        dt2d: flag("dt2D"),
+        dtr: flag("dtr"),
+        r1,
+        r2,
+    });
+}
+
 fn add_value(grid: &mut Grid, cell: Node<'_, '_>, at: (usize, usize), strings: &[String]) {
     match attr(cell, "t") {
-        None | Some("n") if children(cell, "v").next().is_some() => {
-            grid.numbers.insert(at);
+        None | Some("n") => {
+            if let Some(v) = children(cell, "v").next() {
+                grid.numbers
+                    .insert(at, v.text().unwrap_or_default().to_owned());
+            }
         }
         Some("s") => {
             let label = children(cell, "v")
@@ -571,6 +630,7 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
         reads: Vec::new(),
         named: HashMap::new(),
         plain_names: HashMap::new(),
+        trim_names: BTreeSet::new(),
         tables: Vec::new(),
         dynamic: None,
     };
@@ -616,7 +676,7 @@ fn valid_ref_target(m: &fancy_regex::Captures<'_, str>, sheets: &[String]) -> bo
     if !has_sheet {
         return false;
     }
-    let (first, last) = m[3].split_once(':').unwrap_or((&m[3], &m[3]));
+    let (first, last) = split_range(&m[3]);
     let in_bounds = |e: End| {
         e.0.is_none_or(|(r, _)| (1..=MAX_ROW).contains(&r))
             && e.1.is_none_or(|(c, _)| (1..=MAX_COLUMN).contains(&c))
@@ -675,6 +735,7 @@ struct Defined {
     areas: Vec<Area>,
     tokens: Vec<NameRef>,
     deps: Option<Vec<Scoped>>,
+    has_trim: bool,
 }
 
 fn plain_keys(direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
@@ -746,6 +807,7 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
                     areas,
                     tokens: name_tokens(&text),
                     deps,
+                    has_trim: text.contains(".:") || text.contains(":."),
                 },
             )
         })
@@ -757,6 +819,31 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
             out.plain_names.insert(key.clone(), all.clone());
         }
         out.named.entry(key.clone()).or_default().extend(all);
+    }
+    out.trim_names = collect_trim_names(&out.names, &direct);
+}
+
+fn collect_trim_names(names: &[String], direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
+    let mut trim_names: BTreeSet<Scoped> = direct
+        .iter()
+        .filter(|(_, d)| d.has_trim)
+        .map(|(k, _)| k.clone())
+        .collect();
+    loop {
+        let before = trim_names.len();
+        for (key, d) in direct {
+            if !trim_names.contains(key)
+                && d.tokens.iter().any(|t| {
+                    name_key(names, |k| direct.contains_key(k), key.0, t)
+                        .is_some_and(|k| trim_names.contains(&k))
+                })
+            {
+                trim_names.insert(key.clone());
+            }
+        }
+        if trim_names.len() == before {
+            return trim_names;
+        }
     }
 }
 
@@ -1036,7 +1123,7 @@ fn buried_checks(book: &Book) -> Vec<String> {
 fn summed(book: &Book, sheet: usize, at: (usize, usize), f: &Formula) -> Option<Area> {
     let text = f.text.trim_start_matches('=').trim();
     let inner = text.strip_prefix("SUM(")?.strip_suffix(')')?;
-    if !re(r"^\$?[A-Z]{1,3}\$?[0-9]{1,7}:\$?[A-Z]{1,3}\$?[0-9]{1,7}$")
+    if !re(r"^\$?[A-Z]{1,3}\$?[0-9]{1,7}\.?:\.?\$?[A-Z]{1,3}\$?[0-9]{1,7}$")
         .is_match(inner.trim())
         .unwrap_or(false)
     {
@@ -1115,7 +1202,7 @@ fn gaps(book: &Book) -> Gaps {
                     .spills
                     .iter()
                     .any(|s| s.holds(sheet, gap) && (s.top, s.left) != gap);
-                let holds = grid.numbers.contains(&gap) || grid.formulas.contains_key(&gap);
+                let holds = grid.numbers.contains_key(&gap) || grid.formulas.contains_key(&gap);
                 let cell = line(sheet, gap.0, gap.1, gap.0, gap.1);
                 if holds && !in_spill && !book.is_read(&cell, &own) {
                     let along = if vertical { gap.1 } else { gap.0 };
@@ -1154,7 +1241,18 @@ fn bracket_span(text: &str, mut j: usize) -> usize {
 /// Replace position-only function calls (`ROW(A1)`, `_xlfn.ISFORMULA(A1)`,
 /// ...) with `0`, skipping string literals, quoted sheet names and structured
 /// reference brackets so names like `'ROW(A1)'!B1` stay intact.
+#[cfg(test)]
 fn strip_position_only(formula: &str) -> String {
+    strip_position_only_with_trim(formula, &[], 0, &HashMap::new(), &BTreeSet::new())
+}
+
+fn strip_position_only_with_trim(
+    formula: &str,
+    names: &[String],
+    sheet: usize,
+    named: &HashMap<Scoped, Vec<Area>>,
+    trim_names: &BTreeSet<Scoped>,
+) -> String {
     let mut out = String::with_capacity(formula.len());
     let pattern = re(POSITION_ONLY);
     let (mut i, mut prev) = (0, None);
@@ -1175,7 +1273,15 @@ fn strip_position_only(formula: &str) -> String {
             continue;
         }
         let word_prev = prev.is_some_and(|p| p.is_alphanumeric() || p == '_' || p == '.');
-        if !word_prev && let Some(m) = pattern.find(&formula[i..]).ok().flatten() {
+        if !word_prev
+            && let Some(m) = pattern.find(&formula[i..]).ok().flatten()
+            && !m.as_str().contains(".:")
+            && !m.as_str().contains(":.")
+            && !name_tokens(m.as_str()).iter().any(|t| {
+                name_key(names, |k| named.contains_key(k), Some(sheet), t)
+                    .is_some_and(|k| trim_names.contains(&k))
+            })
+        {
             out.push('0');
             i += m.end();
             prev = formula[..i].chars().next_back();
@@ -1192,7 +1298,13 @@ fn edges(book: &Book) -> BTreeMap<Place, Vec<Place>> {
     let mut out = BTreeMap::new();
     for (sheet, grid) in book.grids.iter().enumerate() {
         for (&at, f) in &grid.formulas {
-            let text = strip_position_only(&f.text);
+            let text = strip_position_only_with_trim(
+                &f.text,
+                &book.names,
+                sheet,
+                &book.named,
+                &book.trim_names,
+            );
             let mut areas: Vec<Area> = references(&text, f.origin, at, Some(sheet), &book.names)
                 .into_iter()
                 .map(|r| book.resolve(r))
@@ -1309,10 +1421,643 @@ fn components(next: &[Vec<usize>]) -> Vec<Vec<usize>> {
     groups
 }
 
-/// Every reference-check finding, in names, checks, rows and cycles order.
+const BUILTIN_SCOPED_NAMES: &[&str] = &[
+    "_xlnm.print_area",
+    "_xlnm.print_titles",
+    "_xlnm._filterdatabase",
+    "_xlnm.criteria",
+    "_xlnm.extract",
+    "_xlnm.consolidate_area",
+    "_xlnm.sheet_title",
+];
+
+const CALCULATED_ARRAYS: &[&str] = &[
+    "FILTER",
+    "TAKE",
+    "DROP",
+    "UNIQUE",
+    "SORT",
+    "HSTACK",
+    "VSTACK",
+    "CHOOSEROWS",
+    "CHOOSECOLS",
+];
+
+fn clean_def<'a>(n: Node<'a, 'a>) -> &'a str {
+    n.text().unwrap_or_default().trim().trim_start_matches('=')
+}
+
+/// Sheet-scoped defined names that share a case-insensitive name with a
+/// workbook-scoped defined name, excluding Excel's 7 built-in sheet-scoped names.
+fn shadowed_names(book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
+    let global: HashMap<String, (&str, &str)> = book
+        .descendants()
+        .filter(|n| n.tag_name().name() == "definedName" && attr(*n, "localSheetId").is_none())
+        .map(|n| {
+            let key = attr(n, "name").unwrap_or_default();
+            (key.to_lowercase(), (key, clean_def(n)))
+        })
+        .collect();
+    let mut out = Vec::new();
+    for node in book
+        .descendants()
+        .filter(|n| n.tag_name().name() == "definedName")
+    {
+        let Some(id_raw) = attr(node, "localSheetId") else {
+            continue;
+        };
+        let key = attr(node, "name").unwrap_or_default();
+        let lower = key.to_lowercase();
+        let Some(&(wb_key, wb_def)) = (!BUILTIN_SCOPED_NAMES.contains(&lower.as_str()))
+            .then(|| global.get(&lower))
+            .flatten()
+        else {
+            continue;
+        };
+        let scope = id_raw
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| sheets.get(i))
+            .map_or_else(
+                || format!("localSheetId {id_raw}"),
+                |s| format!("sheet {}", s.name),
+            );
+        let kind = if lower.starts_with("oz.") {
+            "workbook-scoped Ozzit name"
+        } else {
+            "workbook-scoped name"
+        };
+        let diff = if clean_def(node) != wb_def {
+            ", with a different definition"
+        } else {
+            ""
+        };
+        out.push(format!(
+            "shadowed name: {key} ({scope}) shadows {kind} {wb_key}{diff}"
+        ));
+    }
+    out
+}
+
+fn strip_xl_prefix(name: &str) -> String {
+    let mut s = name.to_ascii_uppercase();
+    loop {
+        if let Some(rest) = s.strip_prefix("_XLFN.") {
+            s = rest.to_owned();
+        } else if let Some(rest) = s.strip_prefix("_XLWS.") {
+            s = rest.to_owned();
+        } else {
+            return s;
+        }
+    }
+}
+
+fn skip_quoted(text: &str, mut j: usize, quote: char) -> usize {
+    j += quote.len_utf8();
+    while let Some(c) = text[j..].chars().next() {
+        j += c.len_utf8();
+        if c == quote {
+            if text[j..].starts_with(quote) {
+                j += quote.len_utf8();
+            } else {
+                break;
+            }
+        }
+    }
+    j
+}
+
+fn parse_call_args(text: &str, open: usize) -> Option<(Vec<&str>, usize)> {
+    let mut args = Vec::new();
+    let mut start = open + 1;
+    let mut i = start;
+    let (mut paren, mut brace) = (1usize, 0usize);
+    while i < text.len() {
+        let c = text[i..].chars().next()?;
+        match c {
+            '"' | '\'' => i = skip_quoted(text, i, c),
+            '[' => i = bracket_span(text, i),
+            '{' => {
+                brace += 1;
+                i += 1;
+            }
+            '}' => {
+                brace = brace.saturating_sub(1);
+                i += 1;
+            }
+            '(' => {
+                paren += 1;
+                i += 1;
+            }
+            ')' => {
+                paren -= 1;
+                if paren == 0 {
+                    let tail = &text[start..i];
+                    if !args.is_empty() || !tail.trim().is_empty() {
+                        args.push(tail);
+                    }
+                    return Some((args, i + 1));
+                }
+                i += 1;
+            }
+            ',' if paren == 1 && brace == 0 => {
+                args.push(&text[start..i]);
+                i += 1;
+                start = i;
+            }
+            _ => i += c.len_utf8(),
+        }
+    }
+    None
+}
+
+fn outer_call(mut expr: &str) -> Option<(String, Vec<&str>)> {
+    loop {
+        expr = expr.trim();
+        if expr.starts_with('(')
+            && let Some((args, end)) = parse_call_args(expr, 0)
+            && end == expr.len()
+            && args.len() == 1
+        {
+            expr = args[0];
+            continue;
+        }
+        break;
+    }
+    let ident_end = expr
+        .find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '.' | '\\')))
+        .unwrap_or(expr.len());
+    if ident_end == 0 || !expr[ident_end..].starts_with('(') {
+        return None;
+    }
+    let (args, end) = parse_call_args(expr, ident_end)?;
+    (end == expr.len()).then(|| (strip_xl_prefix(&expr[..ident_end]), args))
+}
+
+fn extract_calls(formula: &str) -> Vec<(String, Vec<&str>)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < formula.len() {
+        let c = formula[i..].chars().next().unwrap();
+        match c {
+            '"' | '\'' => i = skip_quoted(formula, i, c),
+            '[' => i = bracket_span(formula, i),
+            _ if c.is_alphabetic() || matches!(c, '_' | '\\') => {
+                let start = i;
+                i += c.len_utf8();
+                while let Some(d) = formula[i..].chars().next() {
+                    if d.is_alphanumeric() || matches!(d, '_' | '.' | '\\') {
+                        i += d.len_utf8();
+                    } else {
+                        break;
+                    }
+                }
+                if formula[i..].starts_with('(') {
+                    if let Some((args, _)) = parse_call_args(formula, i) {
+                        out.push((strip_xl_prefix(&formula[start..i]), args));
+                    }
+                    i += 1;
+                }
+            }
+            _ => i += c.len_utf8(),
+        }
+    }
+    out
+}
+
+/// Canonical IEEE-754 numeric key for Excel's 15-significant-digit coercion,
+/// or `None` if `raw` is not a finite numeric string.
+fn excel_numeric_key(raw: &str) -> Option<u64> {
+    let s = raw.trim();
+    if s.is_empty()
+        || !s.bytes().any(|b| b.is_ascii_digit())
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'))
+    {
+        return None;
+    }
+    let (sign, rest) = match s.as_bytes()[0] {
+        b'+' => ("", &s[1..]),
+        b'-' => ("-", &s[1..]),
+        _ => ("", s),
+    };
+    let normalized = if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) {
+        let digits = rest.trim_start_matches('0');
+        if digits.len() > 15 {
+            let mut buf = String::with_capacity(sign.len() + digits.len());
+            buf.push_str(sign);
+            buf.push_str(&digits[..15]);
+            buf.extend(std::iter::repeat_n('0', digits.len() - 15));
+            buf
+        } else {
+            s.to_owned()
+        }
+    } else {
+        s.to_owned()
+    };
+    let value: f64 = normalized.parse().ok()?;
+    if !value.is_finite() {
+        return None;
+    }
+    let value = if value == 0.0 { 0.0 } else { value };
+    Some(value.to_bits())
+}
+
+fn unquote_string_literal(expr: &str) -> Option<String> {
+    let inner = expr.trim().strip_prefix('"')?.strip_suffix('"')?;
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            if chars.next() != Some('"') {
+                return None;
+            }
+            out.push('"');
+        } else {
+            out.push(c);
+        }
+    }
+    Some(out)
+}
+
+fn resolve_expr_areas(
+    book: &Book,
+    expr: &str,
+    origin: (usize, usize),
+    at: (usize, usize),
+    sheet: usize,
+) -> Vec<Area> {
+    let mut areas: Vec<Area> = references(expr, origin, at, Some(sheet), &book.names)
+        .into_iter()
+        .map(|r| book.resolve(r))
+        .collect();
+    for token in name_tokens(expr) {
+        areas.extend(book.name_areas(&book.named, sheet, &token));
+    }
+    areas
+}
+
+/// Whether `areas` contains at least 2 distinct representations (with at least
+/// 1 stored as text) that Excel coerces to the same numeric value.
+fn range_coercion_collision(book: &Book, areas: &[Area]) -> Option<(String, String)> {
+    let mut seen: BTreeMap<u64, BTreeSet<(bool, String)>> = BTreeMap::new();
+    for &area in areas {
+        if area.top == 0
+            || area.left == 0
+            || area.top > area.bottom
+            || area.left > area.right
+            || area.bottom > MAX_ROW
+            || area.right > MAX_COLUMN
+        {
+            continue;
+        }
+        let g = &book.grids[area.sheet];
+        for (&(_, col), val) in g.numbers.range((area.top, 0)..=(area.bottom, MAX_COLUMN)) {
+            if (area.left..=area.right).contains(&col)
+                && let Some(k) = excel_numeric_key(val)
+            {
+                seen.entry(k)
+                    .or_default()
+                    .insert((false, val.trim().to_owned()));
+            }
+        }
+        for (&(_, col), lbl) in g.labels.range((area.top, 0)..=(area.bottom, MAX_COLUMN)) {
+            if (area.left..=area.right).contains(&col)
+                && let Some(k) = excel_numeric_key(lbl)
+            {
+                seen.entry(k)
+                    .or_default()
+                    .insert((true, lbl.trim().to_owned()));
+            }
+        }
+    }
+    for entries in seen.values() {
+        if entries.len() >= 2 && entries.iter().any(|(is_text, _)| *is_text) {
+            let mut iter = entries.iter();
+            let first = iter.next().unwrap();
+            let second = iter.next().unwrap();
+            let fmt = |(is_text, s): &(bool, String)| {
+                if *is_text {
+                    format!("\"{s}\"")
+                } else {
+                    s.clone()
+                }
+            };
+            return Some((fmt(first), fmt(second)));
+        }
+    }
+    None
+}
+
+fn ifs_range_indices(name: &str, len: usize) -> Vec<usize> {
+    match name {
+        "COUNTIF" => (0..len.min(1)).collect(),
+        "SUMIF" | "AVERAGEIF" => {
+            let mut v = Vec::new();
+            if len >= 1 {
+                v.push(0);
+            }
+            if len >= 3 {
+                v.push(2);
+            }
+            v
+        }
+        "COUNTIFS" => (0..len).step_by(2).collect(),
+        "SUMIFS" | "AVERAGEIFS" | "MINIFS" | "MAXIFS" => {
+            let mut v = Vec::new();
+            if len >= 1 {
+                v.push(0);
+            }
+            v.extend((1..len).step_by(2));
+            v
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn ifs_criteria_pairs(name: &str, len: usize) -> Vec<(usize, usize)> {
+    match name {
+        "SUMIF" | "COUNTIF" | "AVERAGEIF" if len >= 2 => vec![(0, 1)],
+        "COUNTIFS" => (0..len.saturating_sub(1))
+            .step_by(2)
+            .map(|i| (i, i + 1))
+            .collect(),
+        "SUMIFS" | "AVERAGEIFS" | "MINIFS" | "MAXIFS" => (1..len.saturating_sub(1))
+            .step_by(2)
+            .map(|i| (i, i + 1))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+struct CellCtx<'a> {
+    sheet: usize,
+    at: (usize, usize),
+    f: &'a Formula,
+    place: String,
+}
+
+fn is_full_reference(expr: &str) -> bool {
+    let norm = strip_this_book(expr);
+    !norm.is_empty()
+        && re(REFERENCE)
+            .find(&norm)
+            .ok()
+            .flatten()
+            .is_some_and(|m| m.start() == 0 && m.end() == norm.len())
+}
+
+/// Resolve a direct criteria-range expression (a plain cell/range reference or
+/// a single plain defined name) without scanning function arguments such as
+/// `INDEX(A1:A3, 3)` or multi-column structured table references.
+fn resolve_direct_criteria_areas(
+    book: &Book,
+    expr: &str,
+    origin: (usize, usize),
+    at: (usize, usize),
+    sheet: usize,
+) -> Option<Vec<Area>> {
+    let trimmed = expr.trim();
+    if is_full_reference(trimmed) {
+        let refs = references(trimmed, origin, at, Some(sheet), &book.names);
+        if refs.len() == 1 {
+            return Some(vec![book.resolve(refs[0])]);
+        }
+    }
+    let norm = strip_this_book(trimmed);
+    let full_name = !norm.is_empty()
+        && re(NAME_TOKEN)
+            .find(&norm)
+            .ok()
+            .flatten()
+            .is_some_and(|m| m.start() == 0 && m.end() == norm.len());
+    let token = full_name
+        .then(|| name_tokens(trimmed))
+        .filter(|t| t.len() == 1)
+        .and_then(|mut t| t.pop())?;
+    let areas = book.name_areas(&book.plain_names, sheet, &token);
+    (!areas.is_empty()).then(|| areas.to_vec())
+}
+
+fn push_coercion_finding(
+    out: &mut Vec<String>,
+    place: &str,
+    name: &str,
+    collision: Option<(String, String)>,
+    potential: Option<String>,
+) {
+    if let Some((a, b)) = collision {
+        out.push(format!(
+            "formula trap: {place} uses {name} on a criteria range with observed identifier coercion collision ({a} and {b} coerce identically)"
+        ));
+    } else if let Some(msg) = potential {
+        out.push(msg);
+    }
+}
+
+fn check_ifs_coercion(
+    book: &Book,
+    ctx: &CellCtx<'_>,
+    name: &str,
+    args: &[&str],
+    out: &mut Vec<String>,
+) {
+    for (range_i, crit_i) in ifs_criteria_pairs(name, args.len()) {
+        let crit = args[crit_i].trim();
+        let collision = || {
+            resolve_direct_criteria_areas(book, args[range_i], ctx.f.origin, ctx.at, ctx.sheet)
+                .as_deref()
+                .and_then(|areas| range_coercion_collision(book, areas))
+        };
+        if let Some(lit) = unquote_string_literal(crit) {
+            if !lit.starts_with('<')
+                && !lit.starts_with('>')
+                && excel_numeric_key(lit.strip_prefix('=').unwrap_or(&lit)).is_some()
+            {
+                let potential = format!(
+                    "formula trap: {} uses {name} with numeric-looking string criterion {crit}, which Excel coerces to a number (potential identifier coercion risk)",
+                    ctx.place
+                );
+                push_coercion_finding(out, &ctx.place, name, collision(), Some(potential));
+            }
+        } else if excel_numeric_key(crit).is_some() {
+            push_coercion_finding(out, &ctx.place, name, collision(), None);
+        } else if is_full_reference(crit) {
+            check_ifs_cell_criterion(book, ctx, name, crit, collision, out);
+        }
+    }
+}
+
+fn check_ifs_cell_criterion(
+    book: &Book,
+    ctx: &CellCtx<'_>,
+    name: &str,
+    crit: &str,
+    collision: impl FnOnce() -> Option<(String, String)>,
+    out: &mut Vec<String>,
+) {
+    let crit_refs = references(crit, ctx.f.origin, ctx.at, Some(ctx.sheet), &book.names);
+    if crit_refs.len() != 1
+        || crit_refs[0].area.top != crit_refs[0].area.bottom
+        || crit_refs[0].area.left != crit_refs[0].area.right
+    {
+        return;
+    }
+    let a = crit_refs[0].area;
+    if let Some(lbl) = book.grids[a.sheet].labels.get(&(a.top, a.left)) {
+        if !lbl.starts_with('<')
+            && !lbl.starts_with('>')
+            && excel_numeric_key(lbl.strip_prefix('=').unwrap_or(lbl)).is_some()
+        {
+            let potential = format!(
+                "formula trap: {} uses {name} with criterion {crit} holding numeric-looking string \"{lbl}\", which Excel coerces to a number (potential identifier coercion risk)",
+                ctx.place
+            );
+            push_coercion_finding(out, &ctx.place, name, collision(), Some(potential));
+        }
+    } else if book.grids[a.sheet].numbers.contains_key(&(a.top, a.left)) {
+        push_coercion_finding(out, &ctx.place, name, collision(), None);
+    }
+}
+
+fn formula_traps(book: &Book) -> Vec<String> {
+    let mut out = Vec::new();
+    for (sheet, grid) in book.grids.iter().enumerate() {
+        for (&at, f) in &grid.formulas {
+            let ctx = CellCtx {
+                sheet,
+                at,
+                f,
+                place: format!("{}!{}", quoted(&book.names[sheet]), a1(at)),
+            };
+            for (name, args) in extract_calls(&f.text) {
+                for idx in ifs_range_indices(&name, args.len()) {
+                    if let Some((inner, _)) = outer_call(args[idx])
+                        && CALCULATED_ARRAYS.contains(&inner.as_str())
+                    {
+                        out.push(format!(
+                            "formula trap: {} passes calculated array {inner}() as a range argument to {name}, which requires a cell reference and returns #VALUE!",
+                            ctx.place
+                        ));
+                    }
+                }
+                check_ifs_coercion(book, &ctx, &name, &args, &mut out);
+                if name == "VLOOKUP" && args.len() == 3 {
+                    out.push(format!(
+                        "formula advisory: {} calls VLOOKUP with 3 arguments (4th match-mode argument omitted, defaulting to approximate match)",
+                        ctx.place
+                    ));
+                }
+                if name == "SINGLE"
+                    && args.len() == 1
+                    && let Some((inner, inner_args)) = outer_call(args[0])
+                    && matches!(inner.as_str(), "TAKE" | "DROP")
+                    && inner_args
+                        .first()
+                        .is_some_and(|a| !a.trim().is_empty() && !a.contains("[@"))
+                {
+                    out.push(format!(
+                        "formula advisory: {} wraps {inner}() in implicit intersection SINGLE(), which takes only the top-left cell of the result",
+                        ctx.place
+                    ));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn data_table_axes(sheet: usize, dt: &DataTable) -> Vec<Area> {
+    let mut axes = Vec::new();
+    if (dt.dt2d || dt.dtr) && dt.body.top > 1 {
+        axes.push(line(
+            sheet,
+            dt.body.top - 1,
+            dt.body.left,
+            dt.body.top - 1,
+            dt.body.right,
+        ));
+    }
+    if (dt.dt2d || !dt.dtr) && dt.body.left > 1 {
+        axes.push(line(
+            sheet,
+            dt.body.top,
+            dt.body.left - 1,
+            dt.body.bottom,
+            dt.body.left - 1,
+        ));
+    }
+    axes
+}
+
+fn data_table_inputs(book: &Book, sheet: usize, dt: &DataTable) -> Vec<Area> {
+    [&dt.r1, if dt.dt2d { &dt.r2 } else { &None }]
+        .into_iter()
+        .flatten()
+        .filter_map(|raw| {
+            let refs = references(raw, (1, 1), (1, 1), Some(sheet), &book.names);
+            if refs.len() == 1 {
+                let a = refs[0].area;
+                if a.top == a.bottom
+                    && a.left == a.right
+                    && (1..=MAX_ROW).contains(&a.top)
+                    && (1..=MAX_COLUMN).contains(&a.left)
+                {
+                    return Some(a);
+                }
+            }
+            None
+        })
+        .collect()
+}
+
+/// A2.2: Flag What-If Data Tables whose axis header cells hold formulas
+/// referencing `r1` or `r2` (directly or via defined name).
+fn data_table_hazards(book: &Book) -> Vec<String> {
+    let mut out = Vec::new();
+    for (sheet, grid) in book.grids.iter().enumerate() {
+        for dt in &grid.data_tables {
+            let inputs = data_table_inputs(book, sheet, dt);
+            if inputs.is_empty() {
+                continue;
+            }
+            let table_place = book.place(sheet, &dt.body);
+            for axis in data_table_axes(sheet, dt) {
+                for (&at, f) in grid
+                    .formulas
+                    .range((axis.top, 0)..=(axis.bottom, MAX_COLUMN))
+                    .filter(|&(&at, _)| (axis.left..=axis.right).contains(&at.1))
+                {
+                    let filtered = strip_position_only_with_trim(
+                        &f.text,
+                        &book.names,
+                        sheet,
+                        &book.named,
+                        &book.trim_names,
+                    );
+                    let deps = resolve_expr_areas(book, &filtered, f.origin, at, sheet);
+                    if let Some(hit) = inputs.iter().find(|inp| deps.iter().any(|d| d.meets(inp))) {
+                        out.push(format!(
+                            "Potential Data Table input/axis dependency hazard: {}!{} (axis header of Data Table {table_place}) references Data Table input {}",
+                            quoted(&book.names[sheet]),
+                            a1(at),
+                            book.place(hit.sheet, hit)
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Every reference-check finding, in names, checks, rows, cycles, traps and
+/// Data Table order.
 pub(crate) fn findings(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
     let model = read_book(parts, book, sheets);
     let mut out = unused_names(parts, book, sheets);
+    out.extend(shadowed_names(book, sheets));
     match &model.dynamic {
         Some(cell) => out.push(format!(
             "not checked for buried checks or unlinked rows: {cell} uses INDIRECT or OFFSET, so what reads a cell is not known"
@@ -1323,6 +2068,8 @@ pub(crate) fn findings(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> 
         }
     }
     out.extend(circular(&model));
+    out.extend(formula_traps(&model));
+    out.extend(data_table_hazards(&model));
     let iterative = book
         .descendants()
         .find(|n| n.tag_name().name() == "calcPr")
@@ -1497,6 +2244,7 @@ mod tests {
             reads: Vec::new(),
             named: HashMap::new(),
             plain_names: HashMap::new(),
+            trim_names: BTreeSet::new(),
             tables: Vec::new(),
             dynamic: None,
         }
@@ -1599,5 +2347,120 @@ mod tests {
         assert_eq!(at((1, 1), true), line(0, 1, 1, 3, 1));
         assert_eq!(at((1, 1), false), line(0, 1, 1, 1, 1));
         assert_eq!(at((2, 2), true), line(0, 2, 2, 2, 2));
+    }
+
+    #[test]
+    fn trim_range_references_preserve_bounds_and_skip_literals_and_brackets() {
+        let r = |f: &str, at| references(f, (2, 2), at, Some(0), &sheets());
+        assert_eq!(r("A1.:.B10", (2, 2))[0].area, line(0, 1, 1, 10, 2));
+        assert_eq!(r("$A1:.B$10", (3, 3))[0].area, line(0, 2, 1, 10, 3));
+        assert_eq!(r("A$1.:$B10", (3, 3))[0].area, line(0, 1, 2, 11, 2));
+        assert_eq!(
+            r("'Cash flow'!B2.:.C9", (2, 2))[0].area,
+            line(1, 2, 2, 9, 3)
+        );
+        assert_eq!(r("oz.Dλ!$A$1:.B$2", (2, 2))[0].area, line(2, 1, 1, 2, 2));
+        assert_eq!(r("SUM(C.:.C)", (2, 2))[0].area, line(0, 1, 3, MAX_ROW, 3));
+        assert_eq!(r("SUM(C:.D)", (2, 2))[0].area, line(0, 1, 3, MAX_ROW, 4));
+        assert_eq!(r("SUM(C.:D)", (2, 2))[0].area, line(0, 1, 3, MAX_ROW, 4));
+        assert_eq!(
+            r("SUM(3.:.4)", (2, 2))[0].area,
+            line(0, 3, 1, 4, MAX_COLUMN)
+        );
+        assert_eq!(r("SUM(3:.4)", (2, 2))[0].area, line(0, 3, 1, 4, MAX_COLUMN));
+        assert_eq!(r("SUM(3.:4)", (2, 2))[0].area, line(0, 3, 1, 4, MAX_COLUMN));
+        assert_eq!(
+            strip_position_only("ROWS(A1.:.B5)+COLUMNS(A.:B)"),
+            "ROWS(A1.:.B5)+COLUMNS(A.:B)"
+        );
+        assert_eq!(strip_position_only("ROWS(A1:B5)+COLUMNS(A:B)"), "0+0");
+        for text in [
+            "\"A1.:.B2\"",
+            "Sales[Cost A1.:.B2]",
+            "Sales[[#Data],[x']A1.:.B2]]",
+            "1.5:2",
+        ] {
+            assert!(r(text, (2, 2)).is_empty(), "{text}: {:?}", r(text, (2, 2)));
+        }
+    }
+
+    #[test]
+    fn call_parser_and_numeric_key_handle_edge_cases() {
+        assert_eq!(strip_xl_prefix("_xlfn._xlws.FILTER"), "FILTER");
+        assert_eq!(strip_xl_prefix("_xlfn.SINGLE"), "SINGLE");
+        assert_eq!(
+            outer_call("((_xlfn.FILTER(A1:A5, B1:B5>0)))").map(|(n, a)| (n, a.len())),
+            Some(("FILTER".into(), 2))
+        );
+        for non_call in ["A1:A5", "FILTER(", "SUM(1,2)+1", "(A1+B1)", ""] {
+            assert!(outer_call(non_call).is_none(), "{non_call}");
+        }
+        let calls = extract_calls(
+            r#"VLOOKUP("a""b", 'O''Brien'!A1:B2, 2, ) + FOO() + SUMIFS(A1:A5, B1:B5, {1,2}) + Sales[A(1)] + UNCLOSED(1, 2"#,
+        );
+        assert_eq!(calls[0].0, "VLOOKUP");
+        assert_eq!(calls[0].1.len(), 4);
+        assert_eq!(calls[1].0, "FOO");
+        assert!(calls[1].1.is_empty());
+        assert_eq!(calls[2].0, "SUMIFS");
+        assert_eq!(calls[2].1.len(), 3);
+        assert_eq!(calls.len(), 3);
+
+        assert_eq!(excel_numeric_key("0100"), excel_numeric_key("100"));
+        assert_eq!(excel_numeric_key("+0100"), excel_numeric_key("1e2"));
+        assert_eq!(excel_numeric_key("-0"), excel_numeric_key("0"));
+        assert_eq!(
+            excel_numeric_key("1234567890123456"),
+            excel_numeric_key("1234567890123457")
+        );
+        for bad in ["", "Ready", "NaN", "inf", "1e999", "--1"] {
+            assert!(excel_numeric_key(bad).is_none(), "{bad}");
+        }
+        assert_eq!(unquote_string_literal(r#""a""b""#), Some(r#"a"b"#.into()));
+        assert_eq!(unquote_string_literal(r#""a" & "b""#), None);
+        assert_eq!(unquote_string_literal("100"), None);
+        assert_eq!(ifs_range_indices("SUMIF", 3), [0, 2]);
+        assert!(ifs_range_indices("SUMIF", 0).is_empty());
+        assert_eq!(ifs_range_indices("COUNTIF", 2), [0]);
+        assert_eq!(ifs_range_indices("COUNTIFS", 4), [0, 2]);
+        assert_eq!(ifs_range_indices("SUMIFS", 5), [0, 1, 3]);
+        assert!(ifs_range_indices("SUMIFS", 0).is_empty());
+        assert!(ifs_range_indices("SUM", 2).is_empty());
+        assert_eq!(ifs_criteria_pairs("COUNTIFS", 4), [(0, 1), (2, 3)]);
+        assert_eq!(ifs_criteria_pairs("MAXIFS", 5), [(1, 2), (3, 4)]);
+        assert!(ifs_criteria_pairs("SUM", 2).is_empty());
+    }
+
+    #[test]
+    fn plain_cell_ref_and_malformed_area_guard() {
+        assert!(is_full_reference("B1"));
+        assert!(is_full_reference("Model!$B$1"));
+        assert!(is_full_reference("'Profit & Loss'!A1:A2"));
+        assert!(is_full_reference("État!C1"));
+        assert!(!is_full_reference("A1:A2-1"));
+        assert!(!is_full_reference("B1>0"));
+        let empty_book = Book {
+            names: vec!["Model".into()],
+            grids: vec![Grid::default()],
+            named: HashMap::new(),
+            plain_names: HashMap::new(),
+            trim_names: BTreeSet::new(),
+            tables: Vec::new(),
+            reads: Vec::new(),
+            dynamic: None,
+        };
+        assert_eq!(
+            range_coercion_collision(
+                &empty_book,
+                &[Area {
+                    sheet: 0,
+                    top: 3,
+                    bottom: 2,
+                    left: 1,
+                    right: 1,
+                }]
+            ),
+            None
+        );
     }
 }

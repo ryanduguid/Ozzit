@@ -662,6 +662,7 @@ fn references_excel_reads_otherwise_make_no_false_cycle() {
             "unused name: Choice, which no formula uses",
             "unused name: Inputs, which no formula uses",
             "unused name: Jan, which no formula uses",
+            "shadowed name: Choice (sheet Model) shadows workbook-scoped name Choice, with a different definition",
             "circular reference: Model!J1 read one another",
             "circular reference: Model!L1 read one another",
         ]
@@ -782,6 +783,8 @@ fn a_this_workbook_qualifier_names_the_workbook_scope() {
             [
                 "unused name: PickA (sheet Model), which no formula uses",
                 "unused name: PickB (sheet Model), which no formula uses",
+                "shadowed name: PickA (sheet Model) shadows workbook-scoped name PickA, with a different definition",
+                "shadowed name: PickB (sheet Model) shadows workbook-scoped name PickB, with a different definition",
                 "circular reference: Model!A1 read one another",
             ],
             "Model first: {model_first}"
@@ -932,6 +935,7 @@ fn unused_names_respect_sheet_scope_and_parens_outside_calls() {
             "unused name: Choice, which no formula uses",
             "unused name: NoteRef, which no formula uses",
             "unused name: ColRef, which no formula uses",
+            "shadowed name: Choice (sheet Model) shadows workbook-scoped name Choice, with a different definition",
         ]
     );
 }
@@ -1082,5 +1086,614 @@ fn the_first_sheet_using_indirect_or_offset_is_named() {
         [
             "not checked for buried checks or unlinked rows: Model!C2 uses INDIRECT or OFFSET, so what reads a cell is not known"
         ]
+    );
+}
+
+#[test]
+fn trim_range_operators_keep_patterns_dependencies_and_avoid_false_cycles() {
+    let checks = [
+        row(10, &[label("A10", "Balance check"), formula("C10", "1")]),
+        row(11, &[label("A11", "Cash check"), formula("C11", "1")]),
+    ]
+    .concat();
+    let model = [
+        row(1, &[number("A1")]),
+        // Same trim operator pattern on B2 and D2 -> C2 override reported.
+        row(
+            2,
+            &[
+                formula("A2", "SUM(1.:.1)"),
+                formula("B2", "SUM(A.:.A)"),
+                number("C2"),
+                formula("D2", "SUM(C.:.C)"),
+            ],
+        ),
+        // Different trim operators (.:. vs :.) -> C3 is NOT an override.
+        row(
+            3,
+            &[
+                formula("B3", "SUM(A1.:.A10)"),
+                number("C3"),
+                formula("D3", "SUM(C1:.C10)"),
+            ],
+        ),
+        // Trim range reads checks, and string/structured-ref text is ignored.
+        row(
+            4,
+            &[
+                formula("B4", "SUM(Checks!C10.:.C11)"),
+                formula("C4", "SUM('Cash flow'!C10:.C11)"),
+                formula("D4", "LEN(\"A1.:.D4\")+SUM(Sales[Cost A1.:.D4])"),
+            ],
+        ),
+    ]
+    .concat();
+    let cash = row(10, &[label("A10", "Flow check"), formula("C10", "1")]);
+    let (code, text) = Book::new()
+        .sheet("Checks", "", &checks)
+        .sheet("Cash flow", "", &cash)
+        .sheet("Model", "", &model)
+        .table(2, "Sales", "E1:E2")
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        ["hard-coded number: Model!C2 holds 1 between B2 and D2, formulas of one pattern"]
+    );
+}
+
+#[test]
+fn ifs_identifier_coercion_distinguishes_observed_collision_from_potential() {
+    let rows = [
+        row(
+            1,
+            &[
+                label("A1", "0100"),
+                number("B1"),
+                label("C1", "0100"),
+                label("D1", "1234567890123456"),
+                label("E1", "0100"),
+            ],
+        ),
+        row(
+            2,
+            &[
+                r#"<c r="A2"><v>100</v></c>"#.to_owned(),
+                number("B2"),
+                label("C2", "0200"),
+                label("D2", "1234567890123457"),
+            ],
+        ),
+        row(
+            4,
+            &[
+                formula("A4", "SUMIF(A1:A2,\"0100\",B1:B2)"),
+                formula("B4", "COUNTIF(A1:A2,100)"),
+                formula("C4", "COUNTIFS(D1:D2,\"1234567890123456\")"),
+                formula("D4", "SUMIF(C1:C2,\"0100\",B1:B2)"),
+                formula("E4", "SUMIFS(B1:B2,C1:C2,\"=0100\")"),
+                formula("F4", "COUNTIF(C1:C2,E1)"),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "formula trap: Model!A4 uses SUMIF on a criteria range with observed identifier coercion collision (100 and \"0100\" coerce identically)",
+            "formula trap: Model!B4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and \"0100\" coerce identically)",
+            "formula trap: Model!C4 uses COUNTIFS on a criteria range with observed identifier coercion collision (\"1234567890123456\" and \"1234567890123457\" coerce identically)",
+            "formula trap: Model!D4 uses SUMIF with numeric-looking string criterion \"0100\", which Excel coerces to a number (potential identifier coercion risk)",
+            "formula trap: Model!E4 uses SUMIFS with numeric-looking string criterion \"=0100\", which Excel coerces to a number (potential identifier coercion risk)",
+            "formula trap: Model!F4 uses COUNTIF with criterion E1 holding numeric-looking string \"0100\", which Excel coerces to a number (potential identifier coercion risk)",
+        ]
+    );
+}
+
+#[test]
+fn ifs_identifier_coercion_skips_relational_alphabetic_and_plain_numeric_criteria() {
+    let rows = [
+        row(
+            1,
+            &[
+                number("B1"),
+                label("F1", "Ready"),
+                r#"<c r="G1"><v>100</v></c>"#.to_owned(),
+            ],
+        ),
+        row(2, &[number("B2"), label("F2", "Active")]),
+        row(
+            5,
+            &[
+                formula("A5", "SUMIF(B1:B2,\"&gt;100\")"),
+                formula("B5", "COUNTIF(B1:B2,\"&lt;=50\")"),
+                formula("C5", "COUNTIF(B1:B2,\"&lt;&gt;0\")"),
+                formula("D5", "SUMIF(F1:F2,\"Ready\",B1:B2)"),
+                formula("E5", "SUMIF(B1:B2,100)"),
+                formula("F5", "SUMIFS(B1:B2,B1:B2,G1)"),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!((code, findings(&text)), (0, vec![]), "{text}");
+}
+
+#[test]
+fn ifs_calculated_arrays_flag_only_definite_array_functions_in_range_positions() {
+    let rows = row(
+        1,
+        &[
+            formula("A1", "SUMIF(FILTER(A2:A5,B2:B5&gt;0),\"x\",C2:C5)"),
+            formula("B1", "AVERAGEIF(A2:A5,\"x\",TAKE(C2:C5,3))"),
+            formula("C1", "COUNTIF(DROP(A2:A5,1),\"x\")"),
+            formula(
+                "D1",
+                "SUMIFS(_xlfn.UNIQUE(A2:A5),_xlfn.SORT(B2:B5),\"x\",C2:C5,\"y\")",
+            ),
+            formula(
+                "E1",
+                "AVERAGEIFS(A2:A5,B2:B5,\"x\",HSTACK(C2:C5,D2:D5),\"y\")",
+            ),
+            formula("F1", "_xlfn.MINIFS(VSTACK(A2:A3,A4:A5),B2:B5,\"x\")"),
+            formula(
+                "G1",
+                "_xlfn.MAXIFS(CHOOSEROWS(A2:A5,1,2),CHOOSECOLS(B2:C5,1),\"x\")",
+            ),
+            formula(
+                "H1",
+                "COUNTIFS(_xlfn._xlws.FILTER(A2:A5,B2:B5&gt;0),\"x\",B2:B5,\"y\")",
+            ),
+            formula("I1", "SUMIF(INDEX(A2:B5,0,1),\"x\",C2:C5)"),
+            formula("J1", "SUMIF(oz.CustomRangeλ(A2:A5),\"x\",C2:C5)"),
+            formula("K1", "COUNTIFS(A2:A5,FILTER(B2:B5,C2:C5&gt;0))"),
+        ],
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "formula trap: Model!A1 passes calculated array FILTER() as a range argument to SUMIF, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!B1 passes calculated array TAKE() as a range argument to AVERAGEIF, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!C1 passes calculated array DROP() as a range argument to COUNTIF, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!D1 passes calculated array UNIQUE() as a range argument to SUMIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!D1 passes calculated array SORT() as a range argument to SUMIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!E1 passes calculated array HSTACK() as a range argument to AVERAGEIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!F1 passes calculated array VSTACK() as a range argument to MINIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!G1 passes calculated array CHOOSEROWS() as a range argument to MAXIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!G1 passes calculated array CHOOSECOLS() as a range argument to MAXIFS, which requires a cell reference and returns #VALUE!",
+            "formula trap: Model!H1 passes calculated array FILTER() as a range argument to COUNTIFS, which requires a cell reference and returns #VALUE!",
+        ]
+    );
+}
+
+#[test]
+fn ifs_calculated_arrays_do_not_flag_offset_or_indirect() {
+    let rows = row(
+        1,
+        &[
+            formula("A1", "SUMIF(OFFSET(A2,0,0,4,1),\"x\",C2:C5)"),
+            formula("B1", "COUNTIF(INDIRECT(\"A2:A5\"),\"x\")"),
+        ],
+    );
+    let (_, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert!(
+        !text.contains("calculated array"),
+        "OFFSET/INDIRECT are reference-returning: {text}"
+    );
+}
+
+#[test]
+fn vlookup_advisory_flags_only_omitted_fourth_argument() {
+    let rows = row(
+        1,
+        &[
+            formula("A1", "VLOOKUP(A2,B2:C5,2)"),
+            formula("B1", "VLOOKUP(A2,B2:C5,2,TRUE)"),
+            formula("C1", "VLOOKUP(A2,B2:C5,2,1)"),
+            formula("D1", "VLOOKUP(A2,B2:C5,2,FALSE)"),
+            formula("E1", "VLOOKUP(A2,B2:C5,2,0)"),
+            formula("F1", "VLOOKUP(A2,B2:C5,2,)"),
+        ],
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "formula advisory: Model!A1 calls VLOOKUP with 3 arguments (4th match-mode argument omitted, defaulting to approximate match)"
+        ]
+    );
+}
+
+#[test]
+fn single_take_drop_advisory_is_narrow_and_ignores_structured_at_refs() {
+    let rows = row(
+        1,
+        &[
+            formula("A1", "_xlfn.SINGLE(_xlfn.TAKE(A2:A5,1))"),
+            formula("B1", "SINGLE(DROP(A2:A5,1))"),
+            formula("C1", "_xlfn.TAKE(A2:A5,1)"),
+            formula("D1", "_xlfn.SINGLE(A2:A5)"),
+            formula("E1", "SUM(Sales[@AccountCode])"),
+            formula("F1", "SINGLE(TAKE(Sales[@AccountCode],1))"),
+        ],
+    );
+    let (code, text) = Book::new()
+        .sheet("Model", "", &rows)
+        .table(0, "Sales", "A2:B5")
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "formula advisory: Model!A1 wraps TAKE() in implicit intersection SINGLE(), which takes only the top-left cell of the result",
+            "formula advisory: Model!B1 wraps DROP() in implicit intersection SINGLE(), which takes only the top-left cell of the result",
+        ]
+    );
+}
+
+#[test]
+fn sheet_scoped_defined_name_shadowing_flags_non_builtin_collisions() {
+    let names = concat!(
+        r#"<definedName name="oz.Taxλ">_xlfn.LAMBDA(_xlpm.x,_xlpm.x*0.3)</definedName>"#,
+        r#"<definedName name="oz.Taxλ" localSheetId="0">_xlfn.LAMBDA(_xlpm.x,_xlpm.x*0.25)</definedName>"#,
+        r#"<definedName name="Rate">Model!$A$1</definedName>"#,
+        r#"<definedName name="rate" localSheetId="0">Model!$A$1</definedName>"#,
+        r#"<definedName name="rate" localSheetId="99">Model!$A$2</definedName>"#,
+        r#"<definedName name="OnlyLocal" localSheetId="0">Model!$A$1</definedName>"#,
+        // All 7 built-in sheet-scoped names are excluded even if a workbook name exists.
+        r#"<definedName name="_xlnm.Print_Area">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm.Print_Area" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
+        r#"<definedName name="_xlnm.Print_Titles">Model!$1:$1</definedName>"#,
+        r#"<definedName name="_xlnm.Print_Titles" localSheetId="0">Model!$1:$2</definedName>"#,
+        r#"<definedName name="_xlnm._FilterDatabase">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm._FilterDatabase" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
+        r#"<definedName name="_xlnm.Criteria">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm.Criteria" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
+        r#"<definedName name="_xlnm.Extract">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm.Extract" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
+        r#"<definedName name="_xlnm.Consolidate_Area">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm.Consolidate_Area" localSheetId="0">Model!$A$1:$B$2</definedName>"#,
+        r#"<definedName name="_xlnm.Sheet_Title">Model!$A$1</definedName>"#,
+        r#"<definedName name="_xlnm.Sheet_Title" localSheetId="0">Model!$A$1</definedName>"#,
+    );
+    let rows = row(
+        1,
+        &[
+            number("A1"),
+            number("A2"),
+            formula("B1", "[0]!Rate+Rate+OnlyLocal"),
+        ],
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "unused name: rate, which no formula uses",
+            "shadowed name: oz.Taxλ (sheet Model) shadows workbook-scoped Ozzit name oz.Taxλ, with a different definition",
+            "shadowed name: rate (sheet Model) shadows workbook-scoped name Rate",
+            "shadowed name: rate (localSheetId 99) shadows workbook-scoped name Rate, with a different definition",
+        ]
+    );
+}
+
+#[test]
+fn clean_deleted_and_malformed_what_if_data_tables_are_not_flagged() {
+    let clean = [
+        row(1, &[number("A1"), number("A2")]),
+        row(
+            2,
+            &[
+                formula("B2", "A1*A2"),
+                number("C2"),
+                formula("D2", "Z9+1"),
+                r#"<c r="A1"><f t="dataTable" ref="A1:B2" dt2D="1" r1="A1" r2="A2"/><v>0</v></c>"#
+                    .to_owned(),
+            ],
+        ),
+        row(
+            3,
+            &[
+                number("B3"),
+                r#"<c r="C3"><f t="dataTable" ref="C3:D4" dt2D="1" r1="A1" r2="A2"/><v>0</v></c>"#
+                    .to_owned(),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        row(6, &[formula("C6", "A1+1")]),
+        row(
+            7,
+            &[
+                formula("B7", "A2+1"),
+                r#"<c r="C7"><f t="dataTable" ref="C7:C7" dt2D="1" r1="A1" r2="A2" del1="1" del2="1"/><v>0</v></c>"#
+                    .to_owned(),
+            ],
+        ),
+        row(
+            9,
+            &[r#"<c r="C9"><f t="dataTable" r1="NOTAREF"/><v>0</v></c>"#.to_owned()],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &clean).audited();
+    assert_eq!((code, findings(&text)), (0, vec![]), "{text}");
+}
+
+fn data_table(at: &str, attrs: &str) -> String {
+    format!(r#"<c r="{at}"><f t="dataTable" {attrs}/><v>0</v></c>"#)
+}
+
+#[test]
+fn what_if_data_table_flags_axis_headers_referencing_inputs() {
+    let names = r#"<definedName name="InputRate">Model!$A$1</definedName>"#;
+    let hazard = [
+        row(1, &[number("A1"), number("A2")]),
+        row(
+            2,
+            &[
+                formula("B2", "A1*A2"),
+                formula("C2", "A1+0.01"),
+                number("D2"),
+            ],
+        ),
+        row(
+            3,
+            &[
+                formula("B3", "A2+1"),
+                data_table("C3", r#"ref="C3:D4" dt2D="1" r1="A1" r2="A2""#),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        row(6, &[formula("C6", "A1*2"), number("D6")]),
+        row(7, &[data_table("C7", r#"ref="C7:D7" dtr="1" r1="A1""#)]),
+        row(
+            10,
+            &[
+                formula("B10", "InputRate+1"),
+                data_table("C10", r#"ref="C10:C11" r1="A1""#),
+            ],
+        ),
+        row(11, &[number("B11")]),
+    ]
+    .concat();
+    let (code, text) = Book::new()
+        .sheet("Model", "", &hazard)
+        .names(names)
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "Potential Data Table input/axis dependency hazard: Model!C2 (axis header of Data Table Model!C3:D4) references Data Table input Model!A1",
+            "Potential Data Table input/axis dependency hazard: Model!B3 (axis header of Data Table Model!C3:D4) references Data Table input Model!A2",
+            "Potential Data Table input/axis dependency hazard: Model!C6 (axis header of Data Table Model!C7:D7) references Data Table input Model!A1",
+            "Potential Data Table input/axis dependency hazard: Model!B10 (axis header of Data Table Model!C10:C11) references Data Table input Model!A1",
+        ]
+    );
+}
+
+#[test]
+fn malformed_data_tables_and_position_only_axis_headers_do_not_panic_or_false_flag() {
+    let rows = [
+        row(1, &[number("A1")]),
+        row(2, &[formula("B2", "ROW(A1)+COLUMN(A1)")]),
+        row(
+            3,
+            &[
+                formula("B3", "ROWS(A1:A1)"),
+                data_table("C3", r#"ref="C3:C4" r1="A1""#),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        // Reversed ref, missing ref, anchor outside ref, and multi-cell r1 must be skipped safely.
+        row(
+            6,
+            &[
+                formula("B6", "A1+1"),
+                data_table("C6", r#"ref="C6:C5" r1="A1""#),
+                data_table("D6", r#"r1="A1""#),
+                data_table("E6", r#"ref="G6:G7" r1="A1""#),
+                data_table("F6", r#"ref="F6:F7" r1="A1:A2""#),
+                data_table("H6", r#"ref="H6:H7" r1="not_a_cell""#),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).audited();
+    assert_eq!(code, 0, "{text}");
+    assert!(findings(&text).is_empty(), "{text}");
+}
+
+#[test]
+fn data_table_axis_headers_retain_trim_range_and_alias_dependencies() {
+    let rows = [
+        row(1, &[number("A1")]),
+        row(
+            3,
+            &[
+                formula("B3", "ROWS(A1.:.A2)"),
+                data_table("C3", r#"ref="C3:C4" r1="A1""#),
+            ],
+        ),
+        row(4, &[number("B4")]),
+        row(
+            6,
+            &[
+                formula("B6", "ROWS(AliasTrim)"),
+                data_table("C6", r#"ref="C6:C7" r1="A1""#),
+            ],
+        ),
+        row(7, &[number("B7")]),
+    ]
+    .concat();
+    let names = concat!(
+        r#"<definedName name="TrimCodes">Model!$A$1.:.$A$2</definedName>"#,
+        r#"<definedName name="AliasTrim">TrimCodes</definedName>"#,
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            "Potential Data Table input/axis dependency hazard: Model!B3 (axis header of Data Table Model!C3:C4) references Data Table input Model!A1",
+            "Potential Data Table input/axis dependency hazard: Model!B6 (axis header of Data Table Model!C6:C7) references Data Table input Model!A1",
+        ]
+    );
+}
+
+#[test]
+fn coercion_checks_skip_relational_cell_criteria_and_indirect_range_expressions() {
+    let rows = [
+        row(
+            1,
+            &[
+                label("A1", "0100"),
+                label("B1", "&gt;50"),
+                number("C1"),
+                number("D1"),
+            ],
+        ),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+        row(
+            4,
+            &[
+                formula("A4", "COUNTIF(A1:A2,B1)"),
+                formula("B4", "COUNTIF(A1:A2,\"&gt;\"&amp;C1)"),
+                formula("C4", "COUNTIF(INDEX(A1:A2,2),100)"),
+                formula("D4", "COUNTIF(Sales[Status],100)"),
+                formula("E4", "COUNTIF(A1:A2,B1:B2)"),
+                formula("F4", "COUNTIF(Codes,100)"),
+                formula("G4", "COUNTIF(MissingName,100)"),
+                formula("H4", "COUNTIF(CalcCodes,100)"),
+                formula("I4", "COUNTIF(A1:A2,C1&gt;0)"),
+                formula("J4", "COUNTIF(BadTable,100)"),
+                formula("K4", "COUNTIF(BadRef,100)"),
+                formula("L4", "COUNTIF(A1:A2,NotACell)"),
+                formula("M4", "COUNTIF(A1:A2-1,100)"),
+            ],
+        ),
+    ]
+    .concat();
+    let names = concat!(
+        r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#,
+        r#"<definedName name="CalcCodes">INDEX(Model!$A$1:$A$2,2)</definedName>"#,
+        r#"<definedName name="BadRef">Model!$A$3:$A$2</definedName>"#,
+    );
+    let (code, text) = Book::new()
+        .sheet("Model", "", &rows)
+        .names(names)
+        .table(0, "Sales", "A1:B2")
+        .table(0, "BadTable", "A3:A2")
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            r#"formula trap: Model!F4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+        ]
+    );
+}
+
+#[test]
+fn coercion_checks_support_quoted_ampersand_and_unicode_sheet_names() {
+    let rows = [
+        row(1, &[label("A1", "0100")]),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+        row(
+            4,
+            &[
+                formula("A4", "COUNTIF('Profit &amp; Loss'!A1:A2,100)"),
+                formula("B4", "COUNTIF(A1:A2,État!C1)"),
+                formula("C4", "COUNTIF([0]Model!A1:A2,100)"),
+                formula("D4", "COUNTIF(A1:A2,[0]État!C1)"),
+                formula("E4", "COUNTIF([0]!Codes,100)"),
+                formula("F4", "COUNTIF(Model!LocalCodes,100)"),
+                formula("G4", "COUNTIF(XFE1,100)"),
+                formula("H4", "COUNTIF(Model!XFE1,100)"),
+            ],
+        ),
+    ]
+    .concat();
+    let pl_rows = [
+        row(1, &[label("A1", "0100")]),
+        row(2, &[r#"<c r="A2"><v>100</v></c>"#.to_owned()]),
+    ]
+    .concat();
+    let etat_rows = row(1, &[label("C1", "0100")]);
+    let names = concat!(
+        r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#,
+        r#"<definedName name="LocalCodes" localSheetId="0">Model!$A$1:$A$2</definedName>"#,
+        r#"<definedName name="XFE1">Model!$A$1:$A$2</definedName>"#,
+    );
+    let (code, text) = Book::new()
+        .sheet("Model", "", &rows)
+        .sheet("Profit &amp; Loss", "", &pl_rows)
+        .sheet("État", "", &etat_rows)
+        .names(names)
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            r#"formula trap: Model!A4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!B4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!C4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!D4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!E4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!F4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!G4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+            r#"formula trap: Model!H4 uses COUNTIF on a criteria range with observed identifier coercion collision (100 and "0100" coerce identically)"#,
+        ]
+    );
+}
+
+#[test]
+fn sheet_scoped_shadowing_of_trim_name_does_not_create_false_cycle() {
+    let rows = [
+        row(1, &[formula("A1", "ROWS(TrimCodes)")]),
+        row(2, &[formula("A2", "ROWS(LocalAlias)")]),
+    ]
+    .concat();
+    let names = concat!(
+        r#"<definedName name="TrimCodes">Model!$A$1.:.$A$2</definedName>"#,
+        r#"<definedName name="TrimCodes" localSheetId="0">Model!$A$1</definedName>"#,
+        r#"<definedName name="LocalAlias" localSheetId="0">TrimCodes</definedName>"#,
+    );
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    // Only the sheet-scoped shadowing finding fires; no false circular reference on A1 or A2.
+    assert!(
+        findings(&text)
+            .iter()
+            .all(|f| !f.contains("circular reference")),
+        "{text}"
+    );
+}
+
+#[test]
+fn ordinary_range_with_out_of_bounds_defined_name_preserves_independent_normalisation() {
+    let names = r#"<definedName name="XFE1">Model!$E$1</definedName>"#;
+    let rows = [
+        row(1, &[number("A1"), number("B1"), number("C1"), number("E1")]),
+        row(
+            2,
+            &[
+                formula("A2", "SUM(A1:XFE1)"),
+                number("B2"),
+                formula("C2", "SUM(C1:XFE1)"),
+            ],
+        ),
+    ]
+    .concat();
+    let (code, text) = Book::new().sheet("Model", "", &rows).names(names).audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        ["hard-coded number: Model!B2 holds 1 between A2 and C2, formulas of one pattern"]
     );
 }

@@ -63,6 +63,11 @@ returns the weighted average cost of capital.
   them to the left of and above the grid.
 - The grid recalculates with the workbook like any formula. A What-If Data Table also
   recalculates, but its cells are `TABLE()` entries on the same sheet as its input cells.
+- A What-If Data Table substitutes each axis value into its row or column input cell during
+  recalculation; if an axis header cell itself holds a formula referencing those input cells,
+  the header values may shift during recalculation. `oz.SensitivityGridλ` evaluates its
+  `LAMBDA` directly for each `(RowValue, ColumnValue)` pair without mutating worksheet input
+  cells.
 - An error in one result shows in its cell; the rest still calculate.
 - `=oz.SensitivityGridλ(LAMBDA(Rate, Growth, 100 / (Rate - Growth)), {0.08;0.1}, {0.02,0.03})`
   returns 1,666.67 and 2,000 in its first row and 1,250 and 1,428.57 in its second: a
