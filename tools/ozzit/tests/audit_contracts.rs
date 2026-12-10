@@ -1502,11 +1502,24 @@ fn malformed_data_tables_and_position_only_axis_headers_do_not_panic_or_false_fl
                 data_table("H6", r#"ref="H6:H7" r1="not_a_cell""#),
             ],
         ),
+        row(
+            9,
+            &[
+                formula("B9", "ROWS(A1.:.A2)"),
+                data_table("C9", r#"ref="C9:C10" r1="A1""#),
+            ],
+        ),
+        row(10, &[number("B10")]),
     ]
     .concat();
     let (code, text) = Book::new().sheet("Model", "", &rows).audited();
-    assert_eq!(code, 0, "{text}");
-    assert!(findings(&text).is_empty(), "{text}");
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        vec![
+            "Potential Data Table input/axis dependency hazard: Model!B9 (axis header of Data Table Model!C9:C10) references Data Table input Model!A1",
+        ]
+    );
 }
 
 #[test]
@@ -1532,15 +1545,25 @@ fn coercion_checks_skip_relational_cell_criteria_and_indirect_range_expressions(
                 formula("E4", "COUNTIF(A1:A2,B1:B2)"),
                 formula("F4", "COUNTIF(Codes,100)"),
                 formula("G4", "COUNTIF(MissingName,100)"),
+                formula("H4", "COUNTIF(CalcCodes,100)"),
+                formula("I4", "COUNTIF(A1:A2,C1&gt;0)"),
+                formula("J4", "COUNTIF(BadTable,100)"),
+                formula("K4", "COUNTIF(BadRef,100)"),
+                formula("L4", "COUNTIF(A1:A2,NotACell)"),
             ],
         ),
     ]
     .concat();
-    let names = r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#;
+    let names = concat!(
+        r#"<definedName name="Codes">Model!$A$1:$A$2</definedName>"#,
+        r#"<definedName name="CalcCodes">INDEX(Model!$A$1:$A$2,2)</definedName>"#,
+        r#"<definedName name="BadRef">Model!$A$3:$A$2</definedName>"#,
+    );
     let (code, text) = Book::new()
         .sheet("Model", "", &rows)
         .names(names)
         .table(0, "Sales", "A1:B2")
+        .table(0, "BadTable", "A3:A2")
         .audited();
     assert_eq!(code, 1, "{text}");
     assert_eq!(

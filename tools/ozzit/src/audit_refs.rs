@@ -1232,7 +1232,11 @@ fn strip_position_only(formula: &str) -> String {
             continue;
         }
         let word_prev = prev.is_some_and(|p| p.is_alphanumeric() || p == '_' || p == '.');
-        if !word_prev && let Some(m) = pattern.find(&formula[i..]).ok().flatten() {
+        if !word_prev
+            && let Some(m) = pattern.find(&formula[i..]).ok().flatten()
+            && !m.as_str().contains(".:")
+            && !m.as_str().contains(":.")
+        {
             out.push('0');
             i += m.end();
             prev = formula[..i].chars().next_back();
@@ -1648,6 +1652,15 @@ fn resolve_expr_areas(
 fn range_coercion_collision(book: &Book, areas: &[Area]) -> Option<(String, String)> {
     let mut seen: BTreeMap<u64, BTreeSet<(bool, String)>> = BTreeMap::new();
     for &area in areas {
+        if area.top == 0
+            || area.left == 0
+            || area.top > area.bottom
+            || area.left > area.right
+            || area.bottom > MAX_ROW
+            || area.right > MAX_COLUMN
+        {
+            continue;
+        }
         let g = &book.grids[area.sheet];
         for (&(_, col), val) in g.numbers.range((area.top, 0)..=(area.bottom, MAX_COLUMN)) {
             if (area.left..=area.right).contains(&col)
@@ -1764,7 +1777,7 @@ fn resolve_direct_criteria_areas(
     let token =
         (tokens.len() == 1 && tokens[0].0.is_none() && tokens[0].1.eq_ignore_ascii_case(trimmed))
             .then(|| &tokens[0])?;
-    let areas = book.name_areas(&book.named, sheet, token);
+    let areas = book.name_areas(&book.plain_names, sheet, token);
     (!areas.is_empty()).then(|| areas.to_vec())
 }
 
@@ -1784,6 +1797,39 @@ fn push_coercion_finding(
     }
 }
 
+fn is_plain_cell_ref(expr: &str) -> bool {
+    let cell = if let Some(rest) = expr.strip_prefix('\'') {
+        let mut iter = rest.char_indices().peekable();
+        let mut after_quote = None;
+        while let Some((idx, c)) = iter.next() {
+            if c == '\'' {
+                if iter.peek().is_some_and(|&(_, next)| next == '\'') {
+                    iter.next();
+                } else {
+                    after_quote = Some(&rest[idx + 1..]);
+                    break;
+                }
+            }
+        }
+        let Some(tail) = after_quote.and_then(|s| s.strip_prefix('!')) else {
+            return false;
+        };
+        tail
+    } else if let Some((sheet, tail)) = expr.split_once('!') {
+        if sheet.is_empty()
+            || !sheet
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+        {
+            return false;
+        }
+        tail
+    } else {
+        expr
+    };
+    !cell.is_empty() && cell.chars().all(|c| c.is_ascii_alphanumeric() || c == '$')
+}
+
 fn check_ifs_coercion(
     book: &Book,
     ctx: &CellCtx<'_>,
@@ -1793,10 +1839,11 @@ fn check_ifs_coercion(
 ) {
     for (range_i, crit_i) in ifs_criteria_pairs(name, args.len()) {
         let crit = args[crit_i].trim();
-        let collision =
+        let collision = || {
             resolve_direct_criteria_areas(book, args[range_i], ctx.f.origin, ctx.at, ctx.sheet)
                 .as_deref()
-                .and_then(|areas| range_coercion_collision(book, areas));
+                .and_then(|areas| range_coercion_collision(book, areas))
+        };
         if let Some(lit) = unquote_string_literal(crit) {
             if !lit.starts_with('<')
                 && !lit.starts_with('>')
@@ -1806,11 +1853,11 @@ fn check_ifs_coercion(
                     "formula trap: {} uses {name} with numeric-looking string criterion {crit}, which Excel coerces to a number (potential identifier coercion risk)",
                     ctx.place
                 );
-                push_coercion_finding(out, &ctx.place, name, collision, Some(potential));
+                push_coercion_finding(out, &ctx.place, name, collision(), Some(potential));
             }
         } else if excel_numeric_key(crit).is_some() {
-            push_coercion_finding(out, &ctx.place, name, collision, None);
-        } else if !crit.contains('(') && !crit.contains('&') && !crit.contains('"') {
+            push_coercion_finding(out, &ctx.place, name, collision(), None);
+        } else if is_plain_cell_ref(crit) {
             check_ifs_cell_criterion(book, ctx, name, crit, collision, out);
         }
     }
@@ -1821,7 +1868,7 @@ fn check_ifs_cell_criterion(
     ctx: &CellCtx<'_>,
     name: &str,
     crit: &str,
-    collision: Option<(String, String)>,
+    collision: impl FnOnce() -> Option<(String, String)>,
     out: &mut Vec<String>,
 ) {
     let crit_refs = references(crit, ctx.f.origin, ctx.at, Some(ctx.sheet), &book.names);
@@ -1841,10 +1888,10 @@ fn check_ifs_cell_criterion(
                 "formula trap: {} uses {name} with criterion {crit} holding numeric-looking string \"{lbl}\", which Excel coerces to a number (potential identifier coercion risk)",
                 ctx.place
             );
-            push_coercion_finding(out, &ctx.place, name, collision, Some(potential));
+            push_coercion_finding(out, &ctx.place, name, collision(), Some(potential));
         }
     } else if book.grids[a.sheet].numbers.contains_key(&(a.top, a.left)) {
-        push_coercion_finding(out, &ctx.place, name, collision, None);
+        push_coercion_finding(out, &ctx.place, name, collision(), None);
     }
 }
 
@@ -2285,7 +2332,11 @@ mod tests {
         );
         assert_eq!(r("SUM(3:.4)", (2, 2))[0].area, line(0, 3, 1, 4, MAX_COLUMN));
         assert_eq!(r("SUM(3.:4)", (2, 2))[0].area, line(0, 3, 1, 4, MAX_COLUMN));
-        assert_eq!(strip_position_only("ROWS(A1.:.B5)+COLUMNS(A.:B)"), "0+0");
+        assert_eq!(
+            strip_position_only("ROWS(A1.:.B5)+COLUMNS(A.:B)"),
+            "ROWS(A1.:.B5)+COLUMNS(A.:B)"
+        );
+        assert_eq!(strip_position_only("ROWS(A1:B5)+COLUMNS(A:B)"), "0+0");
         for text in [
             "\"A1.:.B2\"",
             "Sales[Cost A1.:.B2]",
@@ -2341,5 +2392,37 @@ mod tests {
         assert_eq!(ifs_criteria_pairs("COUNTIFS", 4), [(0, 1), (2, 3)]);
         assert_eq!(ifs_criteria_pairs("MAXIFS", 5), [(1, 2), (3, 4)]);
         assert!(ifs_criteria_pairs("SUM", 2).is_empty());
+    }
+
+    #[test]
+    fn plain_cell_ref_and_malformed_area_guard() {
+        assert!(is_plain_cell_ref("B1"));
+        assert!(is_plain_cell_ref("Model!$B$1"));
+        assert!(is_plain_cell_ref("'O''Brien'!B1"));
+        assert!(!is_plain_cell_ref("'O''Brien'"));
+        assert!(!is_plain_cell_ref("bad sheet!B1"));
+        assert!(!is_plain_cell_ref("B1>0"));
+        let empty_book = Book {
+            names: vec!["Model".into()],
+            grids: vec![Grid::default()],
+            named: HashMap::new(),
+            plain_names: HashMap::new(),
+            tables: Vec::new(),
+            reads: Vec::new(),
+            dynamic: None,
+        };
+        assert_eq!(
+            range_coercion_collision(
+                &empty_book,
+                &[Area {
+                    sheet: 0,
+                    top: 3,
+                    bottom: 2,
+                    left: 1,
+                    right: 1,
+                }]
+            ),
+            None
+        );
     }
 }
