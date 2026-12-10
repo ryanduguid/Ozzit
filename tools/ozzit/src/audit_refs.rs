@@ -1821,7 +1821,9 @@ fn resolve_direct_criteria_areas(
     let trimmed = expr.trim();
     if is_full_reference(trimmed) {
         let refs = references(trimmed, origin, at, Some(sheet), &book.names);
-        return (refs.len() == 1).then(|| vec![book.resolve(refs[0])]);
+        if refs.len() == 1 {
+            return Some(vec![book.resolve(refs[0])]);
+        }
     }
     let norm = strip_this_book(trimmed);
     let full_name = !norm.is_empty()
