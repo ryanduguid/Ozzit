@@ -12,7 +12,7 @@ type: software
 version: 3.12.0
 date-released: 2026-12-05
 repository-code: "https://github.com/ryanduguid/Ozzit"
-license-url: "https://github.com/ryanduguid/Ozzit/blob/main/LICENSE"
+license-url: "https://github.com/ryanduguid/Ozzit/blob/v3.12.0/LICENSE"
 keywords:
   - Microsoft Excel
   - LAMBDA
