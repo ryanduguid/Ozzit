@@ -435,15 +435,13 @@ enum RichValueKind {
     NonError,
 }
 
-fn rich_error_structs(parts: &Parts) -> Option<std::collections::HashSet<usize>> {
+fn rich_struct_is_error(parts: &Parts) -> Option<Vec<bool>> {
     let bytes = parts.get("xl/richData/rdrichvaluestructure.xml")?;
     let doc = xml_part("xl/richData/rdrichvaluestructure.xml", bytes).ok()?;
     Some(
         doc.descendants()
             .filter(|n| n.tag_name().name() == "s")
-            .enumerate()
-            .filter(|(_, n)| attr(*n, "t") == Some("_error"))
-            .map(|(i, _)| i)
+            .map(|n| attr(n, "t") == Some("_error"))
             .collect(),
     )
 }
@@ -472,15 +470,29 @@ fn xlrichvalue_future_indices(meta_doc: &Document<'_>) -> Option<(usize, Vec<Opt
     Some((type_idx, indices))
 }
 
+fn classify_rv(rv: Node<'_, '_>, struct_is_err: &[bool]) -> Option<RichValueKind> {
+    let s_idx = attr(rv, "s").and_then(|s| s.parse::<usize>().ok())?;
+    match struct_is_err.get(s_idx).copied() {
+        Some(false) => Some(RichValueKind::NonError),
+        Some(true) => Some(RichValueKind::Error(
+            children(rv, "v")
+                .filter_map(|v| v.text().map(str::trim))
+                .find(|t| t.starts_with('#'))
+                .map(str::to_owned),
+        )),
+        None => None,
+    }
+}
+
 /// Resolve 1-based `vm` indices in `xl/metadata.xml` through `XLRICHVALUE`
 /// `futureMetadata`/`rvb/@i` to `xl/richData/rdrichvalue.xml` and
 /// `rdrichvaluestructure.xml`, distinguishing confirmed error rich values from
 /// confirmed non-error rich values (such as `_localImage`).
 fn rich_value_kinds(parts: &Parts) -> HashMap<usize, RichValueKind> {
-    let (Some(meta_b), Some(rv_b), Some(err_structs)) = (
+    let (Some(meta_b), Some(rv_b), Some(struct_is_err)) = (
         parts.get("xl/metadata.xml"),
         parts.get("xl/richData/rdrichvalue.xml"),
-        rich_error_structs(parts),
+        rich_struct_is_error(parts),
     ) else {
         return HashMap::new();
     };
@@ -501,17 +513,7 @@ fn rich_value_kinds(parts: &Parts) -> HashMap<usize, RichValueKind> {
     let rv_kinds: Vec<Option<RichValueKind>> = rv_doc
         .descendants()
         .filter(|n| n.tag_name().name() == "rv")
-        .map(|rv| {
-            let s_idx = attr(rv, "s").and_then(|s| s.parse::<usize>().ok())?;
-            if !err_structs.contains(&s_idx) {
-                return Some(RichValueKind::NonError);
-            }
-            let tok = children(rv, "v")
-                .filter_map(|v| v.text().map(str::trim))
-                .find(|t| t.starts_with('#'))
-                .map(str::to_owned);
-            Some(RichValueKind::Error(tok))
-        })
+        .map(|rv| classify_rv(rv, &struct_is_err))
         .collect();
     let mut out = HashMap::new();
     for (idx, bk) in children(vm_node, "bk").enumerate() {
@@ -776,7 +778,7 @@ mod tests {
         let mut parts = Parts::new();
         parts.insert(
             "xl/metadata.xml".into(),
-            br#"<metadata><metadataTypes count="2"><metadataType name="XLDAPR"/><metadataType name="XLRICHVALUE"/></metadataTypes><futureMetadata name="XLRICHVALUE" count="3"><bk><extLst><ext><rvb i="2"/></ext></extLst></bk><bk><extLst><ext><rvb i="0"/></ext></extLst></bk><bk><extLst><ext><rvb i="1"/></ext></extLst></bk></futureMetadata><valueMetadata count="3"><bk><rc t="1" v="0"/><rc t="2" v="0"/></bk><bk><rc t="2" v="1"/></bk><bk><rc t="2" v="2"/></bk></valueMetadata></metadata>"#.to_vec(),
+            br#"<metadata><metadataTypes count="2"><metadataType name="XLDAPR"/><metadataType name="XLRICHVALUE"/></metadataTypes><futureMetadata name="XLRICHVALUE" count="4"><bk><extLst><ext><rvb i="2"/></ext></extLst></bk><bk><extLst><ext><rvb i="0"/></ext></extLst></bk><bk><extLst><ext><rvb i="1"/></ext></extLst></bk><bk><extLst><ext><rvb i="3"/></ext></extLst></bk></futureMetadata><valueMetadata count="4"><bk><rc t="1" v="0"/><rc t="2" v="0"/></bk><bk><rc t="2" v="1"/></bk><bk><rc t="2" v="2"/></bk><bk><rc t="2" v="3"/></bk></valueMetadata></metadata>"#.to_vec(),
         );
         parts.insert(
             "xl/richData/rdrichvaluestructure.xml".into(),
@@ -784,10 +786,10 @@ mod tests {
         );
         parts.insert(
             "xl/richData/rdrichvalue.xml".into(),
-            br#"<rvData><rv s="0"><v>#SPILL!</v></rv><rv s="1"><v>#not-an-error-alt-text</v></rv><rv s="0"><v>9</v></rv></rvData>"#.to_vec(),
+            br#"<rvData><rv s="0"><v>#SPILL!</v></rv><rv s="1"><v>#not-an-error-alt-text</v></rv><rv s="0"><v>9</v></rv><rv s="99"><v>bad</v></rv></rvData>"#.to_vec(),
         );
         let rich = rich_value_kinds(&parts);
-        let sheet_xml = br#"<worksheet><sheetData><row r="1"><c r="A1" t="e"><v>#REF!</v></c><c r="B1" t="e" vm="2"><v>#VALUE!</v></c><c r="C1" t="e" vm="1"><v>#VALUE!</v></c><c r="D1" t="e" vm="3"><v>#VALUE!</v></c><c r="E1" t="e"><v>#CALC!</v></c><c r="F1" t="n"><v>42</v></c></row></sheetData></worksheet>"#;
+        let sheet_xml = br#"<worksheet><sheetData><row r="1"><c r="A1" t="e"><v>#REF!</v></c><c r="B1" t="e" vm="2"><v>#VALUE!</v></c><c r="C1" t="e" vm="1"><v>#VALUE!</v></c><c r="D1" t="e" vm="3"><v>#VALUE!</v></c><c r="E1" t="e"><v>#CALC!</v></c><c r="F1" t="n"><v>42</v></c><c r="G1" t="e" vm="4"><v>#VALUE!</v></c></row></sheetData></worksheet>"#;
         let doc = xml_part("xl/worksheets/sheet1.xml", sheet_xml).unwrap();
         let found = cached_errors("Model", &doc, &rich);
         assert_eq!(
@@ -797,6 +799,7 @@ mod tests {
                 "cached error: Model!B1 holds #SPILL!",
                 "cached error: Model!C1 holds #VALUE! (rich value error)",
                 "cached error: Model!E1 holds #CALC!",
+                "cached error: Model!G1 holds #VALUE!",
             ]
         );
     }
