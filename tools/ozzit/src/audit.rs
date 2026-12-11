@@ -30,7 +30,7 @@ enum Cell {
 
 pub(crate) struct Sheet {
     pub(crate) name: String,
-    state: String,
+    pub(crate) state: String,
     pub(crate) part: Option<String>,
 }
 
@@ -429,6 +429,117 @@ fn hidden(book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
     out
 }
 
+fn rich_error_structs(parts: &Parts) -> std::collections::HashSet<usize> {
+    parts
+        .get("xl/richData/rdrichvaluestructure.xml")
+        .and_then(|b| xml_part("xl/richData/rdrichvaluestructure.xml", b).ok())
+        .map(|doc| {
+            doc.descendants()
+                .filter(|n| n.tag_name().name() == "s")
+                .enumerate()
+                .filter(|(_, n)| attr(*n, "t") == Some("_error"))
+                .map(|(i, _)| i)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Resolve 1-based `vm` indices in `xl/metadata.xml` to rich-value error labels
+/// from `xl/richData/rdrichvalue.xml` (and `rdrichvaluestructure.xml`), if present.
+fn rich_value_errors(parts: &Parts) -> HashMap<usize, String> {
+    let (Some(meta_bytes), Some(rv_bytes)) = (
+        parts.get("xl/metadata.xml"),
+        parts.get("xl/richData/rdrichvalue.xml"),
+    ) else {
+        return HashMap::new();
+    };
+    let (Ok(meta_doc), Ok(rv_doc)) = (
+        xml_part("xl/metadata.xml", meta_bytes),
+        xml_part("xl/richData/rdrichvalue.xml", rv_bytes),
+    ) else {
+        return HashMap::new();
+    };
+    let error_structs = rich_error_structs(parts);
+    let rv_labels: Vec<Option<String>> = rv_doc
+        .descendants()
+        .filter(|n| n.tag_name().name() == "rv")
+        .map(|rv| {
+            if let Some(tok) = children(rv, "v")
+                .filter_map(|v| v.text().map(str::trim))
+                .find(|t| t.starts_with('#'))
+            {
+                return Some(tok.to_owned());
+            }
+            attr(rv, "s")
+                .and_then(|s| s.parse::<usize>().ok())
+                .filter(|i| error_structs.contains(i))
+                .map(|_| String::new())
+        })
+        .collect();
+    let mut out = HashMap::new();
+    let Some(vm_node) = meta_doc
+        .descendants()
+        .find(|n| n.tag_name().name() == "valueMetadata")
+    else {
+        return out;
+    };
+    for (idx, bk) in children(vm_node, "bk").enumerate() {
+        if let Some(Some(label)) = children(bk, "rc")
+            .next()
+            .and_then(|rc| attr(rc, "v"))
+            .and_then(|v| v.parse::<usize>().ok())
+            .and_then(|rv_idx| rv_labels.get(rv_idx))
+        {
+            out.insert(idx + 1, label.clone());
+        }
+    }
+    out
+}
+
+fn cached_errors(
+    sheet: &str,
+    doc: &Document<'_>,
+    rich_errors: &HashMap<usize, String>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut row = 0;
+    for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
+        row = attr(row_node, "r")
+            .and_then(|r| r.parse().ok())
+            .unwrap_or(row + 1);
+        let mut column = 0;
+        for cell in children(row_node, "c") {
+            let at = attr(cell, "r")
+                .and_then(parse_a1)
+                .unwrap_or((row, column + 1));
+            column = at.1;
+            if attr(cell, "t") != Some("e") {
+                continue;
+            }
+            let fallback = children(cell, "v")
+                .next()
+                .and_then(|v| v.text())
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .unwrap_or("#ERROR");
+            let label = match attr(cell, "vm")
+                .and_then(|v| v.parse::<usize>().ok())
+                .and_then(|vm| rich_errors.get(&vm))
+            {
+                Some(tok) if !tok.is_empty() => tok.clone(),
+                Some(_) => format!("{fallback} (rich value error)"),
+                None => fallback.to_owned(),
+            };
+            out.push(format!(
+                "cached error: {}!{} holds {label}",
+                quoted(sheet),
+                a1(at)
+            ));
+        }
+    }
+    out
+}
+
 /// Every finding for the workbook at `path`, in sheet, link, hidden and
 /// reference-check order.
 pub fn audit(path: &Path) -> Result<Vec<String>> {
@@ -443,6 +554,7 @@ pub fn audit(path: &Path) -> Result<Vec<String>> {
     )?;
     let rels = relationships(&parts, "xl/_rels/workbook.xml.rels")?;
     let sheets = sheets(&book, &rels);
+    let rich_errors = rich_value_errors(&parts);
     let mut out = Vec::new();
     for sheet in &sheets {
         let Some(bytes) = sheet.part.as_ref().and_then(|p| parts.get(p)) else {
@@ -450,6 +562,7 @@ pub fn audit(path: &Path) -> Result<Vec<String>> {
         };
         let doc = xml_part(sheet.part.as_deref().unwrap_or_default(), bytes)?;
         out.extend(overrides(&sheet.name, &cells(&doc)));
+        out.extend(cached_errors(&sheet.name, &doc, &rich_errors));
     }
     let base = path.parent().unwrap_or(Path::new(""));
     out.extend(external_links(&parts, &book, base)?);
@@ -597,6 +710,60 @@ mod tests {
         assert_eq!(
             relative(r#"SUM('O''Brien'!A1.:.B2) & "a""b""c""#, (1, 1)),
             r#"SUM('O''Brien'!R[0]C[0].:.R[1]C[1]) & "a""b""c""#
+        );
+    }
+
+    #[test]
+    fn modern_excel_groupby_pivotby_and_regex_formulas_parse_consistently() {
+        assert_eq!(
+            relative("_xlfn.GROUPBY(A2:A10,B2:B10,SUM,3,1)", (2, 4)),
+            "_xlfn.GROUPBY(R[0]C[-3]:R[8]C[-3],R[0]C[-2]:R[8]C[-2],SUM,3,1)"
+        );
+        assert_eq!(
+            relative("_xlfn.PIVOTBY(A2:A10,B2:B10,C2:C10,PERCENTOF)", (2, 5)),
+            "_xlfn.PIVOTBY(R[0]C[-4]:R[8]C[-4],R[0]C[-3]:R[8]C[-3],R[0]C[-2]:R[8]C[-2],PERCENTOF)"
+        );
+        assert_eq!(
+            relative(r#"_xlfn.REGEXTEST(A2,"^A1:B2$")"#, (2, 3)),
+            r#"_xlfn.REGEXTEST(R[0]C[-2],"^A1:B2$")"#
+        );
+        assert_eq!(
+            relative(r#"_xlfn.REGEXEXTRACT(A2,"[A-Z]{2}[0-9]+")"#, (2, 3)),
+            r#"_xlfn.REGEXEXTRACT(R[0]C[-2],"[A-Z]{2}[0-9]+")"#
+        );
+        assert_eq!(
+            relative(r#"_xlfn.REGEXREPLACE(A2,"B2","C3")"#, (2, 3)),
+            r#"_xlfn.REGEXREPLACE(R[0]C[-2],"B2","C3")"#
+        );
+    }
+
+    #[test]
+    fn cached_errors_detect_standard_and_rich_value_metadata_errors() {
+        let mut parts = Parts::new();
+        parts.insert(
+            "xl/metadata.xml".into(),
+            br#"<metadata><valueMetadata count="2"><bk><rc t="1" v="0"/></bk><bk><rc t="1" v="1"/></bk></valueMetadata></metadata>"#.to_vec(),
+        );
+        parts.insert(
+            "xl/richData/rdrichvaluestructure.xml".into(),
+            br#"<rvStructures><s t="_error"><k n="_SubType" t="i"/></s></rvStructures>"#.to_vec(),
+        );
+        parts.insert(
+            "xl/richData/rdrichvalue.xml".into(),
+            br#"<rvData><rv s="0"><v>#SPILL!</v></rv><rv s="0"><v>9</v></rv></rvData>"#.to_vec(),
+        );
+        let rich = rich_value_errors(&parts);
+        let sheet_xml = br#"<worksheet><sheetData><row r="1"><c r="A1" t="e"><v>#REF!</v></c><c r="B1" t="e" vm="1"><v>#VALUE!</v></c><c r="C1" t="e" vm="2"><v>#VALUE!</v></c><c r="D1" t="e"><v>#CALC!</v></c><c r="E1" t="n"><v>42</v></c></row></sheetData></worksheet>"#;
+        let doc = xml_part("xl/worksheets/sheet1.xml", sheet_xml).unwrap();
+        let found = cached_errors("Model", &doc, &rich);
+        assert_eq!(
+            found,
+            vec![
+                "cached error: Model!A1 holds #REF!",
+                "cached error: Model!B1 holds #SPILL!",
+                "cached error: Model!C1 holds #VALUE! (rich value error)",
+                "cached error: Model!D1 holds #CALC!",
+            ]
         );
     }
 }

@@ -2052,12 +2052,55 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
     out
 }
 
+const DEFINED_NAME_ERROR: &str = r"(?i)(?<![\p{L}\p{N}_.])#(?:REF!|NAME\?)";
+
+/// Defined names whose unquoted formula text contains a broken reference or
+/// unresolved name token (`#REF!` or `#NAME?`), ignoring string literals
+/// `"..."`, apostrophe-quoted sheet names `'...'` and intentional LAMBDA error
+/// returns such as `#VALUE!`, `#NUM!` or `#N/A`.
+fn broken_defined_names(book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
+    let pat = re(DEFINED_NAME_ERROR);
+    let mut out = Vec::new();
+    for node in book
+        .descendants()
+        .filter(|n| n.tag_name().name() == "definedName")
+    {
+        let Some(text) = node.text() else {
+            continue;
+        };
+        let mut unquoted = String::with_capacity(text.len());
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            if c == '"' || c == '\'' {
+                let _ = read_quoted(c, &mut chars);
+                unquoted.push(' ');
+            } else {
+                unquoted.push(c);
+            }
+        }
+        if let Ok(Some(m)) = pat.find(&unquoted) {
+            let scope = attr(node, "localSheetId")
+                .and_then(|i| i.parse::<usize>().ok())
+                .and_then(|i| sheets.get(i))
+                .map(|s| format!(" (sheet {})", s.name))
+                .unwrap_or_default();
+            out.push(format!(
+                "broken defined name: {}{scope} contains {}",
+                attr(node, "name").unwrap_or_default(),
+                m.as_str()
+            ));
+        }
+    }
+    out
+}
+
 /// Every reference-check finding, in names, checks, rows, cycles, traps and
 /// Data Table order.
 pub(crate) fn findings(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
     let model = read_book(parts, book, sheets);
     let mut out = unused_names(parts, book, sheets);
     out.extend(shadowed_names(book, sheets));
+    out.extend(broken_defined_names(book, sheets));
     match &model.dynamic {
         Some(cell) => out.push(format!(
             "not checked for buried checks or unlinked rows: {cell} uses INDIRECT or OFFSET, so what reads a cell is not known"
@@ -2070,15 +2113,24 @@ pub(crate) fn findings(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> 
     out.extend(circular(&model));
     out.extend(formula_traps(&model));
     out.extend(data_table_hazards(&model));
-    let iterative = book
-        .descendants()
-        .find(|n| n.tag_name().name() == "calcPr")
-        .and_then(|n| attr(n, "iterate"))
-        .is_some_and(|v| matches!(v, "1" | "true"));
-    if iterative {
-        out.push(
-            "iterative calculation is on, so Excel does not warn of a circular reference".into(),
-        );
+    if let Some(calc_pr) = book.descendants().find(|n| n.tag_name().name() == "calcPr") {
+        if attr(calc_pr, "iterate").is_some_and(|v| matches!(v, "1" | "true")) {
+            out.push(
+                "iterative calculation is on, so Excel does not warn of a circular reference"
+                    .into(),
+            );
+        }
+        match attr(calc_pr, "calcMode") {
+            Some("manual") => {
+                out.push("calculation mode is manual, so cached formula values may be stale".into())
+            }
+            Some("autoNoTable") if model.grids.iter().any(|g| !g.data_tables.is_empty()) => {
+                out.push(
+                    "calculation mode is automatic except for data tables, so What-If Data Table values may be stale".into(),
+                );
+            }
+            _ => {}
+        }
     }
     out
 }
@@ -2461,6 +2513,108 @@ mod tests {
                 }]
             ),
             None
+        );
+    }
+
+    #[test]
+    fn broken_defined_names_flags_errors_and_ignores_quoted_text() {
+        let book_xml = br##"<workbook><definedNames>
+            <definedName name="DeadRef">Model!#REF!</definedName>
+            <definedName name="LocalErr" localSheetId="0">#NAME?+1</definedName>
+            <definedName name="LambdaGuard">_xlfn.LAMBDA(x,IF(x&lt;0,#VALUE!,x))</definedName>
+            <definedName name="SlicerBuiltin">#N/A</definedName>
+            <definedName name="QuotedLiteral">"#REF! is ok"</definedName>
+            <definedName name="QuotedSheet">'#REF! Sheet'!$A$1</definedName>
+            <definedName name="GoodRef">Model!$A$1</definedName>
+            <definedName name="EmptyName"></definedName>
+        </definedNames></workbook>"##;
+        let book = xml_part("xl/workbook.xml", book_xml).unwrap();
+        let sheet_list = vec![Sheet {
+            name: "Model".into(),
+            state: "visible".into(),
+            part: Some("xl/worksheets/sheet1.xml".into()),
+        }];
+        let found = broken_defined_names(&book, &sheet_list);
+        assert_eq!(
+            found,
+            vec![
+                "broken defined name: DeadRef contains #REF!",
+                "broken defined name: LocalErr (sheet Model) contains #NAME?",
+            ]
+        );
+    }
+
+    #[test]
+    fn calc_mode_manual_and_autonotable_checks() {
+        let sheet_list = vec![Sheet {
+            name: "Model".into(),
+            state: "visible".into(),
+            part: Some("xl/worksheets/sheet1.xml".into()),
+        }];
+        let plain_sheet = br#"<worksheet><sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData></worksheet>"#;
+        let dt_sheet = br#"<worksheet><sheetData><row r="2"><c r="B2"><f t="dataTable" ref="B2:C3" dt2D="1" r1="A1" r2="A2"/><v>1</v></c></row></sheetData></worksheet>"#;
+
+        let mut parts_plain = Parts::new();
+        parts_plain.insert("xl/worksheets/sheet1.xml".into(), plain_sheet.to_vec());
+
+        let manual_book = xml_part(
+            "xl/workbook.xml",
+            br#"<workbook><calcPr calcMode="manual"/></workbook>"#,
+        )
+        .unwrap();
+        assert!(
+            findings(&parts_plain, &manual_book, &sheet_list)
+                .iter()
+                .any(|f| f.contains("calculation mode is manual"))
+        );
+
+        let auto_no_table_book = xml_part(
+            "xl/workbook.xml",
+            br#"<workbook><calcPr calcMode="autoNoTable"/></workbook>"#,
+        )
+        .unwrap();
+        assert!(
+            !findings(&parts_plain, &auto_no_table_book, &sheet_list)
+                .iter()
+                .any(|f| f.contains("automatic except for data tables"))
+        );
+
+        let mut parts_dt = Parts::new();
+        parts_dt.insert("xl/worksheets/sheet1.xml".into(), dt_sheet.to_vec());
+        assert!(
+            findings(&parts_dt, &auto_no_table_book, &sheet_list)
+                .iter()
+                .any(|f| f.contains("automatic except for data tables"))
+        );
+    }
+
+    #[test]
+    fn modern_excel_groupby_pivotby_and_regex_references_parse_cleanly() {
+        let a = |top, left, bottom, right| Area {
+            sheet: 0,
+            top,
+            left,
+            bottom,
+            right,
+        };
+        let r = |f: &str| {
+            references(f, (2, 4), (2, 4), Some(0), &sheets())
+                .into_iter()
+                .map(|x| x.area)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            r("_xlfn.GROUPBY(A2:A10,B2:B10,SUM,3,1)"),
+            vec![a(2, 1, 10, 1), a(2, 2, 10, 2)]
+        );
+        assert_eq!(
+            r("_xlfn.PIVOTBY(A2:A10,B2:B10,C2:C10,PERCENTOF)"),
+            vec![a(2, 1, 10, 1), a(2, 2, 10, 2), a(2, 3, 10, 3)]
+        );
+        assert_eq!(r(r#"_xlfn.REGEXTEST(A2,"^B2:C9$")"#), vec![a(2, 1, 2, 1)]);
+        assert_eq!(
+            r(r#"_xlfn.REGEXREPLACE(A2,"B2","C3")"#),
+            vec![a(2, 1, 2, 1)]
         );
     }
 }
