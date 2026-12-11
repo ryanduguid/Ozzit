@@ -2069,9 +2069,20 @@ fn broken_defined_names(book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
             continue;
         };
         let mut unquoted = String::with_capacity(text.len());
+        let mut depth = 0usize;
         let mut chars = text.chars().peekable();
         while let Some(c) = chars.next() {
-            if c == '"' || c == '\'' {
+            if depth > 0 || c == '[' {
+                match c {
+                    '\'' => {
+                        chars.next();
+                    }
+                    '[' => depth += 1,
+                    ']' => depth -= 1,
+                    _ => {}
+                }
+                unquoted.push(' ');
+            } else if c == '"' || c == '\'' {
                 let _ = read_quoted(c, &mut chars);
                 unquoted.push(' ');
             } else {
@@ -2521,6 +2532,7 @@ mod tests {
         let book_xml = br##"<workbook><definedNames>
             <definedName name="DeadRef">Model!#REF!</definedName>
             <definedName name="LocalErr" localSheetId="0">#NAME?+1</definedName>
+            <definedName name="BracketEscape">SUM(Table1['#A],#REF!,Table1['#B])</definedName>
             <definedName name="LambdaGuard">_xlfn.LAMBDA(x,IF(x&lt;0,#VALUE!,x))</definedName>
             <definedName name="SlicerBuiltin">#N/A</definedName>
             <definedName name="QuotedLiteral">"#REF! is ok"</definedName>
@@ -2540,6 +2552,7 @@ mod tests {
             vec![
                 "broken defined name: DeadRef contains #REF!",
                 "broken defined name: LocalErr (sheet Model) contains #NAME?",
+                "broken defined name: BracketEscape contains #REF!",
             ]
         );
     }
