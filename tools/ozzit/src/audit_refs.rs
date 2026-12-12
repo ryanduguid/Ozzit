@@ -2586,11 +2586,7 @@ mod tests {
             br#"<workbook><calcPr calcMode="autoNoTable"/></workbook>"#,
         )
         .unwrap();
-        assert!(
-            !findings(&parts_plain, &auto_no_table_book, &sheet_list)
-                .iter()
-                .any(|f| f.contains("automatic except for data tables"))
-        );
+        assert!(findings(&parts_plain, &auto_no_table_book, &sheet_list).is_empty());
 
         let mut parts_dt = Parts::new();
         parts_dt.insert("xl/worksheets/sheet1.xml".into(), dt_sheet.to_vec());

@@ -802,5 +802,9 @@ mod tests {
                 "cached error: Model!G1 holds #VALUE!",
             ]
         );
+        parts.insert("xl/metadata.xml".into(), b"<metadata/>".to_vec());
+        assert!(rich_value_kinds(&parts).is_empty());
+        parts.insert("xl/metadata.xml".into(), b"<broken".to_vec());
+        assert!(rich_value_kinds(&parts).is_empty());
     }
 }
