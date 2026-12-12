@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.13.0, 12 December 2026, workbook audit upgrades
+
+Cut on 12 December 2026 from the changes on `main` since v3.12.0. The workbook remains at 185 functions and 6 named help tables; this release expands `ozzit audit` and the Ozzit skill and workbook guides.
+
+### Added
+
+- `ozzit audit` recognises `TRIMRANGE` trim references (`.:.`, `.:` and `:.`) across relative, absolute, mixed, sheet-qualified, quoted-sheet, full-row and full-column ranges, preserving trim operators in pattern normalisation whilst bounding graph expansion.
+- `ozzit audit` adds conservative formula-trap diagnostics for `*IF`/`*IFS` identifier coercion (distinguishing observed numeric-text collisions from numeric-looking equality criteria), calculated-value arrays passed to `*IF`/`*IFS` range arguments, 3-argument `VLOOKUP`, standalone `_xlfn.SINGLE(TAKE/DROP(...))` on ranges, sheet-scoped `definedName` shadowing of workbook names and What-If Data Table (`<f t="dataTable">`) input and axis dependency hazards.
+- `ozzit audit` detects cached formula errors (`t="e"` and Excel 365 `XLRICHVALUE` error structures via `futureMetadata`/`rvb/@i` indirection whilst skipping confirmed non-error rich values), broken defined names (`#REF!` and `#NAME?` outside string literals and structured-reference bracket escapes without flagging `LAMBDA` guards) and manual calculation mode (always flagging `calcMode="manual"`, and flagging `calcMode="autoNoTable"` when What-If Data Tables are present).
+- `ozzit audit` parser coverage includes `_xlfn.GROUPBY`, `_xlfn.PIVOTBY` and `_xlfn.REGEX*` formulas.
+- `skills/ozzit/SKILL.md`, `docs/workbook-use.md` and `docs/valuation-and-sensitivity.md` document copy-cell versus sheet-copy name shadowing, formula guardrails, Excel Copilot managed OneDrive skills, grounded calculation provenance, untrusted workbook `rules`/`.Rules` sheets and observed eager evaluation in `LET`/`IFS`/`SWITCH`.
+
 ## v3.12.0, 5 December 2026, meal entertainment
 
 Cut on 5 December 2026 from the changes on `main` since v3.11.0. It takes the library
