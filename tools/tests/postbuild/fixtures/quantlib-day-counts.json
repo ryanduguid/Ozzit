@@ -30,10 +30,10 @@
       "start": "2024-02-29",
       "following": "2024-02-29",
       "fractions": {
-        "1": 0.0,
-        "2": 0.0,
-        "3": 0.0,
-        "4": 0.0
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0
       }
     },
     {
@@ -74,10 +74,10 @@
       "start": "2024-01-01",
       "following": "2025-01-01",
       "fractions": {
-        "1": 1.0,
+        "1": 1,
         "2": 1.0166666666666666,
         "3": 1.0027397260273974,
-        "4": 1.0
+        "4": 1
       }
     },
     {
@@ -151,10 +151,10 @@
       "start": "2023-07-01",
       "following": "2026-07-01",
       "fractions": {
-        "1": 3.0,
+        "1": 3,
         "2": 3.0444444444444443,
         "3": 3.0027397260273974,
-        "4": 3.0
+        "4": 3
       }
     },
     {
@@ -206,10 +206,10 @@
       "start": "1901-01-01",
       "following": "1902-01-01",
       "fractions": {
-        "1": 1.0,
+        "1": 1,
         "2": 1.0138888888888888,
-        "3": 1.0,
-        "4": 1.0
+        "3": 1,
+        "4": 1
       }
     },
     {
@@ -259,13 +259,13 @@
       "case_id": "full_leap_year",
       "method": "3",
       "alternative": "Actual365Fixed(NoLeap)",
-      "fraction": 1.0
+      "fraction": 1
     },
     {
       "case_id": "full_leap_year",
       "method": "3",
       "alternative": "ActualActual(ISDA)",
-      "fraction": 1.0
+      "fraction": 1
     },
     {
       "case_id": "split_common_leap",
@@ -277,8 +277,8 @@
   "ozzit_base": "8a0d807b5a92051707dafe10c800cafa6b57437e",
   "absolute_tolerance": 1e-12,
   "excel": {
-    "excel": "16.0 build 20729",
-    "workbook_sha256": "876c0740e56c2044a50cdcbcfb2025ced4fb232726dce71a4e6eacaef194ab82",
+    "excel": "16.0 build 20625",
+    "workbook_sha256": "c95fdd4f8d251096a2c537f52efb1deb040d60e67ffe6c6e01e089a3656ad673",
     "results": {
       "zero_leap_day_1": [
         [
@@ -644,7 +644,7 @@
     "cases_sha256": "a1cf3093945895eb4011a6257bddf2e4ecd7709bfa7953cdb633eadf84b1977a",
     "helper_sha256": "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
     "evidence_helper_sha256": "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-    "evaluated_at_utc": "2026-12-04T22:50:07.4376990Z"
+    "evaluated_at_utc": "2026-12-12T02:19:56.0943814Z"
   },
   "scope": "First period of two supplied boundary dates, APR=1, explicit convention, default EndDates. Subsequent inferred periods and other timeline behaviour are not qualified.",
   "max_abs_difference": 4.163336342344337e-17
