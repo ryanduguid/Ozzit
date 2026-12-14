@@ -1,4 +1,4 @@
-# Copyright 2026 Ryan Duguid
+﻿# Copyright 2026 Ryan Duguid
 # SPDX-License-Identifier: Apache-2.0
 
 # End-to-end check of ozzit.xlsx in a real Excel calculation engine.
@@ -1390,6 +1390,9 @@ Same 'BonusWithholding: Method A ignores cents on earnings and bonus' "TEXTJOIN(
 Same 'BonusWithholding: Method A shorter 4-week period' "TEXTJOIN(`",`",FALSE,$bw(1400, 900, $s2, `"W`", `"A`", 4))" '267,288,555'
 Same 'BonusWithholding: Method A zero bonus' "TEXTJOIN(`",`",FALSE,$bw(1400, 0, $s2))" '267,0,267'
 Same 'BonusWithholding: Method A 47% cap hit on small bonus across bracket jump' "TEXTJOIN(`",`",FALSE,$bw(3652, 52, $s2, `"W`", `"A`"))" '1061,24,1085'
+Same 'BonusWithholding: Method A 47% cap exact on $4,300 (no binary64 $1 truncation)' "TEXTJOIN(`",`",FALSE,$bw(3652, 4300, $s2, `"W`", `"A`", 2))" '1061,2021,3082'
+Same 'BonusWithholding: Method B(ii) Step 11 keeps monthly .33-cent rule ($2,331.33 -> 117)' "TEXTJOIN(`",`",FALSE,$bw(2331.33, 0, $s2, `"M`", `"B(ii)`"))" '117,0,117'
+Same 'BonusWithholding: BasePay + Step3 >= 1E10 returns clean refusal instead of #VALUE!' "LET(x, $bw(9999999999, 5200, $s2, `"W`", `"A`"), $one)" "PAYGWithholding$L needs each payment to be a number from 0 to under 10,000,000,000 in whole cents, or blank."
 Same 'BonusWithholding: ATO Example 3 Laura Method B(ii) fortnightly ($1,800 + $2,480)' "TEXTJOIN(`",`",FALSE,$bw(1800, 2480, $s2, `"F`", `"B(ii)`", , 1800, 0, 0))" '212,780,992'
 Same 'BonusWithholding: ATO Example 4 Bradley Method B(ii) monthly ($7,000 + $8,800)' "TEXTJOIN(`",`",FALSE,$bw(7000, 8800, $s2, `"M`", `"B(ii)`", , 7000))" '1452,2808,4260'
 Same 'BonusWithholding: Method B(ii) default AverageEarnings equals Earnings' "TEXTJOIN(`",`",FALSE,$bw(1800, 2480, $s2, `"F`", `"B(ii)`"))" '212,780,992'
