@@ -34,6 +34,18 @@ The same scope note is embedded as NOTES! rows in the `oz.GSTAddλ` and `oz.GSTE
 
 Coefficients is the table for the payee's scale, copied from the schedule's coefficients page: 3 columns of weekly earnings 'less than', a and b, with the bounds rising and only the last, '& over' row repeating the bound above it, and a row the schedule gives no coefficients for entered as 0 and 0. Each payment must be a number from 0 to under 10,000,000,000 in whole cents: a fraction of a cent, which the schedule does not deal with, returns a message. A payment within a thousandth of a cent of a whole cent, as binary arithmetic leaves a sum of cents, counts as that cent; a payment further off returns a message even when it comes from arithmetic on whole cents, such as a small difference of 2 very large sums, so round such a payment to the cent first. The function does not choose the scale, apply tax offsets, the Medicare levy adjustment or the extra withholding for 53 or 27 pays, and does not do scale 4 (no TFN) or payments to working holiday makers (Schedule 15). The native self-test checks it against every row of the schedule's withholding amounts sample data for scales 1, 2, 3, 5 and 6, and against the schedule's 3 worked examples before their offsets and levy adjustments. Recheck the schedule each year: the ATO reissues it when rates change.
 
+### Bonus and additional payment withholding
+
+`oz.BonusWithholdingλ(Earnings, Bonus, Coefficients, [Period], [Method], [Periods], [AverageEarnings], [PriorAdditional], [PriorWithheld])` applies the ATO's [Schedule 5 – Tax table for back payments, commissions, bonuses and similar payments](https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments) (NAT 3348, published 17 June 2026, read 15 December 2026), reusing `oz.PAYGWithholdingλ` and the caller's Schedule 1 coefficient table. It returns a 3-column row: regular PAYG withholding, bonus PAYG withholding and total PAYG withholding for the current pay period.
+
+- `Period` is `"W"` (52 pay periods, default), `"F"` (26) or `"M"` (12). Quarterly is refused because Schedule 5 defines 52 weekly, 26 fortnightly or 12 monthly pay periods.
+- `Method` is `"A"` (default) or `"B(ii)"`. In Method A, optional `Periods` allows a shorter whole number of pay periods for a bonus or commission relating to a defined period under 12 months. In Method B(ii), optional `AverageEarnings`, `PriorAdditional` and `PriorWithheld` model year-to-date averaging across multiple additional payments.
+- Both methods cap bonus withholding at 47% of `Bonus`, treat negative results as nil and ignore cents on steps 1, 3 and final bonus withholding. Study and training loan withholding (Schedule 8), Method B(i) period-by-period back pay, variations and working holiday makers (Schedule 15) are outside scope.
+
+### Bonus pool allocation
+
+`oz.BonusPoolλ(Pool, Weights, [Modifiers])` allocates `Pool` (in whole cents) across 1D `Weights` (multiplied elementwise by optional `Modifiers` of the same shape) using the largest-remainder (Hamilton) method in whole cents. Each share is floored to the cent and the remaining cents are assigned one each in descending order of fractional remainder, breaking ties by input order. Allocated amounts always sum to `Pool` to the exact cent, a zero effective weight receives 0 and row or column orientation is preserved.
+
 ## Capital gains
 
 `oz.CGTParcelsλ(Parcels, Sales)` matches sales of one class of shares or units to the parcels bought, first in, first out, and `oz.NetCapitalGainλ(IncomeYear, Gains, [Discountable], [Losses], [PriorLosses], [Entity])` works out the year's net capital gain from the result and any other gains and losses. Both read the [Income Tax Assessment Act 1997](https://www.legislation.gov.au/C2004A05138/2026-05-21/2026-05-21/text/original/pdf/3) as compilation 264 (21 May 2026) gives it, read on 22 November 2026.
@@ -52,6 +64,15 @@ Both stop at 30 June 2027: the [Treasury Laws Amendment (Tax Reform No. 1) Act 2
 - `Resident` defaults to TRUE; FALSE or 0 means a foreign resident.
 - 2027-28 and later are refused as a support boundary, although Schedule 7 already sets 14% for the first resident band from 2027-28: the ATO lists no rates for them yet, and the [Treasury Laws Amendment (Tax Reform No. 1) Act 2026](https://www.legislation.gov.au/C2026A00049/asmade/text) adds extra income tax on capital gains (Division 119) for CGT events from 1 July 2027.
 - It leaves out the Medicare levy and surcharge, tax offsets, the pro-rated tax-free threshold of a part-year resident, working holiday makers' rates, minors' unearned income and special income components such as averaging.
+
+### Individual tax total
+
+`oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` wraps `oz.IncomeTaxλ` with the general 2% Medicare levy (*Medicare Levy Act 1986* s 6), Medicare levy surcharge (ATO [QC49961](https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates), last updated 22 June 2026, read 15 December 2026) and compulsory study and training loan repayment (ATO [QC16176](https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates), last updated 30 June 2026, read 15 December 2026) for 2024-25 to 2026-27 (`2025` to `2027`). It returns a 2-column table with each named component and `Total`, unrounded.
+
+- Foreign residents pay 0 Medicare levy and 0 MLS.
+- MLS thresholds for 2024-25, 2025-26 and 2026-27 are single `$97,000 / $113,000 / $151,000`, `$101,000 / $118,000 / $158,000` and `$105,000 / $123,000 / $164,000`, doubled for families plus `$1,500` per MLS dependent child after the first, at 1%, 1.25% and 1.5% of `MLSBase` (taxable income plus reportable fringe benefits and net FTDT amount). Pass `SurchargeIncome` from `oz.IncomeTestλ("surcharge", ...)` when income test add-backs apply.
+- Compulsory HELP repayments use the 2024-25 whole-of-income table (19 bands from `$54,435`) and the marginal tables for 2025-26 (`$67,000 / $125,000 / $179,285`) and 2026-27 (`$69,528 / $129,717 / $186,050`). Pass `RepaymentIncome` from `oz.IncomeTestλ("repayment", ...)` when income test add-backs apply.
+- Arithmetic only: leaves out Medicare levy low-income reductions (2026-27 thresholds are not yet legislated), Medicare exemptions, part-year residency or hospital cover, tax offsets and HELP debt balance caps.
 
 ## Division 7A minimum yearly repayment
 
