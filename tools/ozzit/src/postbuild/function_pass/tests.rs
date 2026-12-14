@@ -432,16 +432,5 @@ fn termination_pay_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn meal_entertainment_pass_reproduces_the_published_financial_module() {
-    let spec = &SPECS[26];
-    let current = std::fs::read_to_string(root().join("src/Financial.txt")).unwrap();
-    let base = without(spec, "Financial", &current, true);
-    // src/Financial.txt from the 183-function release base at 8c1e358c.
-    assert_eq!(
-        crate::common::sha256_hex(base.as_bytes()),
-        "de27fa5337f9bad8a786488c5184e8e4617329876924126f79a8f4d605880a7d"
-    );
-    assert_eq!(
-        add_to_src(spec, &tables(spec), "Financial", &base).unwrap(),
-        current
-    );
+    reproduces_the_financial_module(&SPECS[26]);
 }

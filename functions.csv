@@ -7,6 +7,7 @@ oz.ATOTurnoverλ,Ratios,,"ATOTurnoverλ(OtherSales, TotalBusinessIncome)",Turnov
 oz.AboutDatesλ,Dates,nabla.d.Aboutλ,AboutDatesλ,Displays this module's repository URL and function list
 oz.AboutDebtλ,Debt,,AboutDebtλ,Displays this module's repository URL and function list
 oz.AboutEssentialsλ,Essentials,nabla.e.Aboutλ,AboutEssentialsλ,Displays this module's repository URL and function list
+oz.AboutFinancialMoreλ,Financial,,AboutFinancialMoreλ,Displays the second half of the Financial module's function list
 oz.AboutFinancialλ,Financial,nabla.f.Aboutλ,AboutFinancialλ,Displays this module's repository URL and function list
 oz.AboutRatiosλ,Ratios,nabla.r.Aboutλ,AboutRatiosλ,Displays this module's repository URL and function list
 oz.AboutUtilitiesλ,Utilities,nabla.u.Aboutλ,AboutUtilitiesλ,Displays this module's repository URL and function list

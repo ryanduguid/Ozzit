@@ -31,7 +31,10 @@ fn calls_in_source() -> Calls {
             .collect::<String>();
         let callees = findall(NAME, &code)
             .into_iter()
-            .filter(|word| word != name && definitions.contains_key(word))
+            .filter(|word| {
+                let bare = word.strip_prefix("oz.").unwrap_or(word.as_str());
+                bare != name && definitions.contains_key(bare)
+            })
             .collect::<BTreeSet<_>>();
         if !callees.is_empty() {
             calls.insert(name.clone(), callees);
@@ -46,7 +49,7 @@ fn calls_on_the_page(page: &str) -> Calls {
         .split_once("under the names the definition uses: ")
         .expect("the list of callees")
         .1;
-    let list = list.split_once('.').expect("the end of the list").0;
+    let list = list.split_once(". ").expect("the end of the list").0;
     let mut calls = Calls::new();
     for clause in list.split(';') {
         let (callers, callees) = clause

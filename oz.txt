@@ -1582,7 +1582,7 @@ RangeToDAEλ = LAMBDA(
 /*  FUNCTION NAME:  AboutFinancialλ
     DESCRIPTION:*//**Displays this module's repository URL and function list*/
 
-AboutFinancialλ = TRIM(TEXTSPLIT(
+AboutFinancialλ = VSTACK(TRIM(TEXTSPLIT(
     "ABOUT:→Ozzit's Financial Models module. Suggested module name: oz¶" &
     "VERSION:→6 Sep 2026¶" &
     "REPOSITORY:→https://github.com/ryanduguid/Ozzit ¶" &
@@ -1621,7 +1621,27 @@ AboutFinancialλ = TRIM(TEXTSPLIT(
     "VDBλ→Variable declining balance depreciation for one asset or asset class¶" & 
                                            "DiminishingValueλ→Diminishing-balance depreciation schedule at 200% of straight-line. A modelling schedule, not a tax calculation.¶" & 
                                            "PrimeCostλ→Straight-line depreciation schedule for one asset or class, in whole years. A modelling schedule, not a tax calculation.¶" & 
-                                           "→¶" & 
+                                           "→",
+    "→","¶"
+    )),
+    DROP(oz.AboutFinancialMoreλ, 8)
+);
+
+
+
+
+/*  FUNCTION NAME:  AboutFinancialMoreλ
+    DESCRIPTION:*//**Displays the second half of the Financial module's function list*/
+
+AboutFinancialMoreλ = TRIM(TEXTSPLIT(
+    "ABOUT:→Ozzit's Financial Models module (continued). Suggested module name: oz¶" &
+    "VERSION: →14 Dec 2026¶" &
+    "REPOSITORY: →https://github.com/ryanduguid/Ozzit¶" &
+    "WEBSITE: →https://github.com/ryanduguid/Ozzit¶" &
+    "→¶" &
+    "FUNCTION →DESCRIPTION¶" &
+    "AboutFinancialMoreλ→Produces this table¶" &
+    "→¶" &
                                            "AUSTRALIAN TAX→¶" & 
                                            "GSTAddλ            →Adds GST to one or more GST-exclusive amounts.¶" &
                                            "MarginSchemeGSTλ   →Margin scheme GST: 1/11 of the consideration less margin base, nil for none¶" & 

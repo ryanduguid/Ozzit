@@ -135,7 +135,7 @@ fn every_function_is_listed_in_an_about_table() {
     // are listed with the function they check.
     let mut listed = BTreeSet::new();
     for (_, text) in modules() {
-        for table in findall(r"(?ms)^About\w+λ\s*=\s*TRIM\(.*?\);$", &text) {
+        for table in findall(r"(?ms)^About\w+λ\s*=\s*(?:TRIM|VSTACK)\(.*?\);$", &text) {
             listed.extend(findall(r#""(\w+λ)\s*→"#, &table));
         }
     }
