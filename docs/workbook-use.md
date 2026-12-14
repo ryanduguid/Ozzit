@@ -44,12 +44,15 @@ The workbook tracked in this repository is the candidate the gates below run aga
    single-module way. The workbook is the authority for the `oz.` names.
    `src/` is for reading, diffing, and pasting a single definition into Name
    Manager, where the name is yours to choose. A pasted definition stands alone
-   except for 6 that call other functions by name; define their callees first,
-   under the names the definition uses: `Depreciateλ` calls `Allocateλ`, `DBλ`,
+   except for 7 that call other definitions by name; define their callees first,
+   under the names the definition uses: `AboutFinancialλ` calls
+   `oz.AboutFinancialMoreλ`; `Depreciateλ` calls `Allocateλ`, `DBλ`,
    `DDBλ`, `DiminishingValueλ`, `PeriodDiffλ`, `PrimeCostλ`, `SLNλ`, `SYDλ` and
    `VDBλ`; `LeaseScheduleλ` and `LeaseRemeasureλ` call `LeaseLiabilityλ`;
    `HPScheduleλ` calls `PeriodRateλ` and `LevelPaymentλ`; `FinanceCompareλ` calls
-   `PeriodRateλ`; and `DebtSculptVariableLRVλ` calls `InterestLRVλ`. To change a function, edit its
+   `PeriodRateλ`; and `DebtSculptVariableLRVλ` calls `InterestLRVλ`. Because
+   `AboutFinancialλ` references `oz.AboutFinancialMoreλ` inside `DROP`, keep
+   the `oz.` prefix on that name unless you edit the formula. To change a function, edit its
    definition in `src/` and follow the run order in `tools/postbuild/README.md`:
    `ozzit compile_sources` renders it into the stored form and writes it over the
    defined name that ships, `ozzit build_module` rebuilds `oz.txt`,
