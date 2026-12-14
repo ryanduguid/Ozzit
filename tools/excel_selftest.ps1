@@ -1,4 +1,4 @@
-﻿# Copyright 2026 Ryan Duguid
+# Copyright 2026 Ryan Duguid
 # SPDX-License-Identifier: Apache-2.0
 
 # End-to-end check of ozzit.xlsx in a real Excel calculation engine.
