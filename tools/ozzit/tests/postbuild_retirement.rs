@@ -12,7 +12,7 @@ use ozzit::{
 use std::{path::Path, process::Command};
 
 const STRINGS: &str = "xl/sharedStrings.xml";
-const OLD_LABELS: [&str; 34] = [
+const OLD_LABELS: [&str; 35] = [
     "Version 20 August 2026    -    130 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 16 September 2026    -    133 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 16 September 2026    -    137 functions    -    Microsoft 365 or Excel 2024 and later",
@@ -47,6 +47,7 @@ const OLD_LABELS: [&str; 34] = [
     "Version 4 December 2026    -    183 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 5 December 2026    -    183 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 5 December 2026    -    185 functions    -    Microsoft 365 or Excel 2024 and later",
+    "Version 12 December 2026    -    185 functions    -    Microsoft 365 or Excel 2024 and later",
 ];
 fn label(functions: usize) -> String {
     format!(

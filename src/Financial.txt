@@ -141,7 +141,12 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "TAX OFFSETS        →¶" &
                                            "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
-                                           "IncomeTestλ        →Income test measures, 2024-25 to 2026-27¶" & 
+                                           "IncomeTestλ        →Income test measures, 2024-25 to 2026-27¶" &
+                                           "→¶" &
+                                           "BONUSES AND TAX    →¶" &
+                                           "BonusWithholdingλ  →PAYG withholding on a bonus, commission or back payment under ATO Schedule 5 (Method A or B(ii))¶" &
+                                           "BonusPoolλ         →Weighted or pro-rata bonus pool allocation with exact largest-remainder cent reconciliation¶" &
+                                           "IndividualTaxTotalλ→Combined income tax, 2% Medicare levy, MLS and HELP repayment, 2024-25 to 2026-27¶" & 
     "→¶" &
     "SUBROUTINES→Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ→Filter an array by another array that contains specific text¶" & 
@@ -151,6 +156,299 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  BonusWithholdingλ
+    DESCRIPTION:*//**PAYG withholding on a bonus, commission or back payment under the ATO's Schedule 5 (Method A or Method B(ii)), reusing Schedule 1 formulas*/
+/*  SOURCE:         ATO, Schedule 5 - Tax table for back payments, commissions, bonuses and similar payments
+                    (NAT 3348, QC107123), published 17 June 2026, read 15 December 2026:
+                    https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments
+                    Working out the withholding amount (Method A steps 1 to 10; Method B(ii) steps 1 to 12;
+                    52 weekly, 26 fortnightly or 12 monthly pay periods; 47% withholding limit; negative result
+                    treated as nil; cents ignored on steps 1, 3 and final additional payment withholding):
+                    https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/working-out-the-withholding-amount
+                    Withholding amounts examples (Example 1 Jarrod Method A weekly, Example 3 Laura Method B(ii)
+                    fortnightly, Example 4 Bradley Method B(ii) monthly, using Schedule 1 NAT 1004 scale 2 from
+                    1 July 2026):
+                    https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/withholding-amounts-examples
+*/
+BonusWithholdingλ = LAMBDA(
+//  Parameter Declaration
+    [Earnings],
+    [Bonus],
+    [Coefficients],
+    [Period],
+    [Method],
+    [Periods],
+    [AverageEarnings],
+    [PriorAdditional],
+    [PriorWithheld],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →BonusWithholdingλ(Earnings, Bonus, Coefficients, [Period], [Method], [Periods], [AverageEarnings], [PriorAdditional], [PriorWithheld])¶" &
+                            "DESCRIPTION:   →PAYG withholding on a bonus, commission or back payment under ATO Schedule 5 (Method A or B(ii)).¶NOTES!         →Applies ATO Schedule 5 (NAT 3348, 17 June 2026) via PAYGWithholdingλ¶               →and the caller's Schedule 1 table. Returns a 3-column row: regular¶               →withholding, bonus withholding (capped at 47%, cents ignored, nil if¶               →negative) and total. Period is W (52), F (26) or M (12); quarterly is¶               →refused. Method is A or B(ii). Excludes Schedule 8 HELP, Method B(i),¶               →variations and Schedule 15.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →15 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Earnings       →(Required) Current regular gross earnings in whole cents, 0 to under 10,000,000,000.¶" &
+                            "Bonus          →(Required) Current additional payment in whole cents, 0 to under 10,000,000,000.¶" &
+                            "Coefficients   →(Required) Schedule 1 coefficient table (3 columns: weekly earnings less than, a, b).¶" &
+                            "Period         →(Optional: Default = ""W"") ""W"" weekly (52), ""F"" fortnightly (26) or ""M"" monthly (12).¶" &
+                            "Method         →(Optional: Default = ""A"") ""A"" or ""B(ii)"".¶" &
+                            "Periods        →(Optional: Method A only) Whole pay periods under 12 months, 1 to the year's periods.¶" &
+                            "AverageEarnings→(Optional: Method B(ii) only, Default = Earnings) Average gross earnings per period to date.¶" &
+                            "PriorAdditional→(Optional: Method B(ii) only, Default = 0) Earlier Method B(ii) additional payments this year.¶" &
+                            "PriorWithheld  →(Optional: Method B(ii) only, Default = 0) Earlier Method B(ii) withholding on those payments.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name; Schedule 1 scale 2 from 1 July 2026)¶" &
+                            "→=oz.BonusWithholdingλ(1400, 900, {362,0,0;538,0.15,54.3462;673,0.25,108.2135;721,0.17,54.3473;865,0.179,60.8377;1282,0.3227,185.1935;2596,0.32,181.7319;3653,0.39,363.4627;3653,0.47,655.7704})¶" &
+                            "→Result¶" &
+                            "→267¶" &
+                            "→260¶" &
+                            "→527",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Earnings), ISOMITTED( Bonus), ISOMITTED( Coefficients)),
+        Given?,         LAMBDA( x, IF( ISOMITTED( x), FALSE, IF( ISERROR( x), TRUE, IF( ROWS( x) * COLUMNS( x) > 1, TRUE, TRIM( x & "") <> "")))),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        Scalars,        VSTACK( Val( Earnings), Val( Bonus), Val( Period), Val( Method), Val( Periods), Val( AverageEarnings), Val( PriorAdditional), Val( PriorWithheld)),
+        Error?,         OR( ISERROR( Scalars)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( Scalars), Scalars),
+        Pay,            IF( NOT( Given?( Period)), "W", IFERROR( IF( AND( ROWS( Period) = 1, COLUMNS( Period) = 1), UPPER( TRIM( Period & "")), ""), "")),
+        ValidPeriod?,   ISNUMBER( XMATCH( Pay, {"W", "F", "M"}, 0)),
+        FullYear,       IF( ValidPeriod?, SWITCH( Pay, "W", 52, "F", 26, "M", 12), 52),
+        Meth,           IF( NOT( Given?( Method)), "A", IFERROR( IF( AND( ROWS( Method) = 1, COLUMNS( Method) = 1), UPPER( TRIM( Method & "")), ""), "")),
+        ValidMethod?,   ISNUMBER( XMATCH( Meth, {"A", "B(II)"}, 0)),
+        Cents?,         LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x), x >= 0, x < 1E10, ABS( x * 100 - ROUND( x * 100, 0)) < 0.001, ROUND( x, 2) < 1E10), FALSE)),
+        ValidPay?,      AND( Cents?( Earnings), Cents?( Bonus)),
+        HasPer?,        Given?( Periods),
+        HasAvg?,        Given?( AverageEarnings),
+        HasPAdd?,       Given?( PriorAdditional),
+        HasPTax?,       Given?( PriorWithheld),
+        MethodArgs?,    IF( Meth = "A", NOT( OR( HasAvg?, HasPAdd?, HasPTax?)), NOT( HasPer?)),
+        UsePer,         IF( HasPer?, Periods, FullYear),
+        ValidPer?,      IF( HasPer?, IFERROR( AND( ROWS( UsePer) = 1, COLUMNS( UsePer) = 1, ISNUMBER( UsePer), UsePer = INT( UsePer), UsePer >= 1, UsePer <= FullYear), FALSE), TRUE),
+        Avg,            IF( HasAvg?, AverageEarnings, Earnings),
+        PAdd,           IF( HasPAdd?, PriorAdditional, 0),
+        PTax,           IF( HasPTax?, PriorWithheld, 0),
+        ValidB?,        IF( Meth = "B(II)", AND( Cents?( Avg), Cents?( PAdd), Cents?( PTax), IFERROR( ROUND( Bonus, 2) + ROUND( PAdd, 2) < 1E10, FALSE)), TRUE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidPeriod?, ValidMethod?, ValidPay?, MethodArgs?, ValidPer?, ValidB?),
+    //  Procedure - ATO Schedule 5 Method A (steps 1 to 10) and Method B(ii) (steps 1 to 12)
+        CurPay,         IF( Ok?, INT( ROUND( Earnings, 2)), 0),
+        BasePay,        IF( Ok?, INT( ROUND( IF( Meth = "A", Earnings, Avg), 2)), 0),
+        WBase,          IF( Ok?, PAYGWithholdingλ( BasePay, Coefficients, Pay), 0),
+        BadCoeff?,      OR( ISERROR( WBase), ISTEXT( WBase)),
+        WCur,           IF( AND( Ok?, NOT( BadCoeff?)), IF( Meth = "A", WBase, PAYGWithholdingλ( CurPay, Coefficients, Pay)), 0),
+        Step3,          IF( Ok?, INT( ( ROUND( Bonus, 2) + IF( Meth = "A", 0, ROUND( PAdd, 2))) / UsePer), 0),
+        WPlus,          IF( AND( Ok?, NOT( BadCoeff?)), PAYGWithholdingλ( BasePay + Step3, Coefficients, Pay), 0),
+        RawBonus,       IF( AND( Ok?, NOT( BadCoeff?)), ( WPlus - WBase) * UsePer - IF( Meth = "A", 0, ROUND( PTax, 2)), 0),
+        BonusTax,       IF( AND( Ok?, NOT( BadCoeff?)), INT( MAX( 0, MIN( RawBonus, ROUND( Bonus, 2) * 0.47))), 0),
+        Result,         IF( BadCoeff?, WBase, HSTACK( WCur, BonusTax, WCur + BonusTax)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidPeriod?), 4, IF( NOT( ValidMethod?), 5, IF( NOT( ValidPay?), 6,
+                            IF( NOT( MethodArgs?), 7, IF( NOT( ValidPer?), 8, IF( NOT( ValidB?), 9, 1)))))))),
+        CHOOSE( Return, Result, Help, FirstError,
+            "Period must be W, F or M: Schedule 5 sets 52 weekly, 26 fortnightly or 12 monthly pay periods.",
+            "Method must be A or B(ii).",
+            "Earnings and Bonus must each be one number from 0 to under 10,000,000,000 in whole cents.",
+            IF( Meth = "A", "AverageEarnings, PriorAdditional and PriorWithheld are only for Method B(ii).", "Periods is only for Method A: Method B(ii) always uses the full year's pay periods."),
+            "Periods must be a whole number from 1 to the year's pay periods (52, 26 or 12).",
+            "AverageEarnings, PriorAdditional and PriorWithheld must each be one number from 0 to under 10,000,000,000 in whole cents, with Bonus plus PriorAdditional under 10,000,000,000.")
+    )
+);
+
+
+/*  FUNCTION NAME:  BonusPoolλ
+    DESCRIPTION:*//**Weighted or pro-rata bonus pool allocation with exact largest-remainder cent reconciliation so allocated amounts sum to the pool exactly*/
+/*  SOURCE:         Hamilton (largest-remainder) apportionment in whole cents: each share is floored to the cent
+                    and remaining cents are assigned one each in descending order of fractional remainder,
+                    breaking ties by input order so the sum equals Pool to the exact cent.
+*/
+BonusPoolλ = LAMBDA(
+//  Parameter Declaration
+    [Pool],
+    [Weights],
+    [Modifiers],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →BonusPoolλ(Pool, Weights, [Modifiers])¶" &
+                            "DESCRIPTION:   →Weighted or pro-rata bonus pool allocation with exact cent rounding reconciliation.¶NOTES!         →Allocates Pool across Weights (times Modifiers if given) in whole cents¶               →using largest-remainder (Hamilton) rounding, breaking ties by input¶               →position. Sums to Pool to the exact cent; zero weight gets 0. Preserves¶               →row or column orientation of Weights.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →15 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Pool           →(Required) Total bonus pool in whole cents, 0 to under 10,000,000,000.¶" &
+                            "Weights        →(Required) One column or row of non-negative weights, each under 10,000,000,000.¶" &
+                            "Modifiers      →(Optional) One column or row matching Weights's shape of non-negative multipliers.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.BonusPoolλ(100, {1;1;1})¶" &
+                            "→Result¶" &
+                            "→33.34¶" &
+                            "→33.33¶" &
+                            "→33.33¶" &
+                            "→=oz.BonusPoolλ(10000, {80000;100000;120000}, {1;0.5;1.25})¶" &
+                            "→Result¶" &
+                            "→2857.14¶" &
+                            "→1785.72¶" &
+                            "→5357.14",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Pool), ISOMITTED( Weights)),
+        HasMod?,        NOT( ISOMITTED( Modifiers)),
+        Inputs,         VSTACK( IF( ISOMITTED( Pool), 0, TOCOL( Pool)), IF( ISOMITTED( Weights), 0, TOCOL( Weights)), IF( HasMod?, TOCOL( Modifiers), 0)),
+        Error?,         OR( ISERROR( Inputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
+        ValidPool?,     IFERROR( AND( ROWS( Pool) = 1, COLUMNS( Pool) = 1, ISNUMBER( Pool), Pool >= 0, Pool < 1E10, ABS( Pool * 100 - ROUND( Pool * 100, 0)) < 0.001, ROUND( Pool, 2) < 1E10), FALSE),
+        ValidShape?,    IFERROR( OR( ROWS( Weights) = 1, COLUMNS( Weights) = 1), FALSE),
+        MatchShape?,    IF( HasMod?, IFERROR( AND( ROWS( Modifiers) = ROWS( Weights), COLUMNS( Modifiers) = COLUMNS( Weights)), FALSE), TRUE),
+        WCol,           IF( AND( NOT( Help?), NOT( Error?), ValidShape?), TOCOL( Weights), 0),
+        MCol,           IF( AND( NOT( Help?), NOT( Error?), ValidShape?, MatchShape?), IF( HasMod?, TOCOL( Modifiers), SEQUENCE( ROWS( WCol), , 1, 0)), 1),
+        ValidW?,        IFERROR( AND( ISNUMBER( WCol), WCol >= 0, WCol < 1E10), FALSE),
+        ValidM?,        IFERROR( AND( ISNUMBER( MCol), MCol >= 0, MCol < 1E10), FALSE),
+        Eff,            IF( AND( ValidW?, ValidM?), WCol * MCol, 0),
+        TotalW,         SUM( Eff),
+        PositiveSum?,   TotalW > 0,
+    //  Procedure - largest-remainder (Hamilton) cent reconciliation
+        PoolCents,      ROUND( Pool * 100, 0),
+        N,              ROWS( Eff),
+        Exact,          IF( PositiveSum?, PoolCents * Eff / TotalW, 0),
+        Floor,          INT( Exact),
+        Rem,            Exact - Floor,
+        Extra,          PoolCents - SUM( Floor),
+        Idx,            SEQUENCE( N),
+        Order,          SORTBY( Idx, Rem, -1, Idx, 1),
+        Dollars,        ( Floor + IF( Extra = 0, 0, --( XMATCH( Idx, Order) <= Extra))) / 100,
+        Result,         IF( AND( ROWS( Weights) = 1, COLUMNS( Weights) > 1), TOROW( Dollars), Dollars),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidPool?), 4, IF( NOT( ValidShape?), 5, IF( NOT( MatchShape?), 6,
+                            IF( NOT( ValidW?), 7, IF( NOT( ValidM?), 8, IF( NOT( PositiveSum?), 9, 1)))))))),
+        CHOOSE( Return, Result, Help, FirstError,
+            "Pool must be one number from 0 to under 10,000,000,000 in whole cents.",
+            "Weights must be one column or one row.",
+            "Modifiers must have the same rows and columns as Weights.",
+            "Weights must contain only numbers from 0 to under 10,000,000,000.",
+            "Modifiers must contain only numbers from 0 to under 10,000,000,000.",
+            "Effective weights must sum to more than 0.")
+    )
+);
+
+
+/*  FUNCTION NAME:  IndividualTaxTotalλ
+    DESCRIPTION:*//**Combined individual income tax, 2% Medicare levy, Medicare levy surcharge and compulsory study and training loan repayment for 2024-25 to 2026-27, unrounded*/
+/*  SOURCE:         Income Tax Rates Act 1986, Schedule 7 (via oz.IncomeTaxλ): general resident and foreign
+                    resident individual rates for 2024-25 to 2026-27.
+                    Medicare Levy Act 1986, ss 6, 8B to 8D: 2% general Medicare levy for full-year residents;
+                    Medicare levy surcharge tiers (0%, 1%, 1.25%, 1.5%) on taxable income plus reportable
+                    fringe benefits and net family trust distribution tax amounts.
+                    ATO, 'Medicare levy surcharge income, thresholds and rates' (QC49961), last updated
+                    22 June 2026, read 15 December 2026: 2024-25 ($97,000/$113,000/$151,000 single),
+                    2025-26 ($101,000/$118,000/$158,000 single) and 2026-27 ($105,000/$123,000/$164,000 single),
+                    family thresholds double single plus $1,500 per MLS dependent child after the first, and
+                    Tom's 2026-27 worked example ($117,000 x 1% = $1,170):
+                    https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates
+                    ATO, 'Study and training loan repayment thresholds and rates' (QC16176), last updated
+                    30 June 2026, read 15 December 2026: 2024-25 whole-of-income table (19 bands from $54,435),
+                    2025-26 marginal table ($67,000 / $125,000 / $179,285) and 2026-27 marginal table
+                    ($69,528 / $129,717 / $186,050; Examples 1 to 3: Christina $2,527.80, Barry $10,276.99,
+                    Priya $25,478):
+                    https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates
+*/
+IndividualTaxTotalλ = LAMBDA(
+//  Parameter Declaration
+    [TaxableIncome],
+    [IncomeYear],
+    [Resident],
+    [PrivateCover],
+    [HasHELP],
+    [SurchargeIncome],
+    [MLSBase],
+    [Family],
+    [Dependants],
+    [RepaymentIncome],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])¶" &
+                            "DESCRIPTION:   →Combined income tax, 2% Medicare levy, MLS and HELP repayment, 2024-25 to 2026-27.¶NOTES!         →Wraps IncomeTaxλ with the 2% Medicare levy (Medicare Levy Act s 6),¶               →MLS (ATO QC49961) and HELP repayment (ATO QC16176: 2024-25 whole-of-¶               →income; 2025-26 and 2026-27 marginal). Returns named components plus¶               →Total, unrounded. Foreign residents pay 0 Medicare levy and 0 MLS.¶               →Excludes low-income reductions (2026-27 not legislated), exemptions,¶               →part-year rules, offsets and HELP balance caps.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →15 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "TaxableIncome  →(Required) Taxable income, 0 to under 10,000,000,000,000.¶" &
+                            "IncomeYear     →(Required) Year ending 30 June: 2025, 2026 or 2027.¶" &
+                            "Resident       →(Optional: Default = TRUE) TRUE/1 resident, FALSE/0 foreign resident.¶" &
+                            "PrivateCover   →(Optional: Default = TRUE) TRUE if full-year hospital cover held; FALSE tests MLS.¶" &
+                            "HasHELP        →(Optional: Default = FALSE) TRUE if liable for study and training loan repayment.¶" &
+                            "SurchargeIncome→(Optional: Default = TaxableIncome) Income for MLS purposes (family combined if Family = TRUE).¶" &
+                            "MLSBase        →(Optional: Default = TaxableIncome) Taxable income plus reportable fringe benefits and FTDT amount.¶" &
+                            "Family         →(Optional: Default = FALSE) TRUE for family MLS thresholds, FALSE for single.¶" &
+                            "Dependants     →(Optional: Default = 0) Whole MLS dependent children (0 to 100); needs Family = TRUE if > 0.¶" &
+                            "RepaymentIncome→(Optional: Default = TaxableIncome) Study and training loan repayment income (e.g. IncomeTestλ).¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name; 2026-27 ATO Tom MLS example)¶" &
+                            "→=TAKE(oz.IndividualTaxTotalλ(90000, 2027, TRUE, FALSE, FALSE, 117000, 117000), -5, -1)¶" &
+                            "→Result¶" &
+                            "→17520¶" &
+                            "→1800¶" &
+                            "→1170¶" &
+                            "→0¶" &
+                            "→20490",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( TaxableIncome), ISOMITTED( IncomeYear)),
+        Given?,         LAMBDA( x, IF( ISOMITTED( x), FALSE, IF( ISERROR( x), TRUE, IF( ROWS( x) * COLUMNS( x) > 1, TRUE, TRIM( x & "") <> "")))),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        Inputs,         VSTACK( Val( TaxableIncome), Val( IncomeYear), Val( Resident), Val( PrivateCover), Val( HasHELP), Val( SurchargeIncome), Val( MLSBase), Val( Family), Val( Dependants), Val( RepaymentIncome)),
+        Error?,         OR( ISERROR( Inputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( Inputs), Inputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x), x >= 0, x < 1E13), FALSE)),
+        OneBool?,       LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISLOGICAL( x)), FALSE)),
+        ValidIncome?,   OneNum?( TaxableIncome),
+        ValidYear?,     IFERROR( AND( ROWS( IncomeYear) = 1, COLUMNS( IncomeYear) = 1, ISNUMBER( XMATCH( IncomeYear, {2025, 2026, 2027}, 0))), FALSE),
+        Home,           IF( NOT( Given?( Resident)), TRUE, Resident),
+        ValidRes?,      IFERROR( AND( ROWS( Home) = 1, COLUMNS( Home) = 1, OR( ISLOGICAL( Home), AND( ISNUMBER( Home), OR( Home = 0, Home = 1)))), FALSE),
+        Cover,          IF( NOT( Given?( PrivateCover)), TRUE, PrivateCover),
+        HelpFlag,       IF( NOT( Given?( HasHELP)), FALSE, HasHELP),
+        Fam,            IF( NOT( Given?( Family)), FALSE, Family),
+        ValidFlags?,    AND( OneBool?( Cover), OneBool?( HelpFlag), OneBool?( Fam)),
+        SurchInc,       IF( NOT( Given?( SurchargeIncome)), TaxableIncome, SurchargeIncome),
+        BaseMLS,        IF( NOT( Given?( MLSBase)), TaxableIncome, MLSBase),
+        RepayInc,       IF( NOT( Given?( RepaymentIncome)), TaxableIncome, RepaymentIncome),
+        ValidExtra?,    AND( OneNum?( SurchInc), OneNum?( BaseMLS), OneNum?( RepayInc)),
+        Deps,           IF( NOT( Given?( Dependants)), 0, Dependants),
+        ValidDeps?,     IFERROR( AND( ROWS( Deps) = 1, COLUMNS( Deps) = 1, ISNUMBER( Deps), Deps = INT( Deps), Deps >= 0, Deps <= 100, OR( Fam, Deps = 0)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidIncome?, ValidYear?, ValidRes?, ValidFlags?, ValidExtra?, ValidDeps?),
+    //  Procedure - IncomeTaxλ, 2% Medicare levy, MLS (ATO QC49961) and HELP (ATO QC16176)
+        Tax,            IF( Ok?, IncomeTaxλ( TaxableIncome, IncomeYear, Home), 0),
+        Levy,           IF( AND( Ok?, Home), TaxableIncome * 0.02, 0),
+        YrIdx,          IF( Ok?, IncomeYear - 2024, 1),
+        Mult,           IF( Fam, 2, 1),
+        CAdd,           IF( Fam, 1500 * MAX( 0, Deps - 1), 0),
+        T1,             INDEX( {97000, 101000, 105000}, YrIdx) * Mult + CAdd,
+        T2,             INDEX( {113000, 118000, 123000}, YrIdx) * Mult + CAdd,
+        T3,             INDEX( {151000, 158000, 164000}, YrIdx) * Mult + CAdd,
+        MLSRate,        IF( OR( NOT( Ok?), NOT( Home), Cover, SurchInc <= T1), 0, IF( SurchInc <= T2, 0.01, IF( SurchInc <= T3, 0.0125, 0.015))),
+        Surcharge,      IF( Ok?, BaseMLS * MLSRate, 0),
+        Help25,         IF( Ok?, RepayInc * XLOOKUP( RepayInc, {0,54435,62851,66621,70619,74856,79347,84108,89155,94504,100175,106186,112557,119310,126468,134057,142101,150627,159664}, {0,0.01,0.02,0.025,0.03,0.035,0.04,0.045,0.05,0.055,0.06,0.065,0.07,0.075,0.08,0.085,0.09,0.095,0.1}, 0, -1), 0),
+        Help26,         IF( RepayInc <= 67000, 0, IF( RepayInc <= 125000, ( RepayInc - 67000) * 0.15, IF( RepayInc <= 179285, 8700 + ( RepayInc - 125000) * 0.17, RepayInc * 0.1))),
+        Help27,         IF( RepayInc <= 69528, 0, IF( RepayInc <= 129717, ( RepayInc - 69528) * 0.15, IF( RepayInc <= 186050, 9028 + ( RepayInc - 129717) * 0.17, RepayInc * 0.1))),
+        HelpRepay,      IF( AND( Ok?, HelpFlag), CHOOSE( YrIdx, Help25, Help26, Help27), 0),
+        Result,         IF( OR( ISERROR( Tax), ISTEXT( Tax)), Tax, VSTACK( {"Component", "Amount"}, HSTACK( "Income tax", Tax), HSTACK( "Medicare levy", Levy), HSTACK( "Medicare levy surcharge", Surcharge), HSTACK( "Study and training loan", HelpRepay), HSTACK( "Total", Tax + Levy + Surcharge + HelpRepay))),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidIncome?), 4, IF( NOT( ValidYear?), 5, IF( NOT( ValidRes?), 6,
+                            IF( NOT( ValidFlags?), 7, IF( NOT( ValidExtra?), 8, IF( NOT( ValidDeps?), 9, 1)))))))),
+        CHOOSE( Return, Result, Help, FirstError,
+            "TaxableIncome must be one number from 0 to under 10,000,000,000,000.",
+            "IncomeYear must be 2025, 2026 or 2027, the year the income year ends; 2027-28 and later are not supported.",
+            "Resident must be TRUE or 1 for a resident, FALSE or 0 for a foreign resident.",
+            "PrivateCover, HasHELP and Family must each be TRUE or FALSE.",
+            "SurchargeIncome, MLSBase and RepaymentIncome must each be one number from 0 to under 10,000,000,000,000.",
+            "Dependants must be a whole number from 0 to 100, and requires Family = TRUE when above 0.")
     )
 );
 

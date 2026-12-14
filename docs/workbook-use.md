@@ -44,11 +44,13 @@ The workbook tracked in this repository is the candidate the gates below run aga
    single-module way. The workbook is the authority for the `oz.` names.
    `src/` is for reading, diffing, and pasting a single definition into Name
    Manager, where the name is yours to choose. A pasted definition stands alone
-   except for 7 that call other definitions by name; define their callees first,
+   except for 9 that call other definitions by name; define their callees first,
    under the names the definition uses: `AboutFinancialλ` calls
-   `oz.AboutFinancialMoreλ`; `Depreciateλ` calls `Allocateλ`, `DBλ`,
+   `oz.AboutFinancialMoreλ`; `BonusWithholdingλ` calls `PAYGWithholdingλ`;
+   `Depreciateλ` calls `Allocateλ`, `DBλ`,
    `DDBλ`, `DiminishingValueλ`, `PeriodDiffλ`, `PrimeCostλ`, `SLNλ`, `SYDλ` and
-   `VDBλ`; `LeaseScheduleλ` and `LeaseRemeasureλ` call `LeaseLiabilityλ`;
+   `VDBλ`; `IndividualTaxTotalλ` calls `IncomeTaxλ`; `LeaseScheduleλ` and
+   `LeaseRemeasureλ` call `LeaseLiabilityλ`;
    `HPScheduleλ` calls `PeriodRateλ` and `LevelPaymentλ`; `FinanceCompareλ` calls
    `PeriodRateλ`; and `DebtSculptVariableLRVλ` calls `InterestLRVλ`. Because
    `AboutFinancialλ` references `oz.AboutFinancialMoreλ` inside `DROP`, keep

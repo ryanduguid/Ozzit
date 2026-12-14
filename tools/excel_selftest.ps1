@@ -1,4 +1,4 @@
-# Copyright 2026 Ryan Duguid
+﻿# Copyright 2026 Ryan Duguid
 # SPDX-License-Identifier: Apache-2.0
 
 # End-to-end check of ozzit.xlsx in a real Excel calculation engine.
@@ -1379,6 +1379,86 @@ foreach ($bad in @('-1', '"1"', '1E13', 'Z1', '{1,2}')) {
 foreach ($r in @(@('1, 1.01, 0, 0', 'FBTGST must not be more than FBTExpense.'), @('0, 0, 1, 1.01', 'OtherGST must not be more than OtherExpense.'))) {
     Same "FBTMealActual refuses ($($r[0]))" "LET(x, $ma($($r[0])), $one)" $r[1]
 }
+
+# --- Bonus withholding (ATO Schedule 5 NAT 3348, QC107123, published 17 June 2026, read 15 December 2026).
+# ATO worked examples 1 (Jarrod, Method A), 3 (Laura, Method B(ii)) and 4 (Bradley, Method B(ii)),
+# shorter Method A periods, 47% cap, negative-to-nil floor, error propagation and refusals.
+$bw = "oz.BonusWithholding$L"
+$s2 = $pwScale[2]
+Same 'BonusWithholding: ATO Example 1 Jarrod Method A weekly ($1,400 + $900)' "TEXTJOIN(`",`",FALSE,$bw(1400, 900, $s2))" '267,260,527'
+Same 'BonusWithholding: Method A ignores cents on earnings and bonus' "TEXTJOIN(`",`",FALSE,$bw(1400.99, 900.50, $s2))" '267,260,527'
+Same 'BonusWithholding: Method A shorter 4-week period' "TEXTJOIN(`",`",FALSE,$bw(1400, 900, $s2, `"W`", `"A`", 4))" '267,288,555'
+Same 'BonusWithholding: Method A zero bonus' "TEXTJOIN(`",`",FALSE,$bw(1400, 0, $s2))" '267,0,267'
+Same 'BonusWithholding: Method A 47% cap hit on small bonus across bracket jump' "TEXTJOIN(`",`",FALSE,$bw(3652, 52, $s2, `"W`", `"A`"))" '1061,24,1085'
+Same 'BonusWithholding: ATO Example 3 Laura Method B(ii) fortnightly ($1,800 + $2,480)' "TEXTJOIN(`",`",FALSE,$bw(1800, 2480, $s2, `"F`", `"B(ii)`", , 1800, 0, 0))" '212,780,992'
+Same 'BonusWithholding: ATO Example 4 Bradley Method B(ii) monthly ($7,000 + $8,800)' "TEXTJOIN(`",`",FALSE,$bw(7000, 8800, $s2, `"M`", `"B(ii)`", , 7000))" '1452,2808,4260'
+Same 'BonusWithholding: Method B(ii) default AverageEarnings equals Earnings' "TEXTJOIN(`",`",FALSE,$bw(1800, 2480, $s2, `"F`", `"B(ii)`"))" '212,780,992'
+Same 'BonusWithholding: Method B(ii) prior additional and prior withheld' "TEXTJOIN(`",`",FALSE,$bw(1800, 1240, $s2, `"F`", `"B(ii)`", , 1800, 1240, 390))" '212,390,602'
+Same 'BonusWithholding: Method B(ii) negative raw result treated as nil' "TEXTJOIN(`",`",FALSE,$bw(1800, 1240, $s2, `"F`", `"B(ii)`", , 1800, 1240, 1000))" '212,0,212'
+Near 'BonusWithholding: help table on omitted required argument' "--ISNUMBER(SEARCH(`"Schedule 5`",TEXTJOIN(`" `",TRUE,$bw())))" '1'
+Near 'BonusWithholding: error earnings propagates' "--ISNA($bw(NA(), 900, $s2))" '1'
+Near 'BonusWithholding: error bonus propagates' "--ISNA($bw(1400, NA(), $s2))" '1'
+Same 'BonusWithholding refuses quarterly period Q' "LET(x, $bw(1400, 900, $s2, `"Q`"), $one)" 'Period must be W, F or M: Schedule 5 sets 52 weekly, 26 fortnightly or 12 monthly pay periods.'
+Same 'BonusWithholding refuses invalid method' "LET(x, $bw(1400, 900, $s2, `"W`", `"B(i)`"), $one)" 'Method must be A or B(ii).'
+Same 'BonusWithholding refuses negative earnings' "LET(x, $bw(-1, 900, $s2), $one)" 'Earnings and Bonus must each be one number from 0 to under 10,000,000,000 in whole cents.'
+Same 'BonusWithholding refuses negative bonus' "LET(x, $bw(1400, -1, $s2), $one)" 'Earnings and Bonus must each be one number from 0 to under 10,000,000,000 in whole cents.'
+Same 'BonusWithholding refuses fractional cent bonus' "LET(x, $bw(1400, 900.005, $s2), $one)" 'Earnings and Bonus must each be one number from 0 to under 10,000,000,000 in whole cents.'
+Same 'BonusWithholding refuses Periods in Method B(ii)' "LET(x, $bw(1800, 2480, $s2, `"F`", `"B(ii)`", 13), $one)" "Periods is only for Method A: Method B(ii) always uses the full year's pay periods."
+Same 'BonusWithholding refuses AverageEarnings in Method A' "LET(x, $bw(1400, 900, $s2, `"W`", `"A`", , 1400), $one)" 'AverageEarnings, PriorAdditional and PriorWithheld are only for Method B(ii).'
+Same 'BonusWithholding refuses Periods out of range' "LET(x, $bw(1400, 900, $s2, `"W`", `"A`", 53), $one)" "Periods must be a whole number from 1 to the year's pay periods (52, 26 or 12)."
+Same 'BonusWithholding propagates invalid Coefficients refusal' "LET(x, $bw(1400, 900, {1,2}), $one)" 'Coefficients must be 3 columns of numbers: weekly earnings less than, a and b, with the earnings rising and only the last row repeating the bound above it.'
+
+# --- Bonus pool allocation (largest-remainder / Hamilton cent reconciliation).
+$bp = "oz.BonusPool$L"
+Same 'BonusPool: $100 across {1;1;1} reconciles to exact cent' "TEXTJOIN(`",`",FALSE,TEXT($bp(100,{1;1;1}),`"0.00`"))" '33.34,33.33,33.33'
+Same 'BonusPool: weighted with modifiers ($10,000)' "TEXTJOIN(`",`",FALSE,TEXT($bp(10000,{80000;100000;120000},{1;0.5;1.25}),`"0.00`"))" '2857.14,1785.72,5357.14'
+Near 'BonusPool: row orientation preserved' "ROWS($bp(100,{1,1,1}))*10+COLUMNS($bp(100,{1,1,1}))" '13'
+Same 'BonusPool: zero weight gets 0' "TEXTJOIN(`",`",FALSE,TEXT($bp(100,{1;0;1}),`"0.00`"))" '50.00,0.00,50.00'
+Same 'BonusPool: zero pool gives all zeros' "TEXTJOIN(`",`",FALSE,TEXT($bp(0,{1;2;3}),`"0.00`"))" '0.00,0.00,0.00'
+Near 'BonusPool: exact cent sum on 7 equal shares of $1,000.01' "SUM($bp(1000.01,{1;1;1;1;1;1;1}))" '1000.01'
+Near 'BonusPool: single weight gets whole pool' "$bp(123.45, 5)" '123.45'
+Near 'BonusPool: help table on omitted argument' "--ISNUMBER(SEARCH(`"Hamilton`",TEXTJOIN(`" `",TRUE,$bp())))" '1'
+Near 'BonusPool: error pool propagates' "--ISNA($bp(NA(), {1;2}))" '1'
+Near 'BonusPool: error weight propagates' "--ISNA($bp(100, HSTACK(1, NA())))" '1'
+Same 'BonusPool refuses negative pool' "LET(x, $bp(-1, {1;2}), $one)" 'Pool must be one number from 0 to under 10,000,000,000 in whole cents.'
+Same 'BonusPool refuses fractional-cent pool' "LET(x, $bp(100.005, {1;2}), $one)" 'Pool must be one number from 0 to under 10,000,000,000 in whole cents.'
+Same 'BonusPool refuses 2D weights' "LET(x, $bp(100, {1,2;3,4}), $one)" 'Weights must be one column or one row.'
+Same 'BonusPool refuses mismatched modifiers shape' "LET(x, $bp(100, {1;2;3}, {1;2}), $one)" 'Modifiers must have the same rows and columns as Weights.'
+Same 'BonusPool refuses row modifiers against column weights' "LET(x, $bp(100, {1;2}, {1,2}), $one)" 'Modifiers must have the same rows and columns as Weights.'
+Same 'BonusPool refuses negative weight' "LET(x, $bp(100, {1;-1}), $one)" 'Weights must contain only numbers from 0 to under 10,000,000,000.'
+Same 'BonusPool refuses negative modifier' "LET(x, $bp(100, {1;2}, {1;-0.5}), $one)" 'Modifiers must contain only numbers from 0 to under 10,000,000,000.'
+Same 'BonusPool refuses zero-sum weights' "LET(x, $bp(100, {0;0}), $one)" 'Effective weights must sum to more than 0.'
+Same 'BonusPool refuses zero-sum effective weights' "LET(x, $bp(100, {1;2}, {0;0}), $one)" 'Effective weights must sum to more than 0.'
+
+# --- Individual tax total (IncomeTax + 2% Medicare levy + MLS QC49961 + HELP QC16176, 2024-25 to 2026-27).
+$itt = "oz.IndividualTaxTotal$L"
+Same 'IndividualTaxTotal: 2026-27 default flags on $90,000' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), -5, -1))" '17520,1800,0,0,19320'
+Same 'IndividualTaxTotal: 2026-27 ATO Tom MLS example ($90,000 taxable, $117,000 MLS)' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027, TRUE, FALSE, FALSE, 117000, 117000), -5, -1))" '17520,1800,1170,0,20490'
+Same 'IndividualTaxTotal: 2026-27 component labels' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), , 1))" 'Component,Income tax,Medicare levy,Medicare levy surcharge,Study and training loan,Total'
+Near 'IndividualTaxTotal: 2026-27 MLS single base boundary $105,000 is 0' "INDEX($itt(105000, 2027, TRUE, FALSE), 4, 2)" '0'
+Near 'IndividualTaxTotal: 2026-27 MLS single Tier 1 $105,001 is 1%' "INDEX($itt(105001, 2027, TRUE, FALSE), 4, 2)" '1050.01'
+Near 'IndividualTaxTotal: 2026-27 MLS single Tier 2 $123,001 is 1.25%' "INDEX($itt(123001, 2027, TRUE, FALSE), 4, 2)" '1537.5125'
+Near 'IndividualTaxTotal: 2026-27 MLS single Tier 3 $164,001 is 1.5%' "INDEX($itt(164001, 2027, TRUE, FALSE), 4, 2)" '2460.015'
+Near 'IndividualTaxTotal: 2026-27 MLS family 3 dependants boundary $213,000 is 0' "INDEX($itt(100000, 2027, TRUE, FALSE, FALSE, 213000, 100000, TRUE, 3), 4, 2)" '0'
+Near 'IndividualTaxTotal: 2026-27 MLS family 3 dependants $213,001 is 1%' "INDEX($itt(100000, 2027, TRUE, FALSE, FALSE, 213001, 100000, TRUE, 3), 4, 2)" '1000'
+Near 'IndividualTaxTotal: 2026-27 ATO HELP Example 1 Christina ($86,380)' "INDEX($itt(60470, 2027, TRUE, TRUE, TRUE, , , , , 86380), 5, 2)" '2527.8'
+Near 'IndividualTaxTotal: 2026-27 ATO HELP Example 2 Barry ($137,064)' "INDEX($itt(118450, 2027, TRUE, TRUE, TRUE, , , , , 137064), 5, 2)" '10276.99'
+Near 'IndividualTaxTotal: 2026-27 ATO HELP Example 3 Priya ($254,780)' "INDEX($itt(227123, 2027, TRUE, TRUE, TRUE, , , , , 254780), 5, 2)" '25478'
+Near 'IndividualTaxTotal: 2025-26 HELP marginal Tier 1 ($100,000)' "INDEX($itt(100000, 2026, TRUE, TRUE, TRUE), 5, 2)" '4950'
+Near 'IndividualTaxTotal: 2025-26 HELP marginal Tier 2 ($150,000)' "INDEX($itt(150000, 2026, TRUE, TRUE, TRUE), 5, 2)" '12950'
+Near 'IndividualTaxTotal: 2025-26 HELP top tier ($179,286)' "INDEX($itt(179286, 2026, TRUE, TRUE, TRUE), 5, 2)" '17928.6'
+Near 'IndividualTaxTotal: 2024-25 HELP below threshold ($54,434)' "INDEX($itt(54434, 2025, TRUE, TRUE, TRUE), 5, 2)" '0'
+Near 'IndividualTaxTotal: 2024-25 HELP Branson ($99,736 at 5.5%)' "INDEX($itt(89450, 2025, TRUE, TRUE, TRUE, , , , , 99736), 5, 2)" '5485.48'
+Same 'IndividualTaxTotal: foreign resident pays 0 Medicare levy and 0 MLS' "TEXTJOIN(`",`",FALSE,TAKE($itt(120000, 2027, FALSE, FALSE, FALSE), -5, -1))" '36000,0,0,0,36000'
+Near 'IndividualTaxTotal: composes with IncomeTest repayment income' "INDEX($itt(60470, 2027, TRUE, TRUE, TRUE, , , , , oz.IncomeTest${L}(`"repayment`",{60470;0;0;0;5400;16500;0;0;1330;0;0;0;2680;0;0;0},2027)), 5, 2)" '2527.8'
+Near 'IndividualTaxTotal: help table on omitted argument' "--ISNUMBER(SEARCH(`"QC16176`",TEXTJOIN(`" `",TRUE,$itt())))" '1'
+Near 'IndividualTaxTotal: error taxable income propagates' "--ISNA($itt(NA(), 2027))" '1'
+Same 'IndividualTaxTotal refuses negative taxable income' "LET(x, $itt(-1, 2027), $one)" 'TaxableIncome must be one number from 0 to under 10,000,000,000,000.'
+Same 'IndividualTaxTotal refuses 2028 income year' "LET(x, $itt(90000, 2028), $one)" 'IncomeYear must be 2025, 2026 or 2027, the year the income year ends; 2027-28 and later are not supported.'
+Same 'IndividualTaxTotal refuses invalid resident' "LET(x, $itt(90000, 2027, 2), $one)" 'Resident must be TRUE or 1 for a resident, FALSE or 0 for a foreign resident.'
+Same 'IndividualTaxTotal refuses invalid PrivateCover' "LET(x, $itt(90000, 2027, TRUE, 1), $one)" 'PrivateCover, HasHELP and Family must each be TRUE or FALSE.'
+Same 'IndividualTaxTotal refuses negative SurchargeIncome' "LET(x, $itt(90000, 2027, TRUE, FALSE, FALSE, -1), $one)" 'SurchargeIncome, MLSBase and RepaymentIncome must each be one number from 0 to under 10,000,000,000,000.'
+Same 'IndividualTaxTotal refuses Dependants when Family is FALSE' "LET(x, $itt(90000, 2027, TRUE, FALSE, FALSE, 90000, 90000, FALSE, 1), $one)" 'Dependants must be a whole number from 0 to 100, and requires Family = TRUE when above 0.'
 
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors

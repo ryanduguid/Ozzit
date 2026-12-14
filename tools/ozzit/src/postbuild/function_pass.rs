@@ -68,7 +68,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 27] = [
+const SPECS: [Spec; 28] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -172,6 +172,7 @@ const SPECS: [Spec; 27] = [
     added!("fbt_car", "car fringe benefit taxable value"),
     added!("termination_pay", "termination pay"),
     added!("meal_entertainment", "meal entertainment"),
+    added!("bonus_and_tax_total", "bonus and individual tax total"),
 ];
 
 struct Function {
