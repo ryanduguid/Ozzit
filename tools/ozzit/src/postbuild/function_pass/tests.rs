@@ -413,3 +413,8 @@ fn meal_entertainment_pass_reproduces_the_published_financial_module() {
 fn bonus_and_tax_total_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[27]);
 }
+
+#[test]
+fn super_catch_up_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[28]);
+}

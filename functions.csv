@@ -184,6 +184,7 @@ oz.SumDepreciateλ,Financial,nabla.f.SumDepreciateλ,SumDepreciateλ(Depreciatio
 oz.SumPeriodsλ,Financial,nabla.f.SumPeriodsλ,"SumPeriodsλ( Values, Dates, PeriodStarts)",Groups and totals all columns in a Values array by period resulting in one column for each period
 oz.SumRowsUλ,Utilities,nabla.u.SumRowsλ,SumRowsUλ( Array),Get the total for each row
 oz.SumRowsλ,Essentials,nabla.e.SumRowsλ,SumRowsλ( Array),Get the total for each row
+oz.SuperCatchUpλ,Financial,,"SuperCatchUpλ(IncomeYear, PriorTSB, Contributions, UnusedCaps)","Superannuation 5-year carry-forward concessional contributions cap under ITAA 1997 s 291-20(3) to (7), 2019-20 to 2026-27, unrounded"
 oz.TimelineOffsetλ,Financial,nabla.f.TimelineOffsetλ,"TimelineOffsetλ(Date, Timeline)",Determines how many periods one array is offset from the timeline
 oz.TimelinePositionλ,Financial,nabla.f.TimelinePositionλ,"TimelinePositionλ(Array, Timeline, Offset)",Crops an array based on a model's timeline
 oz.Timelineλ,Dates,nabla.d.Timelineλ,"Timelineλ(StartDate, Periods, Interval, PeriodStarts?)",Create a horizontal list of period dates

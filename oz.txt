@@ -1719,6 +1719,7 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "SUPERANNUATION     →¶" &
                                            "Division296Taxλ    →Division 296 tax on superannuation earnings above a $3 million balance, 2026-27¶" &
                                            "Division296Projectionλ→Division 296 tax by income year from 2026-27, thresholds indexed by the CPI given¶" &
+                                           "SuperCatchUpλ      →Superannuation 5-year carry-forward concessional contributions cap, ITAA 1997 s 291-20(3)-(7)¶" &
                                            "→¶" &
                                            "TAX OFFSETS        →¶" &
                                            "LumpSumArrearsOffsetλ→Lump sum payment in arrears tax offset, 2012-13 to 2026-27¶" &
@@ -1737,6 +1738,127 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  SuperCatchUpλ
+    DESCRIPTION:*//**Superannuation 5-year carry-forward concessional contributions cap under ITAA 1997 s 291-20(3) to (7), 2019-20 to 2026-27, unrounded*/
+/*  SOURCE:         Income Tax Assessment Act 1997, s 291-20(1) to (7), read 15 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/latest/text
+                    s 291-20(1): excess concessional contributions equal concessional contributions
+                    exceeding the cap. s 291-20(2): general concessional contributions cap indexed
+                    annually. s 291-20(3): cap is increased under (4) if concessional contributions
+                    would otherwise exceed the cap, total superannuation balance just before the start
+                    of the financial year (30 June of the preceding year) is strictly less than $500,000,
+                    and there is previously unapplied unused concessional contributions cap from one or
+                    more of the previous 5 financial years. s 291-20(4) and (5): apply unapplied unused
+                    amounts from earliest originating financial year to most recent, up to the excess
+                    over the general cap. s 291-20(6) and (7): unused cap is the shortfall below the
+                    cap; no unused cap arises for financial years earlier than 2018-19.
+                    ATO, 'Contributions caps' (QC18123), last updated 11 September 2026, read 15 December
+                    2026: https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps
+                    General concessional caps: 2018-19 to 2020-21 $25,000; 2021-22 to 2023-24 $27,500;
+                    2024-25 to 2025-26 $30,000; 2026-27 $32,500 (indexed from 1 July 2026).
+                    ATO, 'Concessional contributions cap' (QC19749), last updated 7 December 2026, read
+                    15 December 2026: https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap
+                    Worked example (Sam, 2024-25): $30,000 general cap plus $67,500 unused across
+                    2019-20 to 2023-24 gives $97,500 total cap; $97,500 contributions give nil excess.
+*/
+SuperCatchUpλ = LAMBDA(
+//  Parameter Declaration
+    [IncomeYear],
+    [PriorTSB],
+    [Contributions],
+    [UnusedCaps],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →SuperCatchUpλ(IncomeYear, PriorTSB, Contributions, UnusedCaps)¶" &
+                            "DESCRIPTION:   →Superannuation 5-year carry-forward concessional cap, ITAA 1997 s 291-20(3)-(7).¶NOTES!         →Applies ITAA 1997 s 291-20(1)-(7) and ATO general caps (QC18123, 11 Sep¶               →2026: 2018-19 to 2020-21 $25,000; 2021-22 to 2023-24 $27,500; 2024-25 to¶               →2025-26 $30,000; 2026-27 $32,500). Eligible only when PriorTSB is strictly¶               →under $500,000 ($500,000.00 is ineligible). Applies the current general cap¶               →first, then consumes unexpired remaining unused amounts (within 5 preceding¶               →years, from 2018-19) oldest originating year first. Excludes expired years;¶               →returns #VALUE! or #NUM! on blank, text, duplicate, negative, pre-2018-19,¶               →current/future, cap-exceeding or unsupported year inputs. Unrounded.¶               →Arithmetic only: not financial advice or a recommendation to contribute;¶               →does not calculate TSB, Division 293 tax or excess concessional tax.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →15 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "IncomeYear     →(Required) Target financial year ending 30 June: 2020 (2019-20) to 2027 (2026-27).¶" &
+                            "PriorTSB       →(Required) Total superannuation balance at 30 June of the preceding year, 0 to under 10,000,000,000,000.¶" &
+                            "Contributions  →(Required) Total current-year concessional contributions across all funds, 0 to under 10,000,000,000,000.¶" &
+                            "UnusedCaps     →(Required) 2-column array [OriginYear, RemainingUnused] of remaining unapplied unused cap amounts by originating year ending 30 June (2019 to IncomeYear - 1; each amount 0 to that year's general cap).¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name; ATO QC19749 Sam 2024-25 example)¶" &
+                            "→=DROP(TAKE(oz.SuperCatchUpλ(2025, 200000, 97500, {2020,14000;2021,13000;2022,14500;2023,13500;2024,12500}), 8, 2), 2, 1)¶" &
+                            "→Result¶" &
+                            "→30000¶" &
+                            "→67500¶" &
+                            "→97500¶" &
+                            "→67500¶" &
+                            "→0¶" &
+                            "→0",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( IncomeYear), ISOMITTED( PriorTSB), ISOMITTED( Contributions), ISOMITTED( UnusedCaps)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( IncomeYear), Val( PriorTSB), Val( Contributions), Val( UnusedCaps)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        ValidTypes?,    AND( OneNum?( IncomeYear), OneNum?( PriorTSB), OneNum?( Contributions),
+                            IFERROR( AND( ROWS( UnusedCaps) >= 1, COLUMNS( UnusedCaps) = 2, AND( ISNUMBER( UnusedCaps))), FALSE)),
+        CapYears,       {2019; 2020; 2021; 2022; 2023; 2024; 2025; 2026; 2027},
+        CapAmounts,     {25000; 25000; 25000; 27500; 27500; 27500; 30000; 30000; 32500},
+        RawY,           IF( AND( NOT( Help?), NOT( Error?), ValidTypes?), CHOOSECOLS( UnusedCaps, 1), {2019}),
+        RawU,           IF( AND( NOT( Help?), NOT( Error?), ValidTypes?), CHOOSECOLS( UnusedCaps, 2), {0}),
+        NoDups?,        IF( ValidTypes?, ROWS( UNIQUE( RawY)) = ROWS( RawY), FALSE),
+        ValidYear?,     IF( ValidTypes?, AND( IncomeYear = INT( IncomeYear), IncomeYear >= 2020, IncomeYear <= 2027), FALSE),
+        ValidScalars?,  IF( ValidTypes?, AND( PriorTSB >= 0, PriorTSB < 1E13, Contributions >= 0, Contributions < 1E13), FALSE),
+        ValidOrigY?,    IF( AND( ValidTypes?, ValidYear?), AND( RawY = INT( RawY), RawY >= 2019, RawY < IncomeYear), FALSE),
+        OrigCaps,       IF( ValidOrigY?, XLOOKUP( RawY, CapYears, CapAmounts, 0), 0),
+        ValidOrigU?,    IF( ValidOrigY?, AND( RawU >= 0, RawU <= OrigCaps), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, NoDups?, ValidYear?, ValidScalars?, ValidOrigY?, ValidOrigU?),
+    //  Procedure - ITAA 1997 s 291-20(1) to (7): general cap first, then oldest unexpired unused cap when PriorTSB < $500,000
+        Yr,             IF( Ok?, IncomeYear, 2020),
+        TSB,            IF( Ok?, PriorTSB, 0),
+        Contrib,        IF( Ok?, Contributions, 0),
+        Sorted,         IF( Ok?, SORTBY( UnusedCaps, RawY, 1), {2019, 0}),
+        OrdY,           CHOOSECOLS( Sorted, 1),
+        OrdU,           CHOOSECOLS( Sorted, 2),
+        Eligible,       TSB < 500000,
+        GenCap,         XLOOKUP( Yr, CapYears, CapAmounts, 0),
+        InWindow,       ( OrdY >= Yr - 5) * ( OrdY < Yr),
+        EligU,          IF( Eligible * InWindow, OrdU, 0),
+        AvailCF,        IF( Eligible, SUM( EligU), 0),
+        TotalCap,       GenCap + AvailCF,
+        NeedCF,         IF( Eligible, MAX( 0, Contrib - GenCap), 0),
+        UsedCF,         MIN( NeedCF, AvailCF),
+        RemCap,         MAX( 0, TotalCap - Contrib),
+        Excess,         MAX( 0, Contrib - TotalCap),
+        CumAvail,       SCAN( 0, EligU, LAMBDA( a, b, a + b)),
+        PrevAvail,      CumAvail - EligU,
+        RemNeed,        NeedCF - PrevAvail,
+        RowUsed,        IF( RemNeed > 0, IF( RemNeed < EligU, RemNeed, EligU), 0),
+        FinalYr,        OrdY = Yr - 5,
+        RowStatus,      IF( InWindow = 0, "Expired", IF( Eligible, "Eligible", "Ineligible")),
+        RowExp,         IF( InWindow = 0, OrdU, IF( FinalYr, OrdU - RowUsed, 0)),
+        RowCF,          IF( InWindow = 0, 0, IF( FinalYr, 0, OrdU - RowUsed)),
+        Summary,        VSTACK(
+                            {"Metric", "Value", "", "", "", ""},
+                            HSTACK( "Eligible", Eligible, "", "", "", ""),
+                            HSTACK( "General cap", GenCap, "", "", "", ""),
+                            HSTACK( "Available carry-forward", AvailCF, "", "", "", ""),
+                            HSTACK( "Total cap", TotalCap, "", "", "", ""),
+                            HSTACK( "Carry-forward consumed", UsedCF, "", "", "", ""),
+                            HSTACK( "Remaining capacity", RemCap, "", "", "", ""),
+                            HSTACK( "Excess concessional", Excess, "", "", "", "")
+                        ),
+        Breakdown,      VSTACK(
+                            {"Origin year", "Status", "Unused", "Consumed", "Expired", "Carry forward"},
+                            HSTACK( OrdY, RowStatus, OrdU, RowUsed, RowExp, RowCF)
+                        ),
+        Result,         VSTACK( Summary, Breakdown),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidTypes?), NOT( NoDups?)), 4, IF( NOT( Ok?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
 );
 
