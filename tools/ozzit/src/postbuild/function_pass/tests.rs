@@ -349,8 +349,8 @@ fn division_296_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn lump_sum_arrears_pass_reproduces_the_published_financial_module() {
-    // The projection's row and block follow the Division 296 tax's.
-    reproduces_the_module_before(&SPECS[19], "Financial", &[&SPECS[23]]);
+    // The projection and superannuation catch-up rows sit between this pass's anchor and heading.
+    reproduces_the_module_before(&SPECS[19], "Financial", &[&SPECS[23], &SPECS[28]]);
 }
 
 #[test]
@@ -412,4 +412,9 @@ fn meal_entertainment_pass_reproduces_the_published_financial_module() {
 #[test]
 fn bonus_and_tax_total_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[27]);
+}
+
+#[test]
+fn super_catch_up_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[28]);
 }

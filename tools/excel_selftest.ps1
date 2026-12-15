@@ -1463,6 +1463,60 @@ Same 'IndividualTaxTotal refuses invalid PrivateCover' "LET(x, $itt(90000, 2027,
 Same 'IndividualTaxTotal refuses negative SurchargeIncome' "LET(x, $itt(90000, 2027, TRUE, FALSE, FALSE, -1), $one)" 'SurchargeIncome, MLSBase and RepaymentIncome must each be one number from 0 to under 10,000,000,000,000.'
 Same 'IndividualTaxTotal refuses Dependants when Family is FALSE' "LET(x, $itt(90000, 2027, TRUE, FALSE, FALSE, 90000, 90000, FALSE, 1), $one)" 'Dependants must be a whole number from 0 to 100, and requires Family = TRUE when above 0.'
 
+# --- Superannuation 5-year carry-forward concessional cap (ITAA 1997 s 291-20(1)-(7); ATO QC18123 11 Sep 2026 & QC19749 7 Dec 2026).
+# Reproduces ATO QC19749 Sam 2024-25 worked example plus 2026-27 ($32,500 cap), strict $500k TSB boundary,
+# 5-year expiry boundary, oldest-first consumption on unsorted rows, already-consumed historical balance,
+# contributions <= general cap, excess concessional contributions, early year 2019-20, 1-row table,
+# real blank worksheet cell in UnusedCaps, error propagation and explicit #VALUE!/#NUM! rejections.
+$sc = "oz.SuperCatchUp$L"
+$samU = '{2020,14000;2021,13000;2022,14500;2023,13500;2024,12500}'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 summary labels' "TEXTJOIN(`",`",FALSE,TAKE($sc(2025, 200000, 97500, $samU), 8, 1))" 'Metric,Eligible,General cap,Available carry-forward,Total cap,Carry-forward consumed,Remaining capacity,Excess concessional'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 eligible is TRUE' "TEXT(INDEX($sc(2025, 200000, 97500, $samU), 2, 2), `"@`")" 'TRUE'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 summary values ($30k + $67.5k = $97.5k)' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2025, 200000, 97500, $samU), 8, 2), 2, 1))" '30000,67500,97500,67500,0,0'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 breakdown header' "TEXTJOIN(`",`",FALSE,CHOOSEROWS($sc(2025, 200000, 97500, $samU), 9))" 'Origin year,Status,Unused,Consumed,Expired,Carry forward'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 all 5 prior years consumed' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2025, 200000, 97500, $samU), 9), 4))" '14000,13000,14500,13500,12500'
+Same 'SuperCatchUp: ATO QC19749 Sam 2024-25 zero carry forward after full consumption' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2025, 200000, 97500, $samU), 9), 6))" '0,0,0,0,0'
+$fy27U = '{2025,10000;2021,13000;2022,14500;2023,13500;2024,12500;2026,5000}'
+Same 'SuperCatchUp: 2026-27 strict TSB $499,999.99 qualifies (TRUE)' "TEXT(INDEX($sc(2027, 499999.99, 45000, $fy27U), 2, 2), `"@`")" 'TRUE'
+Same 'SuperCatchUp: 2026-27 $32,500 cap, 2020-21 expired, $12.5k consumed from 2021-22' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 499999.99, 45000, $fy27U), 8, 2), 2, 1))" '32500,55500,88000,12500,43000,0'
+Same 'SuperCatchUp: 2026-27 unsorted input sorted oldest-first' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 499999.99, 45000, $fy27U), 9), 1))" '2021,2022,2023,2024,2025,2026'
+Same 'SuperCatchUp: 2026-27 status marks 2021 Expired and 2022-2026 Eligible' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 499999.99, 45000, $fy27U), 9), 2))" 'Expired,Eligible,Eligible,Eligible,Eligible,Eligible'
+Same 'SuperCatchUp: 2026-27 oldest-first consumption takes $12.5k from 2022 only' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 499999.99, 45000, $fy27U), 9), 4))" '0,12500,0,0,0,0'
+Same 'SuperCatchUp: 2026-27 expiry reconciles 2021 ($13k) and unapplied 2022 ($2k)' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 499999.99, 45000, $fy27U), 9), 5))" '13000,2000,0,0,0,0'
+Same 'SuperCatchUp: 2026-27 carry forward keeps 2023-2026 intact and 2021-2022 at 0' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 499999.99, 45000, $fy27U), 9), 6))" '0,0,13500,12500,10000,5000'
+Same 'SuperCatchUp: 2026-27 strict TSB $500,000.00 is ineligible (FALSE)' "TEXT(INDEX($sc(2027, 500000, 45000, $fy27U), 2, 2), `"@`")" 'FALSE'
+Same 'SuperCatchUp: 2026-27 ineligible TSB gives 0 carry-forward and $12.5k excess' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 500000, 45000, $fy27U), 8, 2), 2, 1))" '32500,0,32500,0,0,12500'
+Same 'SuperCatchUp: 2026-27 ineligible status marks 2021 Expired and 2022-2026 Ineligible' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 500000, 45000, $fy27U), 9), 2))" 'Expired,Ineligible,Ineligible,Ineligible,Ineligible,Ineligible'
+Same 'SuperCatchUp: 2026-27 ineligible expires 2022 ($14.5k) but retains 2023-2026 carry forward' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 500000, 45000, $fy27U), 9), 6))" '0,0,13500,12500,10000,5000'
+Same 'SuperCatchUp: 2026-27 multi-year oldest-first spillover across 2022 and 2023' "TEXTJOIN(`",`",FALSE,CHOOSECOLS(DROP($sc(2027, 300000, 52500, $fy27U), 9), 4))" '0,14500,5500,0,0,0'
+Same 'SuperCatchUp: 2026-27 contributions <= general cap consume 0 carry-forward' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 200000, 20000, $fy27U), 8, 2), 2, 1))" '32500,55500,88000,0,68000,0'
+Same 'SuperCatchUp: 2026-27 contributions exceeding total cap compute exact excess ($12k)' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 200000, 100000, $fy27U), 8, 2), 2, 1))" '32500,55500,88000,55500,0,12000'
+Same 'SuperCatchUp: already-consumed historical balance does not resurrect cap' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 300000, 40000, {2022,5000;2023,0;2024,0;2025,0;2026,0}), 8, 2), 2, 1))" '32500,5000,37500,5000,0,2500'
+Same 'SuperCatchUp: 2019-20 (earliest target year) with 1-row 2018-19 unused cap' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2020, 100000, 35000, {2019,15000}), 8, 2), 2, 1))" '25000,15000,40000,10000,5000,0'
+Same 'SuperCatchUp: 2019-20 1-row breakdown reconciles Unused = Consumed + Expired + Carry forward' "TEXTJOIN(`",`",FALSE,CHOOSEROWS($sc(2020, 100000, 35000, {2019,15000}), 10))" '2019,Eligible,15000,10000,0,5000'
+Near 'SuperCatchUp: help table on omitted argument' "--ISNUMBER(SEARCH(`"291-20`",TEXTJOIN(`" `",TRUE,$sc())))" '1'
+Near 'SuperCatchUp: error in PriorTSB propagates #N/A' "--ISNA($sc(2027, NA(), 30000, {2026,5000}))" '1'
+Near 'SuperCatchUp: error inside UnusedCaps propagates #N/A' "--ISNA($sc(2027, 100000, 30000, HSTACK(2026, NA())))" '1'
+Near 'SuperCatchUp refuses negative PriorTSB with #NUM!' "ERROR.TYPE($sc(2027, -0.01, 30000, {2026,5000}))" '6'
+Near 'SuperCatchUp refuses negative Contributions with #NUM!' "ERROR.TYPE($sc(2027, 100000, -1, {2026,5000}))" '6'
+Near 'SuperCatchUp refuses negative unused amount with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2026,-1}))" '6'
+Near 'SuperCatchUp refuses unused amount above originating cap (2022 > $27,500) with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,27500.01}))" '6'
+Near 'SuperCatchUp refuses unused amount above originating cap (2021 expired > $25,000) with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2021,25001}))" '6'
+Near 'SuperCatchUp refuses pre-2018-19 originating year (2018) with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2018,5000}))" '6'
+Near 'SuperCatchUp refuses current year as originating year (2027 in 2027) with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2027,5000}))" '6'
+Near 'SuperCatchUp refuses future originating year (2028 in 2027) with #NUM!' "ERROR.TYPE($sc(2027, 100000, 30000, {2028,5000}))" '6'
+Near 'SuperCatchUp refuses unsupported target year 2019 with #NUM!' "ERROR.TYPE($sc(2019, 100000, 20000, {2019,0}))" '6'
+Near 'SuperCatchUp refuses unsupported target year 2028 with #NUM!' "ERROR.TYPE($sc(2028, 100000, 30000, {2026,5000}))" '6'
+Near 'SuperCatchUp refuses fractional IncomeYear with #NUM!' "ERROR.TYPE($sc(2026.5, 100000, 30000, {2025,5000}))" '6'
+Near 'SuperCatchUp refuses duplicate originating year with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,5000;2022,3000}))" '3'
+Near 'SuperCatchUp refuses 1-column UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022;2023}))" '3'
+Near 'SuperCatchUp refuses 3-column UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,5000,0}))" '3'
+Near 'SuperCatchUp refuses empty string in UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,`"`"}))" '3'
+Near 'SuperCatchUp refuses text in UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,`"nil`"}))" '3'
+Near 'SuperCatchUp refuses boolean in UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, {2022,TRUE}))" '3'
+Near 'SuperCatchUp refuses real blank cell in worksheet UnusedCaps range with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, BF1:BG2))" '3'
+Near 'SuperCatchUp refuses non-numeric scalar IncomeYear with #VALUE!' "ERROR.TYPE($sc(`"2027`", 100000, 30000, {2026,5000}))" '3'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
@@ -3541,6 +3595,8 @@ try {
     Set-Block 'AX1:AX4' @(@('Balance'), @('Blank'), @('Cash'), @('GST'))
     # Balancing adjustment inputs down columns, with a real blank across the middle row.
     Set-Block 'BA1:BD3' @(@(1300, 1200, 0, 0), @($null, $null, $null, $null), @(600, 700, 120, 300))
+    # SuperCatchUp unused-cap table with a real blank amount cell (must return #VALUE!, never 0).
+    Set-Block 'BF1:BG2' @(@(2022, 10000), @(2023, $null))
 
     $grid = New-Object 'object[,]' $checks.Count, 1
     for ($i = 0; $i -lt $checks.Count; $i++) { $grid[$i, 0] = $checks[$i].f }
