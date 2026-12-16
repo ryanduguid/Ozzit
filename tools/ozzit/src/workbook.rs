@@ -59,50 +59,41 @@ pub fn xml_part<'a>(name: &str, bytes: &'a [u8]) -> Result<Document<'a>> {
     }
     let text = std::str::from_utf8(bytes)
         .map_err(|_| format!("malformed XML in {name}: {}", decode(bytes).unwrap_err()))?;
-    let doc = Document::parse(text).map_err(|e| format!("malformed XML in {name}: {e}"))?;
-    if let Some((line, column)) = invalid_char_ref(text) {
-        return Err(format!(
-            "malformed XML in {name}: reference to invalid character number: line {line}, column {column}"
-        ));
-    }
-    Ok(doc)
+    Document::parse(text).map_err(|error| {
+        if let roxmltree::Error::MalformedEntityReference(pos) = &error
+            && let Some((line, column)) = invalid_char_ref(text, *pos)
+        {
+            return format!(
+                "malformed XML in {name}: reference to invalid character number: line {line}, column {column}"
+            );
+        }
+        format!("malformed XML in {name}: {error}")
+    })
 }
-/// Expat's position of the first character reference to a surrogate or beyond
-/// U+10FFFF, which roxmltree reads as U+FFFD: line from 1, column in characters
-/// from 0. Comments, CDATA sections and processing instructions hold no references.
-fn invalid_char_ref(text: &str) -> Option<(usize, usize)> {
-    let bytes = text.as_bytes();
-    let mut at = 0;
-    while at < bytes.len() {
-        let rest = &bytes[at..];
-        let skip = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")]
-            .into_iter()
-            .find(|(open, _)| rest.starts_with(open.as_bytes()));
-        if let Some((open, close)) = skip {
-            at += text[at + open.len()..]
-                .find(close)
-                .map_or(rest.len(), |end| open.len() + end + close.len());
-            continue;
-        }
-        if rest.starts_with(b"&#") {
-            // The document parsed, so this is a whole reference ending at ';'.
-            let digits = &text[at + 2..at + text[at..].find(';')?];
-            let code = match digits.strip_prefix('x') {
-                Some(hex) => u32::from_str_radix(hex, 16),
-                None => digits.parse(),
-            };
-            if code.ok().and_then(char::from_u32).is_none() {
-                let before = text[..at].replace("\r\n", "\n").replace('\r', "\n");
-                let line_start = before.rfind('\n').map_or(0, |n| n + 1);
-                return Some((
-                    before.matches('\n').count() + 1,
-                    before[line_start..].chars().count(),
-                ));
-            }
-        }
-        at += 1;
+
+/// Translate only the numeric reference the parser rejected. Expat counts
+/// columns from zero and treats a lone carriage return as a line break.
+fn invalid_char_ref(text: &str, pos: roxmltree::TextPos) -> Option<(usize, usize)> {
+    let start: usize = text
+        .split_inclusive('\n')
+        .take(pos.row as usize - 1)
+        .map(str::len)
+        .sum();
+    let at = start + text[start..].char_indices().nth(pos.col as usize - 1)?.0;
+    let (number, _) = text[at..].strip_prefix("&#")?.split_once(';')?;
+    let (digits, radix) = number
+        .strip_prefix('x')
+        .map_or((number, 10), |hex| (hex, 16));
+    // The parser rejected this reference. Check its syntax without bounding
+    // the number of digits, so values larger than u32 get the same diagnostic.
+    if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+        return None;
     }
-    None
+    let before = text[..at].replace("\r\n", "\n").replace('\r', "\n");
+    Some((
+        before.matches('\n').count() + 1,
+        before.rsplit('\n').next()?.chars().count(),
+    ))
 }
 fn elements<'a, 'i>(docs: &'a BTreeMap<&str, Document<'i>>, name: &str) -> Vec<Node<'a, 'i>> {
     docs.get(name)
