@@ -85,6 +85,13 @@ Same 'GST extract help with no args'  "INDEX($ge(),1,1)" 'FUNCTION:'
 Near 'GST extract, per-row zero rate'  "INDEX($ge({110;110;110},{0.1;0;`"`"}),2,1)" '0'
 Near 'GST extract, per-row blank rate' "INDEX($ge({110;110;110},{0.1;0;`"`"}),3,1)" '10'
 Near 'GST add, per-row zero rate'      "INDEX($ga({100;100},{0;`"`"}),1,1)" '100'
+# The fictional Xero rows in docs/australian-modelling.md. Rounding the net loses
+# information. Two rounded rows can also differ from the rounded total.
+Near 'GST extract, rounded line'    "ROUND($ge(13.36),2)"                 '1.21'
+Near 'GST extract, credit'          "ROUND($ge(-13.36),2)"                '-1.21'
+Near 'GST add, rounded net'         "ROUND($ga(12.15),2)"                 '13.37'
+Near 'GST extract, round then sum'  "SUM(ROUND($ge({13.36;13.36}),2))"    '2.42'
+Near 'GST extract, sum then round'  "ROUND($ge(SUM({13.36;13.36})),2)"    '2.43'
 
 # --- PAYG withholding, Schedule 1 for payments from 1 July 2026 (ATO, published 17 June 2026,
 # read 16 November 2026): every row of the ATO's withholding amounts sample data, weekly,

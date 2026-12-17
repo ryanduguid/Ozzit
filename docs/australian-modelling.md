@@ -24,6 +24,22 @@ The same scope note is embedded as NOTES! rows in the `oz.GSTAddλ` and `oz.GSTE
 
 **Modelling parameters, not tax calculations.** The depreciation helpers compute multi-period asset amortisation from cost and effective life inputs and nothing else. `oz.DiminishingValueλ` amortises the remaining balance in the final period so the multi-year schedule reconciles exactly to initial cost (for example, a cost of 1,000 over 5 years produces 400, 240, 144, 86.40 and 129.60). `oz.Depreciateλ` allocates those annual values across a monthly timeline from each in-service date and writes the remaining book value off at disposal. None of that is a tax balancing adjustment or a deduction the ATO would accept, so apportion and adjust for tax in your own model.
 
+## Reconcile GST on a Xero export
+
+Keep the gross, GST and net amounts from each source row, including the signs on credits. Check that gross equals net plus GST. Compare like tax codes and use the rate you have verified for those lines. A blank rate uses the 10% default.
+
+Suppose 2 fictional rows each show $13.36 gross, $1.21 GST and $12.15 net at 10%. The helpers retain precision. Where you round changes the result.
+
+| Check | Excel formula | Result |
+|---|---|---:|
+| GST on one row | `=ROUND(oz.GSTExtractλ(13.36),2)` | $1.21 |
+| GST on a reversing credit | `=ROUND(oz.GSTExtractλ(-13.36),2)` | −$1.21 |
+| Gross rebuilt from rounded net | `=ROUND(oz.GSTAddλ(12.15),2)` | $13.37 |
+| Round each row, then sum | `=SUM(ROUND(oz.GSTExtractλ({13.36;13.36}),2))` | $2.42 |
+| Sum gross, then round | `=ROUND(oz.GSTExtractλ(SUM({13.36;13.36})),2)` | $2.43 |
+
+The extra cent here comes from rounding. Keep the recorded amounts and check the source document and rounding method before adjusting any difference.
+
 ## PAYG withholding
 
 `oz.PAYGWithholdingλ(Earnings, Coefficients, [Period])` applies the formulas in the ATO's [Schedule 1 – Statement of formulas for calculating amounts to be withheld](https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld) (NAT 1004), the version for payments made from 1 July 2026, published 17 June 2026 and read on 16 November 2026. Period is `"W"` (the default), `"F"`, `"M"` or `"Q"`.
