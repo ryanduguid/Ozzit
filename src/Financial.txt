@@ -121,6 +121,11 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "→¶" &
                                            "INDEXING AND DEBT  →¶" &
                                            "IndexFactorλ       →Cumulative index factor for each period from its rate¶" &
+                                           "CPIFactorλ         →Australian CPI indexation factor, 3 decimal places half up, ITAA 1997 s 960-275¶" &
+                                           "RealRateλ          →Exact Fisher real rate from nominal and inflation rates, unrounded¶" &
+                                           "NominalRateλ       →Exact Fisher nominal rate from real and inflation rates, unrounded¶" &
+                                           "RealValueλ         →Deflates a row of nominal amounts to constant-dollar real terms using an index series¶" &
+                                           "LeaseEscalationλ   →Escalated lease payment row stepped every ReviewEvery periods with optional cap, collar and ratchet¶" &
                                            "BulletLoanλ        →Bullet loan with cash or capitalised (PIK) interest¶" &
                                            "→¶" &
                                            "VALUATION          →¶" &
@@ -157,6 +162,269 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  CPIFactorλ
+    DESCRIPTION:*//**Australian CPI indexation factor rounded to 3 decimal places half up under ITAA 1997 Subdivision 960-M (ss 960-270(2) and 960-275(1A) and (5))*/
+/*  SOURCE:         Income Tax Assessment Act 1997, compilation 268 (1 October 2026, C2026C00471),
+                    Subdivision 960-M, read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/latest/text
+                    s 960-270(2): an amount is not indexed if the indexation factor is 1 or less.
+                    s 960-275(1A): CPI indexation factor is the sum of the 4 quarterly CPI index
+                    numbers ending 31 March just before the income year divided by the sum of the
+                    4 quarterly CPI index numbers ending 31 March of the previous year.
+                    s 960-275(5): round the factor to 3 decimal places (rounding up if the fourth
+                    decimal place is 5 or more).
+*/
+CPIFactorλ = LAMBDA(
+//  Parameter Declaration
+    [CurrentCPI],
+    [BaseCPI],
+    [FloorAtOne],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →CPIFactorλ(CurrentCPI, BaseCPI, [FloorAtOne])¶" &
+                            "DESCRIPTION:   →Australian CPI indexation factor under ITAA 1997 Subdivision 960-M.¶NOTES!         →Divides the sum of CurrentCPI by the sum of BaseCPI and rounds to 3 decimal¶               →places (exact half up on whole thousandths, ITAA 1997 s 960-275(5), avoiding¶               →binary drift on ties such as 219.9 / 200.0 = 1.0995 -> 1.100). Accepts either¶               →4 quarterly CPI index numbers (s 960-275(1A)) or 1 index number on each side,¶               →each to at most 3 decimal places. When FloorAtOne is TRUE (default), factors of¶               →1.000 or less return 1 (s 960-270(2)). Pass FALSE for the unfloored factor.¶               →Arithmetic only: confirm the ABS CPI series, reference base and statute.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "CurrentCPI     →(Required) One positive CPI index number, or a 1D array of 4 quarterly CPI numbers (above 0, under 100,000,000, at most 3 decimal places).¶" &
+                            "BaseCPI        →(Required) One positive CPI index number, or a 1D array of 4 quarterly CPI numbers, matching CurrentCPI's count.¶" &
+                            "FloorAtOne     →(Optional: Default = TRUE) TRUE floors factors at 1 (s 960-270(2)); FALSE keeps factors below 1.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.CPIFactorλ({137.4,138.8,139.1,139.4}, {133.7,135.3,136.1,137.4})¶" &
+                            "→Result¶" &
+                            "→1.022",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( CurrentCPI), ISOMITTED( BaseCPI)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( CurrentCPI), Val( BaseCPI), Val( FloorAtOne)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneD?,          LAMBDA( x, IFERROR( OR( ROWS( x) = 1, COLUMNS( x) = 1), FALSE)),
+        ItemCount,      LAMBDA( x, IFERROR( ROWS( x) * COLUMNS( x), 0)),
+        ValidFloor?,    IF( ISOMITTED( FloorAtOne), TRUE, IFERROR( AND( ROWS( FloorAtOne) = 1, COLUMNS( FloorAtOne) = 1, ISLOGICAL( FloorAtOne)), FALSE)),
+        ValidShape?,    AND( OneD?( CurrentCPI), OneD?( BaseCPI), OR( ItemCount( CurrentCPI) = 1, ItemCount( CurrentCPI) = 4), ItemCount( CurrentCPI) = ItemCount( BaseCPI), ValidFloor?),
+        ValidNums?,     IF( ValidShape?, AND( AND( ISNUMBER( CurrentCPI)), AND( ISNUMBER( BaseCPI))), FALSE),
+        ValidRange?,    IF( ValidNums?, AND( AND( CurrentCPI > 0), AND( CurrentCPI < 1E8), AND( ROUND( CurrentCPI, 3) = CurrentCPI), AND( BaseCPI > 0), AND( BaseCPI < 1E8), AND( ROUND( BaseCPI, 3) = BaseCPI)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidShape?, ValidNums?, ValidRange?),
+    //  Procedure - exact integer half-up rounding on whole thousandths (ITAA 1997 s 960-275(5) and s 960-270(2))
+        Floor?,         IF( ISOMITTED( FloorAtOne), TRUE, IF( ValidFloor?, FloorAtOne, TRUE)),
+        NumScaled,      IF( Ok?, ROUND( SUM( CurrentCPI) * 1000, 0), 1000),
+        DenScaled,      IF( Ok?, ROUND( SUM( BaseCPI) * 1000, 0), 1000),
+        Raw,            INT( ( 2000 * NumScaled + DenScaled) / ( 2 * DenScaled)) / 1000,
+        Result,         IF( Floor?, MAX( 1, Raw), Raw),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidShape?), NOT( ValidNums?)), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  RealRateλ
+    DESCRIPTION:*//**Exact Fisher real rate: (1 + NominalRate) / (1 + InflationRate) - 1, unrounded*/
+RealRateλ = LAMBDA(
+//  Parameter Declaration
+    [NominalRate],
+    [InflationRate],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →RealRateλ(NominalRate, InflationRate)¶" &
+                            "DESCRIPTION:   →Exact Fisher real rate from nominal and inflation rates.¶NOTES!         →Applies the exact Fisher identity (1 + NominalRate) / (1 + InflationRate) - 1¶               →to a scalar or matching 1D arrays (or a scalar paired with a 1D array).¶               →Rates must be on the same compounding basis (e.g. both effective annual¶               →or both per period). NominalRateλ() is the inverse. Unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "NominalRate    →(Required) Nominal rate, or a 1D array of them, each above -1 and under 10.¶" &
+                            "InflationRate  →(Required) Inflation rate on the same basis, or a 1D array matching NominalRate, each above -1 and under 10.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.RealRateλ(0.0712, 0.03)¶" &
+                            "→Result¶" &
+                            "→0.04",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( NominalRate), ISOMITTED( InflationRate)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( NominalRate), Val( InflationRate)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        One?,           LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1), FALSE)),
+        OneD?,          LAMBDA( x, IFERROR( OR( ROWS( x) = 1, COLUMNS( x) = 1), FALSE)),
+        ValidShape?,    AND( OneD?( NominalRate), OneD?( InflationRate), OR( One?( NominalRate), One?( InflationRate), AND( ROWS( NominalRate) = ROWS( InflationRate), COLUMNS( NominalRate) = COLUMNS( InflationRate)))),
+        ValidNums?,     IF( ValidShape?, AND( AND( ISNUMBER( NominalRate)), AND( ISNUMBER( InflationRate))), FALSE),
+        ValidRange?,    IF( ValidNums?, AND( AND( NominalRate > -1), AND( NominalRate < 10), AND( InflationRate > -1), AND( InflationRate < 10)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidShape?, ValidNums?, ValidRange?),
+    //  Procedure - exact Fisher real rate
+        Result,         IF( Ok?, ( 1 + NominalRate) / ( 1 + InflationRate) - 1, 0),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidShape?), NOT( ValidNums?)), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  NominalRateλ
+    DESCRIPTION:*//**Exact Fisher nominal rate: (1 + RealRate) * (1 + InflationRate) - 1, unrounded*/
+NominalRateλ = LAMBDA(
+//  Parameter Declaration
+    [RealRate],
+    [InflationRate],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →NominalRateλ(RealRate, InflationRate)¶" &
+                            "DESCRIPTION:   →Exact Fisher nominal rate from real and inflation rates.¶NOTES!         →Applies the exact Fisher identity (1 + RealRate) * (1 + InflationRate) - 1¶               →to a scalar or matching 1D arrays (or a scalar paired with a 1D array).¶               →Rates must be on the same compounding basis (e.g. both effective annual¶               →or both per period). RealRateλ() is the inverse. Unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "RealRate       →(Required) Real rate, or a 1D array of them, each above -1 and under 10.¶" &
+                            "InflationRate  →(Required) Inflation rate on the same basis, or a 1D array matching RealRate, each above -1 and under 10.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.NominalRateλ(0.04, 0.03)¶" &
+                            "→Result¶" &
+                            "→0.0712",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( RealRate), ISOMITTED( InflationRate)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( RealRate), Val( InflationRate)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        One?,           LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1), FALSE)),
+        OneD?,          LAMBDA( x, IFERROR( OR( ROWS( x) = 1, COLUMNS( x) = 1), FALSE)),
+        ValidShape?,    AND( OneD?( RealRate), OneD?( InflationRate), OR( One?( RealRate), One?( InflationRate), AND( ROWS( RealRate) = ROWS( InflationRate), COLUMNS( RealRate) = COLUMNS( InflationRate)))),
+        ValidNums?,     IF( ValidShape?, AND( AND( ISNUMBER( RealRate)), AND( ISNUMBER( InflationRate))), FALSE),
+        ValidRange?,    IF( ValidNums?, AND( AND( RealRate > -1), AND( RealRate < 10), AND( InflationRate > -1), AND( InflationRate < 10)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidShape?, ValidNums?, ValidRange?),
+    //  Procedure - exact Fisher nominal rate
+        Result,         IF( Ok?, ( 1 + RealRate) * ( 1 + InflationRate) - 1, 0),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidShape?), NOT( ValidNums?)), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  RealValueλ
+    DESCRIPTION:*//**Deflates a row of nominal amounts to constant-dollar real terms using a matching CPI or index series and optional base index, unrounded*/
+RealValueλ = LAMBDA(
+//  Parameter Declaration
+    [Amounts],
+    [IndexSeries],
+    [BaseIndex],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →RealValueλ(Amounts, IndexSeries, [BaseIndex])¶" &
+                            "DESCRIPTION:   →Deflates a row of nominal amounts to constant-dollar real terms.¶NOTES!         →Computes Amounts * BaseIndex / IndexSeries for each period across a row.¶               →When BaseIndex is omitted, defaults to the first value of IndexSeries¶               →(period-1 constant dollars). Pass the last index value for end-period¶               →dollars, or 100 for ABS Sep 2025 = 100.0 reference-base dollars. Unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Amounts        →(Required) One row of nominal amounts, each strictly between -10,000,000,000,000 and 10,000,000,000,000.¶" &
+                            "IndexSeries    →(Required) One row of positive index numbers matching Amounts' columns (above 0 and under 10,000,000,000,000).¶" &
+                            "BaseIndex      →(Optional) Reference base index (above 0 and under 10,000,000,000,000). Defaults to the first value of IndexSeries.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.RealValueλ({100,105,110.25}, {100,105,110.25})¶" &
+                            "→Result¶" &
+                            "→100, 100, 100",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Amounts), ISOMITTED( IndexSeries)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( Amounts), Val( IndexSeries), Val( BaseIndex)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        ValidBaseType?, IF( ISOMITTED( BaseIndex), TRUE, IFERROR( AND( ROWS( BaseIndex) = 1, COLUMNS( BaseIndex) = 1, ISNUMBER( BaseIndex)), FALSE)),
+        ValidShape?,    IFERROR( AND( ROWS( Amounts) = 1, ROWS( IndexSeries) = 1, COLUMNS( Amounts) = COLUMNS( IndexSeries), ValidBaseType?), FALSE),
+        ValidNums?,     IF( ValidShape?, AND( AND( ISNUMBER( Amounts)), AND( ISNUMBER( IndexSeries))), FALSE),
+        BaseVal,        IF( ISOMITTED( BaseIndex), IF( ValidNums?, INDEX( IndexSeries, 1, 1), 1), IF( ValidBaseType?, BaseIndex, 1)),
+        ValidRange?,    IF( ValidNums?, AND( AND( Amounts > -1E13), AND( Amounts < 1E13), AND( IndexSeries > 0), AND( IndexSeries < 1E13), BaseVal > 0, BaseVal < 1E13), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidShape?, ValidNums?, ValidRange?),
+    //  Procedure - deflate nominal series to BaseIndex dollars
+        Result,         IF( Ok?, Amounts * BaseVal / IndexSeries, 0),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidShape?), NOT( ValidNums?)), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  LeaseEscalationλ
+    DESCRIPTION:*//**Escalated periodic lease payment row stepped every ReviewEvery periods by EscalationRates with optional Cap, Collar and downward Ratchet, unrounded*/
+LeaseEscalationλ = LAMBDA(
+//  Parameter Declaration
+    [BasePayment],
+    [Periods],
+    [ReviewEvery],
+    [EscalationRates],
+    [Cap],
+    [Collar],
+    [Ratchet],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →LeaseEscalationλ(BasePayment, Periods, ReviewEvery, EscalationRates, [Cap], [Collar], [Ratchet])¶" &
+                            "DESCRIPTION:   →Row of escalated lease payments with optional cap, collar and ratchet.¶NOTES!         →Generates a 1-row schedule of lease payments across Periods periods,¶               →stepping every ReviewEvery periods (e.g. 12 for annual CPI reviews on a¶               →monthly lease). Each review rate is bounded by Collar (minimum), Cap¶               →(maximum) and Ratchet (when TRUE, prevents negative escalation). Feed the¶               →resulting row into LeaseLiabilityλ(), LeaseScheduleλ() or LeaseRemeasureλ()¶               →for AASB 16 cash-flow modelling. Unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "BasePayment    →(Required) Initial periodic payment, above 0 and under 10,000,000,000,000.¶" &
+                            "Periods        →(Required) Total payment periods, whole number from 1 to 1,000.¶" &
+                            "ReviewEvery    →(Required) Periods between rent reviews, whole number from 1 to 1,000.¶" &
+                            "EscalationRates→(Required) Single review rate, or a 1-row array with 1 rate per review (INT((Periods - 1) / ReviewEvery)), each above -1 and under 10.¶" &
+                            "Cap            →(Optional) Maximum escalation rate per review (above -1 and under 10).¶" &
+                            "Collar         →(Optional) Minimum escalation rate per review (above -1 and under 10; at most Cap).¶" &
+                            "Ratchet        →(Optional: Default = FALSE) TRUE prevents downward resets (effective rate at least 0; requires Cap >= 0 if set).¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=oz.LeaseEscalationλ(1000, 6, 2, 0.05)¶" &
+                            "→Result¶" &
+                            "→1000, 1000, 1050, 1050, 1102.5, 1102.5",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( BasePayment), ISOMITTED( Periods), ISOMITTED( ReviewEvery), ISOMITTED( EscalationRates)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( BasePayment), Val( Periods), Val( ReviewEvery), Val( EscalationRates), Val( Cap), Val( Collar), Val( Ratchet)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        OptNum?,        LAMBDA( x, IF( ISOMITTED( x), TRUE, OneNum?( x))),
+        ValidRatchet?,  IF( ISOMITTED( Ratchet), TRUE, IFERROR( AND( ROWS( Ratchet) = 1, COLUMNS( Ratchet) = 1, ISLOGICAL( Ratchet)), FALSE)),
+        ValidCore?,     AND( OneNum?( BasePayment), OneNum?( Periods), OneNum?( ReviewEvery), OptNum?( Cap), OptNum?( Collar), ValidRatchet?),
+        ValidRateType?, IFERROR( AND( ROWS( EscalationRates) = 1, AND( ISNUMBER( EscalationRates))), FALSE),
+        ValidInt?,      IF( ValidCore?, AND( Periods = INT( Periods), Periods >= 1, Periods <= 1000, ReviewEvery = INT( ReviewEvery), ReviewEvery >= 1, ReviewEvery <= 1000), FALSE),
+        NumRev,         IF( ValidInt?, INT( ( Periods - 1) / ReviewEvery), 0),
+        NeedLen,        MAX( 1, NumRev),
+        ValidRateLen?,  IF( AND( ValidInt?, ValidRateType?), OR( COLUMNS( EscalationRates) = 1, COLUMNS( EscalationRates) = NeedLen), FALSE),
+        CapV,           IF( ISOMITTED( Cap), 10, IF( OptNum?( Cap), Cap, 10)),
+        ColV,           IF( ISOMITTED( Collar), -1, IF( OptNum?( Collar), Collar, -1)),
+        UseRatch,       IF( ISOMITTED( Ratchet), FALSE, IF( ValidRatchet?, Ratchet, FALSE)),
+        ValidRange?,    IF( AND( ValidInt?, ValidRateType?, ValidRateLen?), AND( BasePayment > 0, BasePayment < 1E13, AND( EscalationRates > -1), AND( EscalationRates < 10), IF( ISOMITTED( Cap), TRUE, AND( Cap > -1, Cap < 10)), IF( ISOMITTED( Collar), TRUE, AND( Collar > -1, Collar < 10)), IF( AND( NOT( ISOMITTED( Cap)), NOT( ISOMITTED( Collar))), Collar <= Cap, TRUE), IF( AND( UseRatch, NOT( ISOMITTED( Cap))), Cap >= 0, TRUE)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidCore?, ValidRateType?, ValidInt?, ValidRateLen?, ValidRange?),
+    //  Procedure - step base payment at each review boundary with element-wise collar, cap and ratchet
+        RawRow,         IF( Ok?, IF( COLUMNS( EscalationRates) = 1, SEQUENCE( 1, NeedLen, INDEX( EscalationRates, 1, 1), 0), EscalationRates), {0}),
+        Floored,        IF( ISOMITTED( Collar), RawRow, IF( RawRow < ColV, ColV, RawRow)),
+        Capped,         IF( ISOMITTED( Cap), Floored, IF( Floored > CapV, CapV, Floored)),
+        EffRates,       IF( UseRatch, IF( Capped < 0, 0, Capped), Capped),
+        Mults,          HSTACK( 1, SCAN( 1, EffRates, LAMBDA( f, g, f * ( 1 + g)))),
+        Per,            IF( Ok?, Periods, 1),
+        Rev,            IF( Ok?, ReviewEvery, 1),
+        Base,           IF( Ok?, BasePayment, 0),
+        Idx,            INT( ( SEQUENCE( 1, Per) - 1) / Rev) + 1,
+        Result,         Base * INDEX( Mults, 1, Idx),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( OR( NOT( ValidCore?), NOT( ValidRateType?), AND( ValidInt?, NOT( ValidRateLen?))), 4, IF( OR( NOT( ValidInt?), NOT( ValidRange?)), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
 );
 

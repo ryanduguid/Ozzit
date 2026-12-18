@@ -29,6 +29,7 @@ oz.BonusWithholdingλ,Financial,,"BonusWithholdingλ(Earnings, Bonus, Coefficien
 oz.BulletLoanλ,Financial,,"BulletLoanλ(Principal, Rates, [CashInterest])","Bullet loan schedule with cash, capitalised (payment in kind) or split interest, one period in each column, unrounded"
 oz.CAPERatioλ,Ratios,nabla.r.CAPERatioλ,"CAPERatioλ( SharePrice, TenYearAverageEarningsInflationAdjusted )",CAPE Ratio is a valuation measure that uses real earnings per share (EPS) over a 10-year period to smooth out fluctuations in corporate profits that occur over different periods of a business cycle (aka Shiller PE Ratio) (Share Price/Ten Year Average Earn
 oz.CGTParcelsλ,Financial,,"CGTParcelsλ(Parcels, Sales)","Capital gain or loss on each parcel of shares or units a sale takes, first in, first out, and whether the parcel was held 12 months for the CGT discount"
+oz.CPIFactorλ,Financial,,"CPIFactorλ(CurrentCPI, BaseCPI, [FloorAtOne])",Australian CPI indexation factor rounded to 3 decimal places half up under ITAA 1997 Subdivision 960-M (ss 960-270(2) and 960-275(1A) and (5))
 oz.CashConversionCycleλ,Ratios,,"CashConversionCycleλ(InventoryDays, ReceivableDays, PayableDays, [WIPDays])",Cash conversion cycle in days: inventory days + WIP days + receivable days - payable days
 oz.CashFlowMarginλ,Ratios,nabla.r.CashFlowMarginλ,"CashFlowMarginλ( CashFlowFromOperatingActivities, Revenue)",Cash Flow Margin is a trusted metric of a company’s profitability and efficiency and its earnings quality (Cash Flow From Operating Activities/Revenue).
 oz.CashRatioλ,Ratios,nabla.r.CashRatioλ,"CashRatioλ( Cash, Liabilities)",Evaluates ability to repay short-term debt w/cash or near-cash resources (Cash and Cash Equivalents / Current Liabilities)
@@ -112,6 +113,7 @@ oz.IsInListλ,Essentials,nabla.e.IsInListλ,"IsInListλ( Value, List)",Determine
 oz.IsOccurrenceDateλ,Dates,nabla.d.IsOccurrenceDateλ,"IsOccurrenceDateλ(Dates, FirstOccurrence, [LastOccurrence], [Repeats])","Returns TRUE if Date passed is when something happens. This was developed for budgeting where we have expenses that start, and sometimes repeat at regular intervals."
 oz.LabelAmortiseλ,Financial,nabla.f.LabelAmortiseλ,"LabelAmortiseλ(LoanNames, [LoanAmounts], [LoanAPRs], [LoanTerms])",Create labels for Amortiseλ
 oz.LabelDepreciateλ,Financial,nabla.f.LabelDepreciateλ,LabelDepreciateλ( AssetNames),Create labels for Depreciateλ
+oz.LeaseEscalationλ,Financial,,"LeaseEscalationλ(BasePayment, Periods, ReviewEvery, EscalationRates, [Cap], [Collar], [Ratchet])","Escalated periodic lease payment row stepped every ReviewEvery periods by EscalationRates with optional Cap, Collar and downward Ratchet, unrounded"
 oz.LeaseJournalλ,Financial,,"LeaseJournalλ(LeaseSchedule, ROUSchedule, [Accounts])","Journal lines for an AASB 16 lease: initial recognition, interest, payments and depreciation, from the lease and right-of-use schedules"
 oz.LeaseLiabilityλ,Financial,,"LeaseLiabilityλ(Payments, Rate, [InAdvance])",Present value of the lease payments that are not paid at the commencement date
 oz.LeaseRemeasureλ,Financial,,"LeaseRemeasureλ(RevisedPayments, Rate, CarryingLiability, CarryingROU, [InAdvance])",Remeasures an AASB 16 lease liability for revised payments and adjusts the right-of-use asset
@@ -131,6 +133,7 @@ oz.MinRowsλ,Essentials,nabla.e.MinRowsλ,MinRowsλ( Array),Get the minimum for 
 oz.Movementλ,Financial,nabla.f.Movementλ,"Movementλ( [BeginningValues], Values)",Create a row of differences from column to column
 oz.NetCapitalGainλ,Financial,,"NetCapitalGainλ(IncomeYear, Gains, [Discountable], [Losses], [PriorLosses], [Entity])","Net capital gain for 2025-26 or 2026-27: capital losses reduce the gains, then the CGT discount applies"
 oz.NetProfitMarginλ,Ratios,nabla.r.NetProfitMarginλ,"NetProfitMarginλ( NetIncome, Revenue)",Measures how much net income or profit a company generates as a percentage of its revenue. (Net Income/Revenue).
+oz.NominalRateλ,Financial,,"NominalRateλ(RealRate, InflationRate)","Exact Fisher nominal rate: (1 + RealRate) * (1 + InflationRate) - 1, unrounded"
 oz.OperatingCashFlowRatioλ,Ratios,nabla.r.OperatingCashFlowRatioλ,"OperatingCashFlowRatioλ( OperatingCashFlow, Liabilities)",Measures how readily current liabilities are covered by cash flows generated from operations
 oz.OperatingMarginλ,Ratios,nabla.r.OperatingMarginλ,"OperatingMarginλ( OperatingEarnings, Revenue)","Measures how much profit a company makes on a dollar of sales after paying for variable costs of production, such as wages and raw materials, but before paying interest or tax (Operating Earnings/Revenue)."
 oz.OperatingRatioλ,Ratios,nabla.r.OperatingRatioλ,"OperatingRatioλ( OperatingExpenses, CostOfGoodsSold, NetSales)",Shows how efficient management is at keeping costs low while generating revenue (Operating Expenses + Cost Of Goods Sold)/Net Sales)
@@ -159,6 +162,8 @@ oz.RangeToDAEλ,Essentials,nabla.e.RangeToDAλ,"RangeToDAEλ(Range, [Rows], [Col
 oz.RangeToDAUλ,Utilities,nabla.u.RangeToDAλ,"RangeToDAUλ(Range, [Rows], [Columns])",Convert a range reference to a dynamic array reference
 oz.RangeToDAλ,Financial,nabla.f.RangeToDAλ,"RangeToDAλ( Cell, [Rows], [Columns])",Create a dynamic array from a static range
 oz.RateAtDateλ,Dates,,"RateAtDateλ(EffectiveDates, Rates, Dates)","Returns the rate in effect on each date from a table of effective dates and rates, refusing gaps, unsorted or repeated dates"
+oz.RealRateλ,Financial,,"RealRateλ(NominalRate, InflationRate)","Exact Fisher real rate: (1 + NominalRate) / (1 + InflationRate) - 1, unrounded"
+oz.RealValueλ,Financial,,"RealValueλ(Amounts, IndexSeries, [BaseIndex])","Deflates a row of nominal amounts to constant-dollar real terms using a matching CPI or index series and optional base index, unrounded"
 oz.ReceivableDaysλ,Ratios,,"ReceivableDaysλ(Receivables, Sales, [Days])","Receivable days, or days sales outstanding (DSO): Receivables / Sales x Days"
 oz.ReceivablesTurnoverRatioλ,Ratios,nabla.r.ReceivablesTurnoverRatioλ,"ReceivablesTurnoverRatioλ( NetCreditSales, AverageAccountsReceivable)",Indicates effectiveness in collecting outstanding balances from clients and managing line of credit process (Net Credit Sales/Average Accounts Receivable)
 oz.RedundancyTaxFreeλ,Financial,,"RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear, [TaxFreeUsed])","Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170: the payment, or if less the base amount plus the service amount x whole years of service, unrounded"

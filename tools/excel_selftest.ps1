@@ -1524,6 +1524,50 @@ Near 'SuperCatchUp refuses boolean in UnusedCaps with #VALUE!' "ERROR.TYPE($sc(2
 Near 'SuperCatchUp refuses real blank cell in worksheet UnusedCaps range with #VALUE!' "ERROR.TYPE($sc(2027, 100000, 30000, BF1:BG2))" '3'
 Near 'SuperCatchUp refuses non-numeric scalar IncomeYear with #VALUE!' "ERROR.TYPE($sc(`"2027`", 100000, 30000, {2026,5000}))" '3'
 
+# --- CPI indexation, Fisher rates and lease escalation (ITAA 1997 Subdivision 960-M, exact Fisher, AASB 16 escalated payments) ---
+$cf = "oz.CPIFactor$L"
+Near 'CPIFactor: 4-quarter Subdivision 960-M sum (554.7 / 542.5 -> 1.022)' "$cf({137.4,138.8,139.1,139.4}, {133.7,135.3,136.1,137.4})" '1.022'
+Near 'CPIFactor: exact half-thousandth tie rounds up without binary drift (219.9 / 200.0 -> 1.100)' "$cf(219.9, 200)" '1.1'
+Near 'CPIFactor: factor <= 1 floors at 1 by default (s 960-270(2))' "$cf(98, 100)" '1'
+Near 'CPIFactor: FloorAtOne=FALSE keeps deflation factor 0.98' "$cf(98, 100, FALSE)" '0.98'
+Near 'CPIFactor: 4-element column vectors match row vectors' "$cf({137.4;138.8;139.1;139.4}, {133.7;135.3;136.1;137.4})" '1.022'
+Near 'CPIFactor: help table on omitted argument' "--ISNUMBER(SEARCH(`"960-275`",TEXTJOIN(`" `",TRUE,$cf())))" '1'
+Near 'CPIFactor: propagates input error' "--ISNA($cf(NA(), 100))" '1'
+Near 'CPIFactor refuses 2-quarter mismatch with #VALUE!' "ERROR.TYPE($cf({100,101}, {100,101}))" '3'
+Near 'CPIFactor refuses non-logical FloorAtOne with #VALUE!' "ERROR.TYPE($cf(105, 100, 1))" '3'
+Near 'CPIFactor refuses non-positive index with #NUM!' "ERROR.TYPE($cf(0, 100))" '6'
+Near 'CPIFactor refuses >3 decimal places with #NUM!' "ERROR.TYPE($cf(100.0001, 100))" '6'
+
+$rr = "oz.RealRate$L"
+$nr = "oz.NominalRate$L"
+Near 'RealRate: exact Fisher (0.0712, 0.03) -> 0.04' "$rr(0.0712, 0.03)" '0.04'
+Near 'NominalRate: exact Fisher (0.04, 0.03) -> 0.0712' "$nr(0.04, 0.03)" '0.0712'
+Near 'RealRate/NominalRate round trip' "$rr($nr(0.055, 0.028), 0.028)" '0.055' '0.000000000001'
+Same 'RealRate: scalar broadcast over 1-row array' "TEXTJOIN(`",`",FALSE,ROUND($rr({0.0712,0.03}, 0.03), 4))" '0.04,0'
+Same 'NominalRate: 1-row matching arrays' "TEXTJOIN(`",`",FALSE,ROUND($nr({0.04,0}, {0.03,0.025}), 4))" '0.0712,0.025'
+Near 'RealRate: help table on omitted argument' "--ISNUMBER(SEARCH(`"Fisher`",TEXTJOIN(`" `",TRUE,$rr())))" '1'
+Near 'NominalRate: help table on omitted argument' "--ISNUMBER(SEARCH(`"Fisher`",TEXTJOIN(`" `",TRUE,$nr())))" '1'
+Near 'RealRate refuses InflationRate = -1 with #NUM!' "ERROR.TYPE($rr(0.05, -1))" '6'
+Near 'NominalRate refuses mismatched shapes with #VALUE!' "ERROR.TYPE($nr({0.04,0.05}, {0.03,0.03,0.03}))" '3'
+
+$rv = "oz.RealValue$L"
+Same 'RealValue: deflates to period-1 constant dollars by default' "TEXTJOIN(`",`",FALSE,ROUND($rv({100,105,110.25}, {100,105,110.25}), 2))" '100,100,100'
+Same 'RealValue: explicit BaseIndex (end-period dollars)' "TEXTJOIN(`",`",FALSE,ROUND($rv({100,105,110.25}, {100,105,110.25}, 110.25), 2))" '110.25,110.25,110.25'
+Near 'RealValue: help table on omitted argument' "--ISNUMBER(SEARCH(`"BaseIndex`",TEXTJOIN(`" `",TRUE,$rv())))" '1'
+Near 'RealValue refuses mismatched lengths with #VALUE!' "ERROR.TYPE($rv({100,105}, {100,105,110}))" '3'
+Near 'RealValue refuses zero index with #NUM!' "ERROR.TYPE($rv({100,105}, {100,0}))" '6'
+
+$le = "oz.LeaseEscalation$L"
+Same 'LeaseEscalation: scalar 5% stepped every 2 periods over 6 periods' "TEXTJOIN(`",`",FALSE,ROUND($le(1000, 6, 2, 0.05), 2))" '1000,1000,1050,1050,1102.5,1102.5'
+Same 'LeaseEscalation: per-review rates with cap 5% and ratchet TRUE' "TEXTJOIN(`",`",FALSE,ROUND($le(1000, 4, 1, {-0.02,0.08,0.03}, 0.05, , TRUE), 2))" '1000,1000,1050,1081.5'
+Same 'LeaseEscalation: collar 2% lifts low CPI review' "TEXTJOIN(`",`",FALSE,ROUND($le(1000, 4, 2, {0.01}, 0.05, 0.02), 2))" '1000,1000,1020,1020'
+Same 'LeaseEscalation: no reviews when Periods <= ReviewEvery' "TEXTJOIN(`",`",FALSE,ROUND($le(1000, 3, 6, 0.05), 2))" '1000,1000,1000'
+Near 'LeaseEscalation: help table on omitted argument' "--ISNUMBER(SEARCH(`"ReviewEvery`",TEXTJOIN(`" `",TRUE,$le())))" '1'
+Near 'LeaseEscalation refuses Collar > Cap with #NUM!' "ERROR.TYPE($le(1000, 6, 2, 0.03, 0.02, 0.04))" '6'
+Near 'LeaseEscalation refuses Ratchet=TRUE with negative Cap with #NUM!' "ERROR.TYPE($le(1000, 6, 2, 0.03, -0.01, , TRUE))" '6'
+Near 'LeaseEscalation refuses Periods=0 with #NUM!' "ERROR.TYPE($le(1000, 0, 2, 0.03))" '6'
+Near 'LeaseEscalation refuses wrong rate-array length with #VALUE!' "ERROR.TYPE($le(1000, 6, 2, {0.03,0.04,0.05}))" '3'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
