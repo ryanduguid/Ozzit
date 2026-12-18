@@ -114,6 +114,11 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "ETPTaxλ            →Employment termination payment split at the ETP and whole-of-income caps, with the most tax¶" &
                                            "FBTMealSplitλ      →Meal entertainment, 50/50 split: taxable value, non-deductible amount, GST credit lost¶" &
                                            "FBTMealActualλ     →Meal entertainment, actual cost: taxable value, non-deductible amount, GST credit lost¶" &
+                                           "FBTLoanλ           →Loan fringe benefit taxable value under FBTAA ss 18-19 with otherwise deductible rule, unrounded¶" &
+                                           "FBTExpenseλ        →External expense payment fringe benefit taxable value under FBTAA ss 20, 23 and 24(1), unrounded¶" &
+                                           "FBTDebtWaiverλ     →Debt waiver fringe benefit taxable value, Type 2 gross-up, 47% FBT and RFBA under FBTAA ss 14-15¶" &
+                                           "SalaryPackageλ     →Salary packaging FBT cap, RFBA, individual tax saving and net gain for s 57A and s 65J employers¶" &
+                                           "NovatedLeaseλ      →Novated car lease annual comparison under FBTAA s 8A EV exemption or s 9 ECM¶" &
                                            "→¶" &
                                            "DEPRECIATION POOLS →¶" &
                                            "LowValuePoolλ      →Low-value pool roll-forward: opening, decline, closing and assessable rows by year¶" &
@@ -162,6 +167,372 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  FBTLoanλ
+    DESCRIPTION:*//**Loan fringe benefit taxable value under FBTAA 1986 Division 4 (ss 18 and 19) with otherwise deductible rule, unrounded*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026, C2026C00332),
+                    Division 4, ss 18 and 19, read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/latest/text
+                    ATO FBT rates and thresholds (8.27% for FBT year ending 31 March 2027) and
+                    ATO FBT guide for employers Chapter 8 (ss 8.5 and 8.8).
+*/
+FBTLoanλ = LAMBDA(
+//  Parameter Declaration
+    [DailyBalanceSum],
+    [AccruedInterest],
+    [StatutoryRate],
+    [FBTYear],
+    [IncomeUse],
+    [AccruedDeduction],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →FBTLoanλ(DailyBalanceSum, AccruedInterest, StatutoryRate, [FBTYear], [IncomeUse], [AccruedDeduction])¶" &
+                            "DESCRIPTION:   →Loan fringe benefit taxable value under FBTAA 1986 Division 4 (ss 18 and 19).¶NOTES!         →Notional interest is DailyBalanceSum * StatutoryRate / DaysInFBTYear (365, or¶               →366 when FBTYear ending 31 March contains 29 February). Gross taxable value is¶               →MAX(0, Notional - AccruedInterest). Under the s 19 otherwise deductible rule,¶               →GrossDeduction is Notional * IncomeUse, NotionalDeduction is MAX(0, GrossDeduction¶               →- AccruedDeduction), reducing gross taxable value to not below nil. Unrounded.¶               →ATO statutory rate for FBT year ending 31 March 2027 is 8.27% (0.0827).¶               →Arithmetic only: confirm FBT loan classification and employee declarations.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "DailyBalanceSum→(Required) Sum of daily loan balances in the FBT year (0 to under 10^15).¶" &
+                            "AccruedInterest→(Required) Actual interest accrued in the FBT year (0 to under 10^13).¶" &
+                            "StatutoryRate  →(Required) ATO statutory benchmark interest rate (above 0 and under 1, e.g. 0.0827).¶" &
+                            "FBTYear        →(Optional: Default = 2027) Whole year ending 31 March (1987 to 2100).¶" &
+                            "IncomeUse      →(Optional: Default = 0) Employee income-producing use share (0 to 1).¶" &
+                            "AccruedDeduction→(Optional: Default = 0) Deduction for AccruedInterest (0 to AccruedInterest).¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.FBTLoanλ(18250000, 2000, 0.0827, 2027, 0.6, 1200), -1, -1)¶" &
+                            "→Result¶" &
+                            "→854",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( DailyBalanceSum), ISOMITTED( AccruedInterest), ISOMITTED( StatutoryRate)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( DailyBalanceSum), Val( AccruedInterest), Val( StatutoryRate), Val( FBTYear), Val( IncomeUse), Val( AccruedDeduction)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        Yr,             IF( ISOMITTED( FBTYear), 2027, FBTYear),
+        Use,            IF( ISOMITTED( IncomeUse), 0, IncomeUse),
+        AccDed,         IF( ISOMITTED( AccruedDeduction), 0, AccruedDeduction),
+        ValidTypes?,    AND( OneNum?( DailyBalanceSum), OneNum?( AccruedInterest), OneNum?( StatutoryRate), OneNum?( Yr), OneNum?( Use), OneNum?( AccDed)),
+        ValidRange?,    IF( ValidTypes?, AND( DailyBalanceSum >= 0, DailyBalanceSum < 1E15, AccruedInterest >= 0, AccruedInterest < 1E13, StatutoryRate > 0, StatutoryRate < 1, Yr = INT( Yr), Yr >= 1987, Yr <= 2100, Use >= 0, Use <= 1, AccDed >= 0, AccDed <= AccruedInterest), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - FBTAA ss 18 and 19
+        Days,           IF( Ok?, IF( OR( MOD( Yr, 400) = 0, AND( MOD( Yr, 4) = 0, MOD( Yr, 100) <> 0)), 366, 365), 365),
+        Notional,       IF( Ok?, DailyBalanceSum * StatutoryRate / Days, 0),
+        Gross,          IF( Ok?, MAX( 0, Notional - AccruedInterest), 0),
+        GrossDed,       IF( Ok?, Notional * Use, 0),
+        NotionalDed,    IF( Ok?, MAX( 0, GrossDed - AccDed), 0),
+        Reduction,      IF( Ok?, MIN( NotionalDed, Gross), 0),
+        Taxable,        Gross - Reduction,
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Notional interest", Notional), HSTACK( "Gross taxable value", Gross), HSTACK( "Gross deduction", GrossDed), HSTACK( "Notional deduction", NotionalDed), HSTACK( "Otherwise deductible reduction", Reduction), HSTACK( "Taxable value", Taxable)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  FBTExpenseλ
+    DESCRIPTION:*//**External expense payment fringe benefit taxable value under FBTAA 1986 Division 5 (ss 20, 23 and 24(1)), unrounded*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026, C2026C00332),
+                    Division 5, ss 20, 23, 24(1) and s 136(1) ('recipient's portion'), read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/latest/text
+*/
+FBTExpenseλ = LAMBDA(
+//  Parameter Declaration
+    [Expenditure],
+    [Paid],
+    [EmployeeContribution],
+    [IncomeUse],
+    [PortionDeduction],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →FBTExpenseλ(Expenditure, Paid, [EmployeeContribution], [IncomeUse], [PortionDeduction])¶" &
+                            "DESCRIPTION:   →External expense payment fringe benefit taxable value under FBTAA ss 20, 23 and 24(1).¶NOTES!         →Values an external expense payment benefit (s 23): Paid less EmployeeContribution¶               →(capped at Paid), reduced by the s 24(1) otherwise deductible rule on Expenditure¶               →(GrossDeduction = Expenditure * IncomeUse less PortionDeduction, capped at the¶               →post-contribution value). Recipient's portion is Expenditure - Paid + Contribution¶               →(s 136(1)); PortionDeduction cannot exceed it and Paid cannot exceed Expenditure.¶               →In-house expense payments (s 22A) are outside scope. Unrounded.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Expenditure    →(Required) Employee's total expenditure (0 to under 10^13).¶" &
+                            "Paid           →(Required) Amount employer paid or reimbursed (0 to Expenditure).¶" &
+                            "EmployeeContribution→(Optional: Default = 0) Employee's contribution to the employer (0 to under 10^13).¶" &
+                            "IncomeUse      →(Optional: Default = 0) Employee income-producing use share of Expenditure (0 to 1).¶" &
+                            "PortionDeduction→(Optional: Default = 0) Deduction for recipient's portion (0 to Expenditure - Paid + Contribution).¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.FBTExpenseλ(1200, 1000, 100, 0.75, 225), -1, -1)¶" &
+                            "→Result¶" &
+                            "→225",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Expenditure), ISOMITTED( Paid)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( Expenditure), Val( Paid), Val( EmployeeContribution), Val( IncomeUse), Val( PortionDeduction)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        Contrib,        IF( ISOMITTED( EmployeeContribution), 0, EmployeeContribution),
+        Use,            IF( ISOMITTED( IncomeUse), 0, IncomeUse),
+        Rd,             IF( ISOMITTED( PortionDeduction), 0, PortionDeduction),
+        ValidTypes?,    AND( OneNum?( Expenditure), OneNum?( Paid), OneNum?( Contrib), OneNum?( Use), OneNum?( Rd)),
+        Portion,        IF( ValidTypes?, Expenditure - Paid + Contrib, 0),
+        ValidRange?,    IF( ValidTypes?, AND( Expenditure >= 0, Expenditure < 1E13, Paid >= 0, Paid <= Expenditure, Contrib >= 0, Contrib < 1E13, Use >= 0, Use <= 1, Rd >= 0, Rd <= Portion), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - FBTAA ss 23 and 24(1)
+        Applied,        IF( Ok?, MIN( Contrib, Paid), 0),
+        AfterContrib,   IF( Ok?, Paid - Applied, 0),
+        GrossDed,       IF( Ok?, Expenditure * Use, 0),
+        NotionalDed,    IF( Ok?, MAX( 0, GrossDed - Rd), 0),
+        Reduction,      IF( Ok?, MIN( NotionalDed, AfterContrib), 0),
+        Taxable,        AfterContrib - Reduction,
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Gross payment", IF( Ok?, Paid, 0)), HSTACK( "Contribution applied", Applied), HSTACK( "Value after contribution", AfterContrib), HSTACK( "Otherwise deductible reduction", Reduction), HSTACK( "Taxable value", Taxable)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  FBTDebtWaiverλ
+    DESCRIPTION:*//**Debt waiver fringe benefit taxable value, Type 2 gross-up, 47% FBT and RFBA under FBTAA 1986 Division 3 (ss 14, 15 and 135P)*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026, C2026C00332),
+                    Division 3, ss 14, 15, 5B(1C), 149A and 135P(1), read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/latest/text
+                    ATO FBT guide for employers Chapter 8 (s 8.2: always Type 2 gross-up 100/53 at 47% FBT rate).
+*/
+FBTDebtWaiverλ = LAMBDA(
+//  Parameter Declaration
+    [WaivedAmount],
+    [CommercialBadDebt],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →FBTDebtWaiverλ(WaivedAmount, [CommercialBadDebt])¶" &
+                            "DESCRIPTION:   →Debt waiver fringe benefit taxable value, Type 2 gross-up, FBT and RFBA.¶NOTES!         →Under FBTAA s 15 the taxable value is WaivedAmount with no employee contribution¶               →or otherwise deductible reduction. Debt waivers are never GST-creditable (s 149A)¶               →so they always gross up at Type 2 (100/53 at the 47% FBT rate, FBT years from¶               →1 April 2017). A genuine commercial bad debt written off solely for non-employment¶               →reasons (CommercialBadDebt = TRUE) gives nil FBT. RFBA applies when taxable value¶               →exceeds $2,000 (s 135P(1)), with cents dropped. Unrounded except RFBA.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "WaivedAmount   →(Required) Amount of payment or repayment waived (0 to under 10^13).¶" &
+                            "CommercialBadDebt→(Optional: Default = FALSE) TRUE if written off purely as a commercial bad debt.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.FBTDebtWaiverλ(5300), -4, -1)¶" &
+                            "→Result¶" &
+                            "→5300¶" &
+                            "→10000¶" &
+                            "→4700¶" &
+                            "→10000",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          ISOMITTED( WaivedAmount),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( WaivedAmount), Val( CommercialBadDebt)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        Bad?,           IF( ISOMITTED( CommercialBadDebt), FALSE, CommercialBadDebt),
+        ValidTypes?,    AND( IFERROR( AND( ROWS( WaivedAmount) = 1, COLUMNS( WaivedAmount) = 1, ISNUMBER( WaivedAmount)), FALSE), IFERROR( AND( ROWS( Bad?) = 1, COLUMNS( Bad?) = 1, ISLOGICAL( Bad?)), FALSE)),
+        ValidRange?,    IF( ValidTypes?, AND( WaivedAmount >= 0, WaivedAmount < 1E13), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - FBTAA ss 14, 15, 5B(1C) and 135P
+        Taxable,        IF( AND( Ok?, NOT( Bad?)), WaivedAmount, 0),
+        Grossed,        Taxable * 100 / 53,
+        FBT,            Grossed * 0.47,
+        RFBA,           IF( Taxable > 2000, INT( Taxable * 100 / 53), 0),
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Taxable value", Taxable), HSTACK( "Type 2 grossed-up value", Grossed), HSTACK( "FBT payable (47%)", FBT), HSTACK( "Reportable fringe benefit", RFBA)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  SalaryPackageλ
+    DESCRIPTION:*//**Annual salary packaging comparison for s 57A FBT-exempt and s 65J rebatable employers, composing IndividualTaxTotalλ*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026, C2026C00332),
+                    ss 5B(1E)-(1G), 57A, 65J and 135P-135Q, read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/latest/text
+                    Composes oz.IndividualTaxTotalλ for 2024-25 to 2026-27 (2025 to 2027).
+*/
+SalaryPackageλ = LAMBDA(
+//  Parameter Declaration
+    [Salary],
+    [Type2Benefits],
+    [Type1Benefits],
+    [MealEntertainment],
+    [EmployerType],
+    [IncomeYear],
+    [MealsType1],
+    [HasHELP],
+    [PrivateCover],
+    [Resident],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →SalaryPackageλ(Salary, Type2Benefits, [Type1Benefits], [MealEntertainment], [EmployerType], [IncomeYear], [MealsType1], [HasHELP], [PrivateCover], [Resident])¶" &
+                            "DESCRIPTION:   →Salary packaging FBT cap, RFBA, tax saving and net gain for s 57A and s 65J employers.¶NOTES!         →Grosses up Type 1 (57000/27401) and Type 2 (100/53) benefits (s 5B(1F)-(1G)),¶               →applies the employer cap ($30,000 for charity/rebatable; $17,000 for hospital)¶               →and up to $5,000 of salary-packaged meal entertainment (s 5B(1E) / s 65J(2B)),¶               →then composes IndividualTaxTotalλ before and after packaging (including RFBA on¶               →MLS and HELP when packaged benefits exceed $2,000, s 135P/135Q). Net annual gain¶               →is TaxSaved - FBT. Arithmetic only; ignores low-income offsets and super SG.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Salary         →(Required) Gross annual salary before packaging (0 to under 10^13).¶" &
+                            "Type2Benefits  →(Required) Type 2 (no GST credit) packaged benefits (0 to Salary).¶" &
+                            "Type1Benefits  →(Optional: Default = 0) Type 1 (GST-creditable) packaged benefits.¶" &
+                            "MealEntertainment→(Optional: Default = 0) Salary-packaged meal entertainment benefits.¶" &
+                            "EmployerType   →(Optional: Default = charity) charity ($30k s 57A), hospital ($17k s 57A) or rebatable ($30k s 65J 47% rebate).¶" &
+                            "IncomeYear     →(Optional: Default = 2027) Income year ending 30 June: 2025, 2026 or 2027.¶" &
+                            "MealsType1     →(Optional: Default = FALSE) TRUE if MealEntertainment is Type 1; FALSE for Type 2.¶" &
+                            "HasHELP        →(Optional: Default = FALSE) TRUE if employee has a study and training loan.¶" &
+                            "PrivateCover   →(Optional: Default = TRUE) TRUE if employee holds complying hospital cover.¶" &
+                            "Resident       →(Optional: Default = TRUE) TRUE for Australian resident; FALSE for foreign resident.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.SalaryPackageλ(100000, 15900), -1, -1)¶" &
+                            "→Result¶" &
+                            "→5088",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Salary), ISOMITTED( Type2Benefits)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( Salary), Val( Type2Benefits), Val( Type1Benefits), Val( MealEntertainment), Val( EmployerType), Val( IncomeYear), Val( MealsType1), Val( HasHELP), Val( PrivateCover), Val( Resident)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        OneBool?,       LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISLOGICAL( x)), FALSE)),
+        T1,             IF( ISOMITTED( Type1Benefits), 0, Type1Benefits),
+        Meals,          IF( ISOMITTED( MealEntertainment), 0, MealEntertainment),
+        EmpRaw,         IF( ISOMITTED( EmployerType), "charity", EmployerType),
+        Yr,             IF( ISOMITTED( IncomeYear), 2027, IncomeYear),
+        MType1,         IF( ISOMITTED( MealsType1), FALSE, MealsType1),
+        HelpFlag,       IF( ISOMITTED( HasHELP), FALSE, HasHELP),
+        Cover,          IF( ISOMITTED( PrivateCover), TRUE, PrivateCover),
+        Res,            IF( ISOMITTED( Resident), TRUE, Resident),
+        ValidEmp?,      IFERROR( AND( ROWS( EmpRaw) = 1, COLUMNS( EmpRaw) = 1, ISTEXT( EmpRaw), ISNUMBER( XMATCH( LOWER( TRIM( EmpRaw)), {"charity", "hospital", "rebatable"}, 0))), FALSE),
+        ValidTypes?,    AND( OneNum?( Salary), OneNum?( Type2Benefits), OneNum?( T1), OneNum?( Meals), OneNum?( Yr), ValidEmp?, OneBool?( MType1), OneBool?( HelpFlag), OneBool?( Cover), OneBool?( Res)),
+        ValidRange?,    IF( ValidTypes?, AND( Salary >= 0, Salary < 1E13, Type2Benefits >= 0, T1 >= 0, Meals >= 0, Type2Benefits + T1 + Meals <= Salary, ISNUMBER( XMATCH( Yr, {2025, 2026, 2027}, 0))), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - FBTAA s 5B(1E), s 57A, s 65J and IndividualTaxTotalλ
+        Emp,            IF( ValidEmp?, LOWER( TRIM( EmpRaw)), "charity"),
+        Packaged,       IF( Ok?, Type2Benefits + T1 + Meals, 0),
+        GrossT1,        IF( Ok?, ( T1 + IF( MType1, Meals, 0)) * 57000 / 27401, 0),
+        GrossT2,        IF( Ok?, ( Type2Benefits + IF( MType1, 0, Meals)) * 100 / 53, 0),
+        GrossMeals,     IF( Ok?, Meals * IF( MType1, 57000 / 27401, 100 / 53), 0),
+        GrossTotal,     GrossT1 + GrossT2,
+        Cap,            IF( Emp = "hospital", 17000, 30000),
+        OverCap,        MAX( 0, GrossTotal - Cap),
+        MealAllow,      MIN( 5000, GrossMeals, OverCap),
+        Excess,         OverCap - MealAllow,
+        Capped,         GrossTotal - Excess,
+        FBT,            IF( Emp = "rebatable", ( 0.53 * Capped + Excess) * 0.47, Excess * 0.47),
+        CapRoom,        MAX( 0, Cap - GrossTotal),
+        RFBA,           IF( Packaged > 2000, INT( Packaged * 100 / 53), 0),
+        AfterInc,       IF( Ok?, Salary - Packaged, 0),
+        SurchAfter,     AfterInc + RFBA,
+        TaxBefore,      IF( Ok?, INDEX( IndividualTaxTotalλ( Salary, Yr, Res, Cover, HelpFlag), 6, 2), 0),
+        TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
+        TaxSaved,       TaxBefore - TaxAfter,
+        NetGain,        TaxSaved - FBT,
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Packaged benefits", Packaged), HSTACK( "Grossed-up total", GrossTotal), HSTACK( "Cap room", CapRoom), HSTACK( "Excess over caps", Excess), HSTACK( "FBT payable", FBT), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax before packaging", TaxBefore), HSTACK( "Tax after packaging", TaxAfter), HSTACK( "Tax saved", TaxSaved), HSTACK( "Net annual gain", NetGain)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
+    )
+);
+
+
+/*  FUNCTION NAME:  NovatedLeaseλ
+    DESCRIPTION:*//**Annual novated car lease comparison under FBTAA s 8A EV exemption or s 9 ECM, composing FBTCarStatutoryλ and IndividualTaxTotalλ*/
+/*  SOURCE:         Fringe Benefits Tax Assessment Act 1986, compilation 97 (1 July 2026, C2026C00332),
+                    ss 8A, 9 and 135P(3), read 18 December 2026:
+                    https://www.legislation.gov.au/C2004A03280/latest/text
+                    ATO FBT guide for employers ('Recipient's payment and GST': 10/11 of GST costs and
+                    10/11 of ECM after-tax contribution offset employer costs).
+*/
+NovatedLeaseλ = LAMBDA(
+//  Parameter Declaration
+    [Salary],
+    [CarPrice],
+    [GSTCosts],
+    [OtherCosts],
+    [ElectricExempt],
+    [IncomeYear],
+    [DaysAvailable],
+    [FBTYear],
+    [ReducedBase],
+    [HasHELP],
+    [PrivateCover],
+    [Resident],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →NovatedLeaseλ(Salary, CarPrice, GSTCosts, OtherCosts, [ElectricExempt], [IncomeYear], [DaysAvailable], [FBTYear], [ReducedBase], [HasHELP], [PrivateCover], [Resident])¶" &
+                            "DESCRIPTION:   →Annual novated car lease saving under FBTAA s 8A EV exemption or s 9 ECM.¶NOTES!         →Composes FBTCarStatutoryλ (20% statutory value, or 2/3 base after 4 full FBT years)¶               →and IndividualTaxTotalλ against paying GSTCosts + OtherCosts post-tax. Employer claims¶               →1/11 GST credit on GSTCosts. When ElectricExempt is TRUE (s 8A), all net costs are¶               →pre-tax and statutory value over $2,000 is reportable (s 135P(3)). When FALSE (ECM),¶               →the employee contributes the statutory value post-tax (eliminating FBT and RFBA) and¶               →10/11 of that contribution offsets net costs; fails #NUM! if 10/11 exceeds net costs.¶               →Arithmetic only: caller confirms s 8A EV/LCT eligibility and lease terms.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →18 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Salary         →(Required) Gross annual salary before novated lease (0 to under 10^13).¶" &
+                            "CarPrice       →(Required) Car FBT base cost price before any 4-year reduction (above 0 to under 10^13).¶" &
+                            "GSTCosts       →(Required) Annual GST-inclusive lease and running costs (0 to Salary).¶" &
+                            "OtherCosts     →(Required) Annual GST-free or no-GST car costs (0 to Salary - GSTCosts).¶" &
+                            "ElectricExempt →(Optional: Default = FALSE) TRUE for s 8A exempt EV; FALSE for Employee Contribution Method.¶" &
+                            "IncomeYear     →(Optional: Default = 2027) Income year ending 30 June: 2025, 2026 or 2027.¶" &
+                            "DaysAvailable  →(Optional: Default = full FBT year) Whole days available for private use.¶" &
+                            "FBTYear        →(Optional: Default = IncomeYear) FBT year ending 31 March (2018 to 2100).¶" &
+                            "ReducedBase    →(Optional: Default = FALSE) TRUE to apply two-thirds base value after 4 full FBT years (s 9(2)(a)).¶" &
+                            "HasHELP        →(Optional: Default = FALSE) TRUE if employee has a study and training loan.¶" &
+                            "PrivateCover   →(Optional: Default = TRUE) TRUE if employee holds complying hospital cover.¶" &
+                            "Resident       →(Optional: Default = TRUE) TRUE for Australian resident; FALSE for foreign resident.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.NovatedLeaseλ(120000, 55000, 16500, 1000, TRUE, 2027), -1, -1)¶" &
+                            "→Result¶" &
+                            "→6620",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Salary), ISOMITTED( CarPrice), ISOMITTED( GSTCosts), ISOMITTED( OtherCosts)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( Salary), Val( CarPrice), Val( GSTCosts), Val( OtherCosts), Val( ElectricExempt), Val( IncomeYear), Val( DaysAvailable), Val( FBTYear), Val( ReducedBase), Val( HasHELP), Val( PrivateCover), Val( Resident)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        OneNum?,        LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x)), FALSE)),
+        OneBool?,       LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISLOGICAL( x)), FALSE)),
+        EV,             IF( ISOMITTED( ElectricExempt), FALSE, ElectricExempt),
+        Yr,             IF( ISOMITTED( IncomeYear), 2027, IncomeYear),
+        FYr,            IF( ISOMITTED( FBTYear), Yr, FBTYear),
+        RedBase,        IF( ISOMITTED( ReducedBase), FALSE, ReducedBase),
+        HelpFlag,       IF( ISOMITTED( HasHELP), FALSE, HasHELP),
+        Cover,          IF( ISOMITTED( PrivateCover), TRUE, PrivateCover),
+        Res,            IF( ISOMITTED( Resident), TRUE, Resident),
+        ValidBaseTypes?,AND( OneNum?( Salary), OneNum?( CarPrice), OneNum?( GSTCosts), OneNum?( OtherCosts), OneNum?( Yr), OneNum?( FYr), OneBool?( EV), OneBool?( RedBase), OneBool?( HelpFlag), OneBool?( Cover), OneBool?( Res)),
+        ValidYr?,       IF( ValidBaseTypes?, AND( ISNUMBER( XMATCH( Yr, {2025, 2026, 2027}, 0)), FYr = INT( FYr), FYr >= 2018, FYr <= 2100), FALSE),
+        YrDays,         IF( ValidYr?, IF( OR( MOD( FYr, 400) = 0, AND( MOD( FYr, 4) = 0, MOD( FYr, 100) <> 0)), 366, 365), 365),
+        Days,           IF( ISOMITTED( DaysAvailable), YrDays, DaysAvailable),
+        ValidTypes?,    AND( ValidBaseTypes?, OneNum?( Days)),
+        TotalCosts,     IF( ValidTypes?, GSTCosts + OtherCosts, 0),
+        NetCosts,       IF( ValidTypes?, GSTCosts * 10 / 11 + OtherCosts, 0),
+        BaseVal,        IF( ValidTypes?, CarPrice * IF( RedBase, 2 / 3, 1), 0),
+        ValidInputs?,   IF( AND( ValidTypes?, ValidYr?), AND( Salary >= 0, Salary < 1E13, CarPrice > 0, CarPrice < 1E13, GSTCosts >= 0, OtherCosts >= 0, TotalCosts <= Salary, Days = INT( Days), Days >= 0, Days <= YrDays), FALSE),
+        StatVal,        IF( ValidInputs?, FBTCarStatutoryλ( BaseVal, Days, FYr, 0), 0),
+        Covered,        StatVal * 10 / 11,
+        ValidRange?,    AND( ValidInputs?, OR( EV, Covered <= NetCosts)),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - FBTAA s 8A EV exemption or s 9 ECM, composing IndividualTaxTotalλ
+        PreTax,         IF( Ok?, IF( EV, NetCosts, NetCosts - Covered), 0),
+        PostTax,        IF( Ok?, IF( EV, 0, StatVal), 0),
+        RFBA,           IF( AND( Ok?, EV, StatVal > 2000), INT( StatVal * 100 / 53), 0),
+        AfterInc,       IF( Ok?, Salary - PreTax, 0),
+        SurchAfter,     AfterInc + RFBA,
+        TaxBefore,      IF( Ok?, INDEX( IndividualTaxTotalλ( Salary, Yr, Res, Cover, HelpFlag), 6, 2), 0),
+        TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
+        NetSaving,      IF( Ok?, ( TaxBefore - TaxAfter) + TotalCosts - PreTax - PostTax, 0),
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Statutory taxable value", IF( Ok?, StatVal, 0)), HSTACK( "Total car costs", IF( Ok?, TotalCosts, 0)), HSTACK( "Net costs after GST credit", IF( Ok?, NetCosts, 0)), HSTACK( "Pre-tax salary sacrifice", PreTax), HSTACK( "Post-tax contribution", PostTax), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax before lease", TaxBefore), HSTACK( "Tax after lease", TaxAfter), HSTACK( "Net annual saving", NetSaving)),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
 );
 

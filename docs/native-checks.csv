@@ -82,7 +82,10 @@ oz.EquityMultiplierλ,1,1,0,1
 oz.EquityRatioλ,1,1,0,1
 oz.FBTCarCostλ,1,2,13,0
 oz.FBTCarStatutoryλ,1,2,21,0
+oz.FBTDebtWaiverλ,1,2,7,0
+oz.FBTExpenseλ,1,1,8,0
 oz.FBTGrossUpλ,1,2,16,0
+oz.FBTLoanλ,1,1,9,0
 oz.FBTMealActualλ,1,4,22,0
 oz.FBTMealSplitλ,1,4,25,0
 oz.FCFFBridgeλ,1,2,8,0
@@ -134,6 +137,7 @@ oz.Movementλ,1,2,3,2
 oz.NetCapitalGainλ,1,1,4,0
 oz.NetProfitMarginλ,1,1,0,1
 oz.NominalRateλ,1,1,5,0
+oz.NovatedLeaseλ,1,1,9,0
 oz.OperatingCashFlowRatioλ,1,1,0,1
 oz.OperatingMarginλ,1,1,0,1
 oz.OperatingRatioλ,1,1,0,1
@@ -175,6 +179,7 @@ oz.RollingMinλ,1,2,0,0
 oz.RollingSumλ,1,2,1,2
 oz.SLNλ,1,2,3,0
 oz.SYDλ,1,2,0,0
+oz.SalaryPackageλ,1,1,10,0
 oz.ScheduleRatesByItemsλ,1,0,1,2
 oz.ScheduleRatesλ,1,1,2,4
 oz.ScheduleValuesByItemsλ,1,0,0,3

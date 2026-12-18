@@ -407,7 +407,8 @@ fn termination_pay_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn meal_entertainment_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[26]);
+    // The FBT and salary packaging pass anchors its About rows directly after FBTMealActualλ.
+    reproduces_the_module_before(&SPECS[26], "Financial", &[&SPECS[30]]);
 }
 
 #[test]
@@ -423,4 +424,9 @@ fn super_catch_up_pass_reproduces_the_published_financial_module() {
 #[test]
 fn cpi_inflation_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[29]);
+}
+
+#[test]
+fn commercial_fbt_packaging_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[30]);
 }
