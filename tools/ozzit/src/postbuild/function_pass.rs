@@ -68,7 +68,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 30] = [
+const SPECS: [Spec; 31] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -182,6 +182,11 @@ const SPECS: [Spec; 30] = [
         "cpi_inflation",
         "CPI indexation, Fisher rate and lease escalation functions",
         "CPI and inflation"
+    ),
+    added!(
+        "commercial_fbt_packaging",
+        "loan, expense payment and debt waiver FBT, salary packaging and novated lease functions",
+        "FBT and salary packaging"
     ),
 ];
 

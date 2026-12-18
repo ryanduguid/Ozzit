@@ -69,7 +69,7 @@ pub const EXEMPT: [(&str, &str); 3] = [
     // History: the names v1.2.6 shipped.
     ("tools/released-names-v1.2.6.txt", "The 130 function names"),
     // Subset count: functions calling IF, coincidentally matching an older release size.
-    ("docs/modelling-conventions.md", "125 functions call `IF`"),
+    ("docs/modelling-conventions.md", "130 functions call `IF`"),
 ];
 
 /// What a statement describes, and so which index it is compared with.

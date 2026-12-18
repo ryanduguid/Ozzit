@@ -1568,6 +1568,72 @@ Near 'LeaseEscalation refuses Ratchet=TRUE with negative Cap with #NUM!' "ERROR.
 Near 'LeaseEscalation refuses Periods=0 with #NUM!' "ERROR.TYPE($le(1000, 0, 2, 0.03))" '6'
 Near 'LeaseEscalation refuses wrong rate-array length with #VALUE!' "ERROR.TYPE($le(1000, 6, 2, {0.03,0.04,0.05}))" '3'
 
+# --- Non-car FBT (Loan Div 4, Expense Payment Div 5, Debt Waiver Div 3), Salary Packaging and Novated Lease ---
+$fl = "oz.FBTLoan$L"
+Near 'FBTLoan: ATO FBT Guide s 8.8 at 8.27% (2026-27) gives $854 taxable value' "INDEX($fl(18250000, 2000, 0.0827, 2027, 0.6, 1200), 7, 2)" '854'
+Near 'FBTLoan: ATO FBT Guide s 8.8 at 5.65% (2016-17) gives $330 taxable value' "INDEX($fl(18250000, 2000, 0.0565, 2017, 0.6, 1200), 7, 2)" '330'
+Near 'FBTLoan: ATO FBT Guide s 8.5 ($50k at 5% vs 5.65%) gives $325 taxable value' "INDEX($fl(18250000, 2500, 0.0565, 2017), 7, 2)" '325'
+Near 'FBTLoan: leap FBT year 2028 divides by 366 days' "INDEX($fl(3660000, 0, 0.1, 2028), 2, 2)" '1000'
+Near 'FBTLoan: accrued interest above notional floors taxable value at 0' "INDEX($fl(3650000, 2000, 0.05, 2027), 7, 2)" '0'
+Near 'FBTLoan: help table on omitted argument' "--ISNUMBER(SEARCH(`"FBTAA`",TEXTJOIN(`" `",TRUE,$fl())))" '1'
+Near 'FBTLoan: propagates input error' "--ISNA($fl(NA(), 0, 0.0827))" '1'
+Near 'FBTLoan refuses transitional FBTYear 1987 with #NUM!' "ERROR.TYPE($fl(3650000, 0, 0.0827, 1987))" '6'
+Near 'FBTLoan refuses AccruedDeduction > AccruedInterest with #NUM!' "ERROR.TYPE($fl(3650000, 500, 0.0827, 2027, 0.5, 600))" '6'
+Near 'FBTLoan refuses non-numeric StatutoryRate with #VALUE!' "ERROR.TYPE($fl(3650000, 500, `"0.0827`"))" '3'
+
+$fe = "oz.FBTExpense$L"
+Near 'FBTExpense: external payment with contribution and s 24(1) otherwise deductible gives $225' "INDEX($fe(1200, 1000, 100, 0.75, 225), 6, 2)" '225'
+Near 'FBTExpense: full reimbursement with no contribution or deduction' "INDEX($fe(500, 500), 6, 2)" '500'
+Near 'FBTExpense: contribution capped at Paid' "INDEX($fe(500, 300, 400), 6, 2)" '0'
+Near 'FBTExpense: help table on omitted argument' "--ISNUMBER(SEARCH(`"s 23`",TEXTJOIN(`" `",TRUE,$fe())))" '1'
+Near 'FBTExpense: propagates input error' "--ISNA($fe(NA(), 100))" '1'
+Near 'FBTExpense refuses Paid > Expenditure with #NUM!' "ERROR.TYPE($fe(500, 600))" '6'
+Near 'FBTExpense refuses PortionDeduction > recipient portion with #NUM!' "ERROR.TYPE($fe(1000, 800, 0, 0.5, 250))" '6'
+Near 'FBTExpense refuses text Expenditure with #VALUE!' "ERROR.TYPE($fe(`"1000`", 500))" '3'
+
+$fd = "oz.FBTDebtWaiver$L"
+Same 'FBTDebtWaiver: $5,300 waived gives 5300, 10000, 4700, 10000' "TEXTJOIN(`",`",FALSE,TAKE($fd(5300), -4, -1))" '5300,10000,4700,10000'
+Near 'FBTDebtWaiver: exact-cent multiple $2,048.45 (3865 * 0.53) avoids IEEE-754 RFBA floor drift' "INDEX($fd(2048.45), 5, 2)" '3865'
+Same 'FBTDebtWaiver: exact $2,000 threshold has nil RFBA (s 135P(1) requires over $2,000)' "TEXTJOIN(`",`",FALSE,ROUND(TAKE($fd(2000), -4, -1), 2))" '2000,3773.58,1773.58,0'
+Same 'FBTDebtWaiver: genuine commercial bad debt gives all zeros' "TEXTJOIN(`",`",FALSE,TAKE($fd(5300, TRUE), -4, -1))" '0,0,0,0'
+Near 'FBTDebtWaiver: help table on omitted argument' "--ISNUMBER(SEARCH(`"s 15`",TEXTJOIN(`" `",TRUE,$fd())))" '1'
+Near 'FBTDebtWaiver: propagates input error' "--ISNA($fd(NA()))" '1'
+Near 'FBTDebtWaiver refuses negative WaivedAmount with #NUM!' "ERROR.TYPE($fd(-1))" '6'
+Near 'FBTDebtWaiver refuses non-logical CommercialBadDebt with #VALUE!' "ERROR.TYPE($fd(1000, 1))" '3'
+
+$sp = "oz.SalaryPackage$L"
+Near 'SalaryPackage: s 57A charity at exact $30,000 cap ($15,900 Type 2) saves $5,088 on $100k in 2026-27' "INDEX($sp(100000, 15900), 11, 2)" '5088'
+Near 'SalaryPackage: s 57A charity at exact cap has 0 FBT and $30,000 RFBA' "INDEX($sp(100000, 15900), 6, 2) + ABS(INDEX($sp(100000, 15900), 7, 2) - 30000)" '0'
+Near 'SalaryPackage: s 57A hospital cap ($17,000) plus $5,000 meal allowance ($9,010 + $2,650) has 0 FBT and 0 CapRoom' "INDEX($sp(100000, 9010, 0, 2650, `"hospital`"), 6, 2) + INDEX($sp(100000, 9010, 0, 2650, `"hospital`"), 4, 2)" '0'
+Near 'SalaryPackage: s 57A hospital CapRoom accounts for separate $5,000 meal cap ($6,360 Type 2 + $2,650 meals leaves $5,000 room)' "INDEX($sp(100000, 6360, 0, 2650, `"hospital`"), 4, 2)" '5000'
+Near 'SalaryPackage: s 57A hospital $0 Type 2 + $10,600 meals ($20k grossed-up) leaves $2,000 CapRoom and $0 Excess' "INDEX($sp(100000, 0, 0, 10600, `"hospital`"), 4, 2) - INDEX($sp(100000, 0, 0, 10600, `"hospital`"), 5, 2)" '2000'
+Near 'SalaryPackage: Type 1 and MealsType1=TRUE apply 57000/27401 gross-up ($2,740.10 each = $11,400 total, $23,600 CapRoom)' "INDEX($sp(100000, 0, 2740.1, 2740.1, `"charity`", 2027, TRUE), 3, 2) + INDEX($sp(100000, 0, 2740.1, 2740.1, `"charity`", 2027, TRUE), 4, 2)" '35000'
+Near 'SalaryPackage: s 57A charity exceeding cap ($18,550 Type 2 = $35k grossed-up) pays 47% FBT on $5,000 excess ($2,350)' "INDEX($sp(100000, 18550), 6, 2)" '2350'
+Near 'SalaryPackage: s 65J rebatable employer ($15,900 Type 2 = $30,000 grossed-up) pays 47% * 53% * 30000 = $7,473 FBT' "INDEX($sp(100000, 15900, 0, 0, `"rebatable`"), 6, 2)" '7473'
+Near 'SalaryPackage: HasHELP + no PrivateCover in 2025-26 exposes RFBA on MLS and HELP (reduces net gain below $5,088)' "--AND(INDEX($sp(100000, 15900, 0, 0, `"charity`", 2026, FALSE, TRUE, FALSE, TRUE), 11, 2) < 5088, INDEX($sp(100000, 15900, 0, 0, `"charity`", 2025, FALSE, FALSE, TRUE, FALSE), 11, 2) > 0)" '1'
+Near 'SalaryPackage: packaged <= $2,000 has 0 RFBA' "INDEX($sp(100000, 2000), 7, 2)" '0'
+Near 'SalaryPackage: help table on omitted argument' "--ISNUMBER(SEARCH(`"57A`",TEXTJOIN(`" `",TRUE,$sp())))" '1'
+Near 'SalaryPackage: propagates input error' "--ISNA($sp(NA(), 1000))" '1'
+Near 'SalaryPackage refuses AfterInc + RFBA >= 1E13 with #NUM!' "ERROR.TYPE($sp(6E12, 5E12))" '6'
+Near 'SalaryPackage refuses packaged > Salary with #NUM!' "ERROR.TYPE($sp(10000, 12000))" '6'
+Near 'SalaryPackage refuses unknown EmployerType with #VALUE!' "ERROR.TYPE($sp(100000, 5000, 0, 0, `"other`"))" '3'
+Near 'SalaryPackage refuses unsupported IncomeYear 2028 with #NUM!' "ERROR.TYPE($sp(100000, 5000, 0, 0, `"charity`", 2028))" '6'
+
+$nl = "oz.NovatedLease$L"
+Near 'NovatedLease: s 8A exempt EV ($120k salary, $55k car, $16.5k GST + $1k other) saves $6,620 in 2026-27' "INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027), 10, 2)" '6620'
+Near 'NovatedLease: s 8A exempt EV RFBA is INT(11000 * 100 / 53) = 20754' "INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027), 7, 2)" '20754'
+Near 'NovatedLease: s 8A exempt EV with statutory value <= $2,000 ($10k car) has 0 RFBA' "INDEX($nl(120000, 10000, 5500, 0, TRUE, 2027), 7, 2)" '0'
+Near 'NovatedLease: leap FBT year 2024 with 183 of 366 days halves statutory value ($55k -> $5,500)' "INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027, 183, 2024), 2, 2)" '5500'
+Near 'NovatedLease: EV with HasHELP + no PrivateCover increases tax after lease via RFBA (smaller saving than $6,620)' "--(INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027, 365, 2027, FALSE, TRUE, FALSE, TRUE), 10, 2) < 6620)" '1'
+Near 'NovatedLease: ECM ICE car ($120k salary, $55k car, $16.5k GST + $1k other) saves $2,420 with 0 RFBA' "INDEX($nl(120000, 55000, 16500, 1000, FALSE, 2027), 10, 2) + INDEX($nl(120000, 55000, 16500, 1000, FALSE, 2027), 7, 2)" '2420'
+Near 'NovatedLease: ReducedBase TRUE applies two-thirds base value ($60k -> $40k -> $8k statutory)' "INDEX($nl(120000, 60000, 16500, 1000, TRUE, 2027, 365, 2027, TRUE), 2, 2)" '8000'
+Near 'NovatedLease: help table on omitted argument' "--ISNUMBER(SEARCH(`"s 8A`",TEXTJOIN(`" `",TRUE,$nl())))" '1'
+Near 'NovatedLease: propagates input error' "--ISNA($nl(NA(), 55000, 16500, 1000))" '1'
+Near 'NovatedLease refuses AfterInc + RFBA >= 1E13 with #NUM!' "ERROR.TYPE($nl(9E12, 9E12, 0, 0, TRUE, 2027))" '6'
+Near 'NovatedLease refuses ECM when 10/11 statutory exceeds net costs with #NUM!' "ERROR.TYPE($nl(120000, 55000, 5500, 0, FALSE, 2027))" '6'
+Near 'NovatedLease refuses total car costs > Salary with #NUM!' "ERROR.TYPE($nl(10000, 55000, 11000, 0, TRUE, 2027))" '6'
+Near 'NovatedLease refuses non-logical ElectricExempt with #VALUE!' "ERROR.TYPE($nl(120000, 55000, 16500, 1000, 1, 2027))" '3'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses

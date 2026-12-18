@@ -190,8 +190,8 @@ fn level_payment_pass_reproduces_the_published_financial_module() {
 }
 #[test]
 fn payg_withholding_pass_reproduces_the_published_financial_module() {
-    // BonusWithholdingλ calls PAYGWithholdingλ.
-    reproduces_the_module_before(&SPECS[5], "Financial", &[&SPECS[27]]);
+    // BonusWithholdingλ calls PAYGWithholdingλ, and SalaryPackageλ/NovatedLeaseλ call IndividualTaxTotalλ.
+    reproduces_the_module_before(&SPECS[5], "Financial", &[&SPECS[27], &SPECS[30]]);
 }
 /// Removing a Financial pass's About rows and blocks, then applying it, gives the
 /// published module back.
@@ -280,8 +280,12 @@ fn cgt_parcels_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn income_tax_pass_reproduces_the_published_financial_module() {
-    // ProfitAllocationλ follows IncomeTaxλ, and IndividualTaxTotalλ calls IncomeTaxλ.
-    reproduces_the_module_before(&SPECS[8], "Financial", &[&SPECS[22], &SPECS[27]]);
+    // ProfitAllocationλ follows IncomeTaxλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
+    reproduces_the_module_before(
+        &SPECS[8],
+        "Financial",
+        &[&SPECS[22], &SPECS[27], &SPECS[30]],
+    );
 }
 
 #[test]
@@ -297,21 +301,21 @@ fn margin_scheme_gst_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn fbt_gross_up_pass_reproduces_the_published_financial_module() {
-    // The schedule's row sits between this pass's anchor and heading.
+    // The schedule's row sits between this pass's anchor and heading, and NovatedLeaseλ calls FBTCarStatutoryλ.
     reproduces_the_module_before(
         &SPECS[11],
         "Financial",
-        &[&SPECS[24], &SPECS[21], &SPECS[25], &SPECS[26]],
+        &[&SPECS[24], &SPECS[21], &SPECS[25], &SPECS[26], &SPECS[30]],
     );
 }
 
 #[test]
 fn depreciation_pools_pass_reproduces_the_published_financial_module() {
-    // The car functions' About rows sit after this pass's anchor.
+    // The car functions' About rows sit after this pass's anchor, and NovatedLeaseλ calls FBTCarStatutoryλ.
     reproduces_the_module_before(
         &SPECS[12],
         "Financial",
-        &[&SPECS[24], &SPECS[25], &SPECS[26]],
+        &[&SPECS[24], &SPECS[25], &SPECS[26], &SPECS[30]],
     );
 }
 
@@ -370,11 +374,11 @@ fn reword_about_rows_needs_each_row_exactly_once() {
 
 #[test]
 fn income_tests_pass_reproduces_the_published_financial_module() {
-    // The car functions' About swap rewords a row this pass rewrote, and IndividualTaxTotalλ references IncomeTestλ.
+    // The car functions' About swap rewords a row this pass rewrote, IndividualTaxTotalλ calls IncomeTestλ, and SPECS[30] calls both.
     reproduces_the_module_before(
         &SPECS[20],
         "Financial",
-        &[&SPECS[24], &SPECS[25], &SPECS[26], &SPECS[27]],
+        &[&SPECS[24], &SPECS[25], &SPECS[26], &SPECS[27], &SPECS[30]],
     );
 }
 
@@ -395,8 +399,12 @@ fn division_296_projection_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn fbt_car_pass_reproduces_the_published_financial_module() {
-    // The termination pay rows and blocks sit before the same follower, after this pass's.
-    reproduces_the_module_before(&SPECS[24], "Financial", &[&SPECS[25], &SPECS[26]]);
+    // The termination pay rows and blocks sit before the same follower, and NovatedLeaseλ calls FBTCarStatutoryλ.
+    reproduces_the_module_before(
+        &SPECS[24],
+        "Financial",
+        &[&SPECS[25], &SPECS[26], &SPECS[30]],
+    );
 }
 
 #[test]
@@ -407,12 +415,14 @@ fn termination_pay_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn meal_entertainment_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[26]);
+    // The FBT and salary packaging pass anchors its About rows directly after FBTMealActualλ.
+    reproduces_the_module_before(&SPECS[26], "Financial", &[&SPECS[30]]);
 }
 
 #[test]
 fn bonus_and_tax_total_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[27]);
+    // SalaryPackageλ and NovatedLeaseλ call IndividualTaxTotalλ.
+    reproduces_the_module_before(&SPECS[27], "Financial", &[&SPECS[30]]);
 }
 
 #[test]
@@ -423,4 +433,9 @@ fn super_catch_up_pass_reproduces_the_published_financial_module() {
 #[test]
 fn cpi_inflation_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[29]);
+}
+
+#[test]
+fn commercial_fbt_packaging_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[30]);
 }
