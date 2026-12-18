@@ -3,7 +3,7 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset=".github/assets/banner-phone-light.svg">
     <source media="(max-width: 600px)" srcset=".github/assets/banner-phone.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 185 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
+    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 189 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
   </picture>
 </p>
 
@@ -17,7 +17,7 @@
 
 Ozzit is one Excel workbook of native LAMBDA functions under the `oz.` prefix, for
 accountants and analysts modelling in Excel, with Australian GST and financial-year
-helpers: 185 functions and 6 named help tables in release v3.13.0.
+helpers: 189 functions and 7 named help tables in release v3.14.0.
 
 Ozzit is not a bookkeeping tool and never touches a ledger. The functions cover amortisation, depreciation, ratios including the ATO's small business
 benchmarks, a checked dated rate lookup and AASB 16 lessee schedules. They need no add-in,
@@ -42,10 +42,10 @@ The [cross-platform recalculation check](docs/workbook-use.md#check-recalculatio
 
 **[Latest release](https://github.com/ryanduguid/Ozzit/releases/latest)** on GitHub, or install via [Homebrew](https://github.com/ryanduguid/homebrew-tap) (`brew tap ryanduguid/tap && brew install ozzit`, which installs the `ozzit` CLI and places `ozzit.xlsx`, `oz.txt` and `functions.csv` under `$(brew --prefix)/share/ozzit`).
 
-- **[v3.13.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.13.0)**, published
-  12 December 2026 from the cut dated 12 December 2026, with 185 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.13.0/ozzit.xlsx)
-  (651,491 bytes, SHA-256 `c95fdd4f8d251096a2c537f52efb1deb040d60e67ffe6c6e01e089a3656ad673`).
+- **[v3.14.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.14.0)**, published
+  18 December 2026 from the cut dated 18 December 2026, with 189 functions.
+  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.14.0/ozzit.xlsx)
+  (675,037 bytes, SHA-256 `7454f78b8df3b0a5bd460352d2a18f7392b7434905aa03c71f1fea66a35e59c6`).
 
 Earlier releases and their digests are on the [releases page](https://github.com/ryanduguid/Ozzit/releases).
 
@@ -92,7 +92,7 @@ check above used a different workbook file.
 
 ## Start with a task
 
-An Ozzit user does not need all 185 functions. Start with the task you need to complete.
+An Ozzit user does not need all 189 functions. Start with the task you need to complete.
 The loan and depreciation guides show the spilled result for a synthetic input
 you can check by hand; the lease guide explains the 4 lessee functions.
 
@@ -156,8 +156,8 @@ only from a gist URL, reads the gist's single file, and does not allow tab or
 carriage return characters in a module; `oz.txt` has neither, and the module tests
 refuse either.
 
-1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.13.0/oz.txt`;
-   that file is that release's library as one module, and its 191 names match that
+1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.14.0/oz.txt`;
+   that file is that release's library as one module, and its 196 names match that
    release's workbook.
 2. Signed in to GitHub, create a gist at <https://gist.github.com/> holding that
    file alone, unchanged. A secret gist works too, and anyone with its URL can read it.
@@ -298,9 +298,9 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.13.
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.13.0) immutable. [The v3.13.0 changes](CHANGELOG.md) describe what it adds.
 
 **v3.14.0**, cut dated 18 December 2026, is under the Apache License, Version 2.0.
-Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.14.0` once its
-[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.14.0) exists, and the
-exact commit before then. [The v3.14.0 changes](CHANGELOG.md) describe what it adds and changes.
+Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.14.0` on commit
+`be8c8e3b5bc54c67e3ae3142ad3dc267f6edeca7`; GitHub reports its
+[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.14.0) immutable. [The v3.14.0 changes](CHANGELOG.md) describe what it adds and changes.
 
 Tracked `ozzit.xlsx` SHA-256: `7454f78b8df3b0a5bd460352d2a18f7392b7434905aa03c71f1fea66a35e59c6` (675,037 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It adds `oz.BonusWithholdingλ`, `oz.BonusPoolλ`, `oz.IndividualTaxTotalλ` and `oz.SuperCatchUpλ` on top of the v3.13.0 release asset (SHA-256 `c95fdd4f8d251096a2c537f52efb1deb040d60e67ffe6c6e01e089a3656ad673`, 651,491 bytes), adds the `oz.AboutFinancialMoreλ` split and updates the Cover cut date to 18 December 2026. On 18 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,043 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
