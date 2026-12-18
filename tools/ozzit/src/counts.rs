@@ -63,11 +63,13 @@ const HELP_PHRASE: &str = r"(?i)(?<!\w)(?<![.-])\*{0,2}(?P<n>\d+|zero|one|two|th
 /// Statements of a size the sweep finds that are deliberately outside the register:
 /// file and a phrase containing the count, matched literally, so reflowing one
 /// fails. An entry whose phrase is no longer in its file fails.
-pub const EXEMPT: [(&str, &str); 2] = [
+pub const EXEMPT: [(&str, &str); 3] = [
     // History: the size at the cut that fixed the cover label.
     ("tools/postbuild/README.md", "130 functions after 3 cuts"),
     // History: the names v1.2.6 shipped.
     ("tools/released-names-v1.2.6.txt", "The 130 function names"),
+    // Subset count: functions calling IF, coincidentally matching an older release size.
+    ("docs/modelling-conventions.md", "125 functions call `IF`"),
 ];
 
 /// What a statement describes, and so which index it is compared with.
