@@ -302,7 +302,12 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.14.
 `be8c8e3b5bc54c67e3ae3142ad3dc267f6edeca7`; GitHub reports its
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.14.0) immutable. [The v3.14.0 changes](CHANGELOG.md) describe what it adds and changes.
 
-Tracked `ozzit.xlsx` SHA-256: `ea26332e0218cdaf9cc9aa2363ae2399087b4ddf9533506b9cd7d3167f6e5439` (706,240 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It adds `oz.FBTLoanλ`, `oz.FBTExpenseλ`, `oz.FBTDebtWaiverλ`, `oz.SalaryPackageλ` and `oz.NovatedLeaseλ` on top of the CPI inflation pass (`ab2a9fb57b08ca02fa6ea933786355b767404054273c1bf8aa8e4d982e12c0a5`, 687,593 bytes) and the v3.14.0 release asset (SHA-256 `7454f78b8df3b0a5bd460352d2a18f7392b7434905aa03c71f1fea66a35e59c6`, 675,037 bytes). On 18 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,155 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+**v3.15.0**, cut dated 19 December 2026, is under the Apache License, Version 2.0.
+Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.15.0` once its
+[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.15.0) exists, and the
+exact commit before then. [The v3.15.0 changes](CHANGELOG.md) describe what it adds and changes.
+
+Tracked `ozzit.xlsx` SHA-256: `534164677e7ec24189a745b856b4e9a1d8d150508c0e8c23dbd764d8fd6bbcea` (706,240 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It adds the CPI inflation pass (`oz.CPIFactorλ`, `oz.RealRateλ`, `oz.NominalRateλ`, `oz.RealValueλ` and `oz.LeaseEscalationλ`), the commercial FBT and salary-packaging pass (`oz.FBTLoanλ`, `oz.FBTExpenseλ`, `oz.FBTDebtWaiverλ`, `oz.SalaryPackageλ` and `oz.NovatedLeaseλ`) and the 19 December 2026 Cover cut date on top of the v3.14.0 release asset (SHA-256 `7454f78b8df3b0a5bd460352d2a18f7392b7434905aa03c71f1fea66a35e59c6`, 675,037 bytes). On 19 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,155 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)
