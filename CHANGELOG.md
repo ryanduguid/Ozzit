@@ -1,5 +1,44 @@
 # Changelog
 
+## v3.15.0, 19 December 2026, CPI inflation, commercial FBT and salary packaging
+
+Cut on 19 December 2026 from the changes on `main` since v3.14.0. It takes the library
+from 189 to 199 functions across 7 named help tables (206 named formulas).
+
+### Added
+
+- `oz.CPIFactorλ(CurrentCPI, BaseCPI, [FloorAtOne])` computes the Australian CPI indexation
+  factor under ITAA 1997 Subdivision 960-M (ss 960-270(2) and 960-275(1A) and (5)), rounded
+  to 3 decimal places half up.
+- `oz.RealRateλ(NominalRate, InflationRate)` and `oz.NominalRateλ(RealRate, InflationRate)`
+  compute exact Fisher real and nominal rates, unrounded.
+- `oz.RealValueλ(Amounts, IndexSeries, [BaseIndex])` deflates a row of nominal amounts to
+  constant-dollar real terms using a matching CPI or index series and optional base index,
+  unrounded.
+- `oz.LeaseEscalationλ(BasePayment, Periods, ReviewEvery, EscalationRates, [Cap], [Collar], [Ratchet])`
+  builds an escalated periodic lease payment row stepped every `ReviewEvery` periods by
+  `EscalationRates` with optional cap, collar and downward ratchet, unrounded. `ozzit cpi_inflation`
+  adds all 5 inflation and escalation functions.
+- `oz.FBTLoanλ(DailyBalanceSum, AccruedInterest, StatutoryRate, [FBTYear], [IncomeUse], [AccruedDeduction])`,
+  `oz.FBTExpenseλ(Expenditure, Paid, [EmployeeContribution], [IncomeUse], [PortionDeduction])` and
+  `oz.FBTDebtWaiverλ(WaivedAmount, [CommercialBadDebt])` compute loan, external expense payment and
+  debt waiver fringe benefit taxable values under FBTAA 1986 Divisions 3, 4 and 5 (including the
+  otherwise deductible rule, Type 2 gross-up, 47% FBT and RFBA).
+- `oz.SalaryPackageλ(Salary, Type2Benefits, [Type1Benefits], [MealEntertainment], [EmployerType], [IncomeYear], [MealsType1], [HasHELP], [PrivateCover], [Resident])`
+  compares annual salary packaging outcomes for s 57A FBT-exempt (public benevolent institutions and
+  public hospitals) and s 65J rebatable employers, composing `oz.IndividualTaxTotalλ`.
+- `oz.NovatedLeaseλ(Salary, CarPrice, GSTCosts, OtherCosts, [ElectricExempt], [IncomeYear], [DaysAvailable], [FBTYear], [ReducedBase], [HasHELP], [PrivateCover], [Resident])`
+  compares annual novated car leases under the FBTAA s 8A EV exemption or s 9 employee contribution
+  method, composing `oz.FBTCarStatutoryλ` and `oz.IndividualTaxTotalλ`. `ozzit commercial_fbt` adds
+  all 5 FBT and salary-packaging functions.
+
+### Changed
+
+- `Cover!A3` advances to 19 December 2026 and 199 functions, and `AGENTS.md`, `RELEASING.md`,
+  `docs/function-guide.md`, `docs/modelling-conventions.md` and `docs/workbook-use.md` record
+  199 functions, 7 named help tables (206 named formulas) and 4,155 self-test assertions across
+  1,129 workbook formulas.
+
 ## v3.14.0, 18 December 2026, bonus withholding, individual tax total and super catch-up
 
 Cut on 18 December 2026 from the changes on `main` since v3.13.0. It takes the library
