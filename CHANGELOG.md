@@ -1,5 +1,47 @@
 # Changelog
 
+## v3.14.0, 18 December 2026, bonus withholding, individual tax total and super catch-up
+
+Cut on 18 December 2026 from the changes on `main` since v3.13.0. It takes the library
+from 185 to 189 functions and from 6 to 7 named help tables.
+
+### Added
+
+- `oz.BonusWithholdingλ(Earnings, Bonus, Coefficients, [Period], [Method], [Periods], [AverageEarnings], [PriorAdditional], [PriorWithheld])`
+  applies the ATO's Schedule 5 (Method A or Method B(ii)) PAYG withholding rules for bonuses,
+  commissions and back payments, reusing `oz.PAYGWithholdingλ` and the caller's Schedule 1
+  coefficient table, and returns regular, bonus and total withholding for the current pay period.
+- `oz.BonusPoolλ(Pool, Weights, [Modifiers])` allocates a whole-cent bonus pool across 1D weights
+  (with optional elementwise modifiers) using largest-remainder cent reconciliation so allocated
+  amounts sum to the pool exactly.
+- `oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])`
+  combines `oz.IncomeTaxλ`, the general 2% Medicare levy, Medicare levy surcharge and compulsory
+  study and training loan repayment for 2024-25 to 2026-27, unrounded. `ozzit bonus_and_tax_total`
+  adds all 3 functions.
+- `oz.SuperCatchUpλ(IncomeYear, PriorTSB, Contributions, UnusedCaps)` calculates the superannuation
+  5-year carry-forward concessional contributions cap, oldest-first consumption, remaining capacity
+  and excess concessional contributions under ITAA 1997 s 291-20(1) to (7) for 2019-20 to 2026-27,
+  unrounded. `ozzit super_catch_up` adds it.
+- `oz.AboutFinancialMoreλ` holds the second half of the Financial module's function list, keeping
+  `oz.AboutFinancialλ` within Excel's 8,192-character defined-name limit.
+- `docs/australian-modelling.md` and `tools/excel_selftest.ps1` document and check Xero GST export
+  rounding and reversing credits in Excel, bringing the self-test baseline to 4,043 assertions across
+  1,129 formulas.
+- `.github/workflows/mutation-score.yml` and `.github/mutation-score/` add a manual AFE-decoding
+  mutation-testing workflow and publish dated mutation score evidence, and `README.md` adds a
+  `deps.rs` dependency status badge.
+
+### Changed
+
+- `Cover!A3` advances to 18 December 2026 and 189 functions, and `AGENTS.md`,
+  `docs/function-guide.md`, `docs/modelling-conventions.md` and `docs/workbook-use.md` record
+  189 functions and 7 named help tables (196 named formulas).
+- `.github/workflows/sonar.yml` and `.sonarcloud.properties` verify measured SonarCloud coverage
+  from existing CI reports and classify the desktop Excel self-test runners as test code.
+- `tools/ozzit` preserves workbook XML diagnostics with the stricter `roxmltree` parser and
+  refreshes locked Rust, fuzz, Ruff and GitHub Actions dependencies whilst updating repository
+  review-trigger settings.
+
 ## v3.13.0, 12 December 2026, workbook audit upgrades
 
 Cut on 12 December 2026 from the changes on `main` since v3.12.0. The workbook remains at 185 functions and 6 named help tables; this release expands `ozzit audit` and the Ozzit skill and workbook guides.
