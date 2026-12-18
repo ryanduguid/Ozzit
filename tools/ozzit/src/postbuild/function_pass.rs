@@ -68,7 +68,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 29] = [
+const SPECS: [Spec; 30] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -177,6 +177,11 @@ const SPECS: [Spec; 29] = [
         "super_catch_up",
         "superannuation catch-up concessional cap function",
         "superannuation catch-up"
+    ),
+    added!(
+        "cpi_inflation",
+        "CPI indexation, Fisher rate and lease escalation functions",
+        "CPI and inflation"
     ),
 ];
 

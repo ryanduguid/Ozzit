@@ -69,6 +69,7 @@ tools/ozzit/target/release/ozzit termination_pay ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit meal_entertainment ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit bonus_and_tax_total ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit super_catch_up ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit cpi_inflation ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt

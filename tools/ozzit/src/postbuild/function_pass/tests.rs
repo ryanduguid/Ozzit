@@ -317,7 +317,8 @@ fn depreciation_pools_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn index_factor_bullet_loan_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[13]);
+    // The CPI and inflation pass anchors its About rows directly after IndexFactorλ.
+    reproduces_the_module_before(&SPECS[13], "Financial", &[&SPECS[29]]);
 }
 
 #[test]
@@ -417,4 +418,9 @@ fn bonus_and_tax_total_pass_reproduces_the_published_financial_module() {
 #[test]
 fn super_catch_up_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[28]);
+}
+
+#[test]
+fn cpi_inflation_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[29]);
 }
