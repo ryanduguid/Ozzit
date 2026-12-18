@@ -200,7 +200,7 @@ FBTLoanλ = LAMBDA(
                             "DailyBalanceSum→(Required) Sum of daily loan balances in the FBT year (0 to under 10^15).¶" &
                             "AccruedInterest→(Required) Actual interest accrued in the FBT year (0 to under 10^13).¶" &
                             "StatutoryRate  →(Required) ATO statutory benchmark interest rate (above 0 and under 1, e.g. 0.0827).¶" &
-                            "FBTYear        →(Optional: Default = 2027) Whole year ending 31 March (1987 to 2100).¶" &
+                            "FBTYear        →(Optional: Default = 2027) Whole year ending 31 March (1988 to 2100).¶" &
                             "IncomeUse      →(Optional: Default = 0) Employee income-producing use share (0 to 1).¶" &
                             "AccruedDeduction→(Optional: Default = 0) Deduction for AccruedInterest (0 to AccruedInterest).¶" &
                             "EXAMPLES:      →¶" &
@@ -221,7 +221,7 @@ FBTLoanλ = LAMBDA(
         Use,            IF( ISOMITTED( IncomeUse), 0, IncomeUse),
         AccDed,         IF( ISOMITTED( AccruedDeduction), 0, AccruedDeduction),
         ValidTypes?,    AND( OneNum?( DailyBalanceSum), OneNum?( AccruedInterest), OneNum?( StatutoryRate), OneNum?( Yr), OneNum?( Use), OneNum?( AccDed)),
-        ValidRange?,    IF( ValidTypes?, AND( DailyBalanceSum >= 0, DailyBalanceSum < 1E15, AccruedInterest >= 0, AccruedInterest < 1E13, StatutoryRate > 0, StatutoryRate < 1, Yr = INT( Yr), Yr >= 1987, Yr <= 2100, Use >= 0, Use <= 1, AccDed >= 0, AccDed <= AccruedInterest), FALSE),
+        ValidRange?,    IF( ValidTypes?, AND( DailyBalanceSum >= 0, DailyBalanceSum < 1E15, AccruedInterest >= 0, AccruedInterest < 1E13, StatutoryRate > 0, StatutoryRate < 1, Yr = INT( Yr), Yr >= 1988, Yr <= 2100, Use >= 0, Use <= 1, AccDed >= 0, AccDed <= AccruedInterest), FALSE),
         Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
     //  Procedure - FBTAA ss 18 and 19
         Days,           IF( Ok?, IF( OR( MOD( Yr, 400) = 0, AND( MOD( Yr, 4) = 0, MOD( Yr, 100) <> 0)), 366, 365), 365),
@@ -344,7 +344,7 @@ FBTDebtWaiverλ = LAMBDA(
         Taxable,        IF( AND( Ok?, NOT( Bad?)), WaivedAmount, 0),
         Grossed,        Taxable * 100 / 53,
         FBT,            Grossed * 0.47,
-        RFBA,           IF( Taxable > 2000, INT( Taxable * 100 / 53), 0),
+        RFBA,           IF( Taxable > 2000, INT( Grossed + 0.000001), 0),
         Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Taxable value", Taxable), HSTACK( "Type 2 grossed-up value", Grossed), HSTACK( "FBT payable (47%)", FBT), HSTACK( "Reportable fringe benefit", RFBA)),
         Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
         CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
@@ -375,14 +375,14 @@ SalaryPackageλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →SalaryPackageλ(Salary, Type2Benefits, [Type1Benefits], [MealEntertainment], [EmployerType], [IncomeYear], [MealsType1], [HasHELP], [PrivateCover], [Resident])¶" &
-                            "DESCRIPTION:   →Salary packaging FBT cap, RFBA, tax saving and net gain for s 57A and s 65J employers.¶NOTES!         →Grosses up Type 1 (57000/27401) and Type 2 (100/53) benefits (s 5B(1F)-(1G)),¶               →applies the employer cap ($30,000 for charity/rebatable; $17,000 for hospital)¶               →and up to $5,000 of salary-packaged meal entertainment (s 5B(1E) / s 65J(2B)),¶               →then composes IndividualTaxTotalλ before and after packaging (including RFBA on¶               →MLS and HELP when packaged benefits exceed $2,000, s 135P/135Q). Net annual gain¶               →is TaxSaved - FBT. Arithmetic only; ignores low-income offsets and super SG.¶" &
+                            "DESCRIPTION:   →Salary packaging FBT cap, RFBA, tax saving and net gain for s 57A and s 65J employers.¶NOTES!         →Grosses up Type 1 (57000/27401) and Type 2 (100/53) benefits (s 5B(1F)-(1G)),¶               →applies the employer cap ($30,000 for charity/rebatable; $17,000 for hospital)¶               →and up to $5,000 of salary-packaged meal entertainment (s 5B(1E) / s 65J(2B)),¶               →then composes IndividualTaxTotalλ before and after packaging (including RFBA on¶               →MLS and HELP when packaged benefits exceed $2,000, s 135P/135Q). After-packaging¶               →income plus RFBA must be under 10^13. Net annual gain is TaxSaved - FBT.¶               →Arithmetic only; ignores low-income offsets and super SG.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →18 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Salary         →(Required) Gross annual salary before packaging (0 to under 10^13).¶" &
                             "Type2Benefits  →(Required) Type 2 (no GST credit) packaged benefits (0 to Salary).¶" &
-                            "Type1Benefits  →(Optional: Default = 0) Type 1 (GST-creditable) packaged benefits.¶" &
-                            "MealEntertainment→(Optional: Default = 0) Salary-packaged meal entertainment benefits.¶" &
+                            "Type1Benefits  →(Optional: Default = 0) Type 1 (GST-creditable) packaged benefits (0 to Salary - Type2Benefits).¶" &
+                            "MealEntertainment→(Optional: Default = 0) Salary-packaged meal entertainment (0 to Salary - Type2Benefits - Type1Benefits).¶" &
                             "EmployerType   →(Optional: Default = charity) charity ($30k s 57A), hospital ($17k s 57A) or rebatable ($30k s 65J 47% rebate).¶" &
                             "IncomeYear     →(Optional: Default = 2027) Income year ending 30 June: 2025, 2026 or 2027.¶" &
                             "MealsType1     →(Optional: Default = FALSE) TRUE if MealEntertainment is Type 1; FALSE for Type 2.¶" &
@@ -414,11 +414,15 @@ SalaryPackageλ = LAMBDA(
         Res,            IF( ISOMITTED( Resident), TRUE, Resident),
         ValidEmp?,      IFERROR( AND( ROWS( EmpRaw) = 1, COLUMNS( EmpRaw) = 1, ISTEXT( EmpRaw), ISNUMBER( XMATCH( LOWER( TRIM( EmpRaw)), {"charity", "hospital", "rebatable"}, 0))), FALSE),
         ValidTypes?,    AND( OneNum?( Salary), OneNum?( Type2Benefits), OneNum?( T1), OneNum?( Meals), OneNum?( Yr), ValidEmp?, OneBool?( MType1), OneBool?( HelpFlag), OneBool?( Cover), OneBool?( Res)),
-        ValidRange?,    IF( ValidTypes?, AND( Salary >= 0, Salary < 1E13, Type2Benefits >= 0, T1 >= 0, Meals >= 0, Type2Benefits + T1 + Meals <= Salary, ISNUMBER( XMATCH( Yr, {2025, 2026, 2027}, 0))), FALSE),
+        BaseValid?,     IF( ValidTypes?, AND( Salary >= 0, Salary < 1E13, Type2Benefits >= 0, T1 >= 0, Meals >= 0, Type2Benefits + T1 + Meals <= Salary, ISNUMBER( XMATCH( Yr, {2025, 2026, 2027}, 0))), FALSE),
+        Packaged,       IF( BaseValid?, Type2Benefits + T1 + Meals, 0),
+        RFBA,           IF( Packaged > 2000, INT( Packaged * 100 / 53 + 0.000001), 0),
+        AfterInc,       IF( BaseValid?, Salary - Packaged, 0),
+        SurchAfter,     AfterInc + RFBA,
+        ValidRange?,    AND( BaseValid?, SurchAfter < 1E13),
         Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
     //  Procedure - FBTAA s 5B(1E), s 57A, s 65J and IndividualTaxTotalλ
         Emp,            IF( ValidEmp?, LOWER( TRIM( EmpRaw)), "charity"),
-        Packaged,       IF( Ok?, Type2Benefits + T1 + Meals, 0),
         GrossT1,        IF( Ok?, ( T1 + IF( MType1, Meals, 0)) * 57000 / 27401, 0),
         GrossT2,        IF( Ok?, ( Type2Benefits + IF( MType1, 0, Meals)) * 100 / 53, 0),
         GrossMeals,     IF( Ok?, Meals * IF( MType1, 57000 / 27401, 100 / 53), 0),
@@ -429,10 +433,7 @@ SalaryPackageλ = LAMBDA(
         Excess,         OverCap - MealAllow,
         Capped,         GrossTotal - Excess,
         FBT,            IF( Emp = "rebatable", ( 0.53 * Capped + Excess) * 0.47, Excess * 0.47),
-        CapRoom,        MAX( 0, Cap - GrossTotal),
-        RFBA,           IF( Packaged > 2000, INT( Packaged * 100 / 53), 0),
-        AfterInc,       IF( Ok?, Salary - Packaged, 0),
-        SurchAfter,     AfterInc + RFBA,
+        CapRoom,        MAX( 0, Cap - ( GrossTotal - MIN( 5000, GrossMeals))),
         TaxBefore,      IF( Ok?, INDEX( IndividualTaxTotalλ( Salary, Yr, Res, Cover, HelpFlag), 6, 2), 0),
         TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
         TaxSaved,       TaxBefore - TaxAfter,
@@ -470,7 +471,7 @@ NovatedLeaseλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →NovatedLeaseλ(Salary, CarPrice, GSTCosts, OtherCosts, [ElectricExempt], [IncomeYear], [DaysAvailable], [FBTYear], [ReducedBase], [HasHELP], [PrivateCover], [Resident])¶" &
-                            "DESCRIPTION:   →Annual novated car lease saving under FBTAA s 8A EV exemption or s 9 ECM.¶NOTES!         →Composes FBTCarStatutoryλ (20% statutory value, or 2/3 base after 4 full FBT years)¶               →and IndividualTaxTotalλ against paying GSTCosts + OtherCosts post-tax. Employer claims¶               →1/11 GST credit on GSTCosts. When ElectricExempt is TRUE (s 8A), all net costs are¶               →pre-tax and statutory value over $2,000 is reportable (s 135P(3)). When FALSE (ECM),¶               →the employee contributes the statutory value post-tax (eliminating FBT and RFBA) and¶               →10/11 of that contribution offsets net costs; fails #NUM! if 10/11 exceeds net costs.¶               →Arithmetic only: caller confirms s 8A EV/LCT eligibility and lease terms.¶" &
+                            "DESCRIPTION:   →Annual novated car lease saving under FBTAA s 8A EV exemption or s 9 ECM.¶NOTES!         →Composes FBTCarStatutoryλ (20% statutory value, or 2/3 base after 4 full FBT years)¶               →and IndividualTaxTotalλ against paying GSTCosts + OtherCosts post-tax. Employer claims¶               →1/11 GST credit on GSTCosts. When ElectricExempt is TRUE (s 8A), all net costs are¶               →pre-tax and statutory value over $2,000 is reportable (s 135P(3)). When FALSE (ECM),¶               →the employee contributes the statutory value post-tax (eliminating FBT and RFBA) and¶               →10/11 of that contribution offsets net costs; fails #NUM! if 10/11 exceeds net costs.¶               →After-lease income plus RFBA must be under 10^13. Arithmetic only: caller confirms¶               →s 8A EV/LCT eligibility and lease terms.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →18 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
@@ -519,14 +520,14 @@ NovatedLeaseλ = LAMBDA(
         ValidInputs?,   IF( AND( ValidTypes?, ValidYr?), AND( Salary >= 0, Salary < 1E13, CarPrice > 0, CarPrice < 1E13, GSTCosts >= 0, OtherCosts >= 0, TotalCosts <= Salary, Days = INT( Days), Days >= 0, Days <= YrDays), FALSE),
         StatVal,        IF( ValidInputs?, FBTCarStatutoryλ( BaseVal, Days, FYr, 0), 0),
         Covered,        StatVal * 10 / 11,
-        ValidRange?,    AND( ValidInputs?, OR( EV, Covered <= NetCosts)),
+        PreTax,         IF( ValidInputs?, IF( EV, NetCosts, NetCosts - Covered), 0),
+        RFBA,           IF( AND( ValidInputs?, EV, StatVal > 2000), INT( StatVal * 100 / 53 + 0.000001), 0),
+        AfterInc,       IF( ValidInputs?, Salary - PreTax, 0),
+        SurchAfter,     AfterInc + RFBA,
+        ValidRange?,    AND( ValidInputs?, OR( EV, Covered <= NetCosts), SurchAfter < 1E13),
         Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
     //  Procedure - FBTAA s 8A EV exemption or s 9 ECM, composing IndividualTaxTotalλ
-        PreTax,         IF( Ok?, IF( EV, NetCosts, NetCosts - Covered), 0),
         PostTax,        IF( Ok?, IF( EV, 0, StatVal), 0),
-        RFBA,           IF( AND( Ok?, EV, StatVal > 2000), INT( StatVal * 100 / 53), 0),
-        AfterInc,       IF( Ok?, Salary - PreTax, 0),
-        SurchAfter,     AfterInc + RFBA,
         TaxBefore,      IF( Ok?, INDEX( IndividualTaxTotalλ( Salary, Yr, Res, Cover, HelpFlag), 6, 2), 0),
         TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
         NetSaving,      IF( Ok?, ( TaxBefore - TaxAfter) + TotalCosts - PreTax - PostTax, 0),
