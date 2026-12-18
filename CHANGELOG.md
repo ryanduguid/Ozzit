@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.15.1, 19 December 2026, release attestation recovery for 199 functions
+
+Cut on 19 December 2026. Ships the exact 199-function workbook (`ozzit.xlsx` SHA-256
+`534164677e7ec24189a745b856b4e9a1d8d150508c0e8c23dbd764d8fd6bbcea`, 706,240 bytes)
+across 7 named help tables (206 named formulas) introduced on `main` since v3.14.0.
+
+### Changed
+
+- Supersedes the unpublished signed tag `v3.15.0` (`bce32016da1a16f190767fee14262eaac24e9ca2`),
+  which was pushed before `Verify workbook` on `main` completed and was left unpublished per
+  `RELEASING.md` rather than moving or reusing the tag.
+- Updates `README.md`, `docs/practice-improvements.md`, `.github/assets/banner*.svg` and
+  `.github/social-preview.{svg,png,md}` to 199 functions and 206 named formulas.
+
 ## v3.15.0, 19 December 2026, CPI inflation, commercial FBT and salary packaging
 
 Cut on 19 December 2026 from the changes on `main` since v3.14.0. It takes the library
