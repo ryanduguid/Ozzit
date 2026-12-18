@@ -44,7 +44,7 @@ The workbook tracked in this repository is the candidate the gates below run aga
    single-module way. The workbook is the authority for the `oz.` names.
    `src/` is for reading, diffing, and pasting a single definition into Name
    Manager, where the name is yours to choose. A pasted definition stands alone
-   except for 9 that call other definitions by name; define their callees first,
+   except for 11 that call other definitions by name; define their callees first,
    under the names the definition uses: `AboutFinancialλ` calls
    `oz.AboutFinancialMoreλ`; `BonusWithholdingλ` calls `PAYGWithholdingλ`;
    `Depreciateλ` calls `Allocateλ`, `DBλ`,
@@ -52,7 +52,9 @@ The workbook tracked in this repository is the candidate the gates below run aga
    `VDBλ`; `IndividualTaxTotalλ` calls `IncomeTaxλ`; `LeaseScheduleλ` and
    `LeaseRemeasureλ` call `LeaseLiabilityλ`;
    `HPScheduleλ` calls `PeriodRateλ` and `LevelPaymentλ`; `FinanceCompareλ` calls
-   `PeriodRateλ`; and `DebtSculptVariableLRVλ` calls `InterestLRVλ`. Because
+   `PeriodRateλ`; `DebtSculptVariableLRVλ` calls `InterestLRVλ`; `SalaryPackageλ`
+   calls `IndividualTaxTotalλ`; and `NovatedLeaseλ` calls `FBTCarStatutoryλ` and
+   `IndividualTaxTotalλ`. Because
    `AboutFinancialλ` references `oz.AboutFinancialMoreλ` inside `DROP`, keep
    the `oz.` prefix on that name unless you edit the formula. To change a function, edit its
    definition in `src/` and follow the run order in `tools/postbuild/README.md`:
