@@ -135,7 +135,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 
 | Task | Formula | Guide |
 | --- | --- | --- |
-| Individual tax total, 2024-25 to 2026-27, from v3.14.0 | `=oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` | [Levy, surcharge, loan and what is left out](docs/australian-modelling.md#individual-tax-total) |
+| Individual tax total (income tax and levy to 2027-28; surcharge and study loan to 2026-27), from v3.14.0 | `=oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` | [Levy, surcharge, loan and what is left out](docs/australian-modelling.md#individual-tax-total) |
 | Loan schedule | `=oz.Amortiseλ(Principals, APRs, Terms, StartDates)` | [100,000 at 5% over 60 months](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | Depreciation | `=oz.DiminishingValueλ(Cost, Life)` | [1,000 over 5 years](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | AASB 16 lease | `=oz.LeaseScheduleλ(Payments, Rate, [InAdvance])` for the liability, `=oz.ROUScheduleλ(Cost, Periods)` for the right-of-use asset | [Lessee functions and rate conversion](docs/australian-modelling.md#aasb-16-leases) |
@@ -145,7 +145,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Hire purchase or chattel mortgage, from v3.8.0 | `=oz.HPScheduleλ(Financed, AnnualRate, Periods, [PeriodsPerYear], [InAdvance], [Balloon])`, journalled by `=oz.HPJournalλ(HPSchedule, [Accounts])` | [Schedule, rounding and journal](docs/australian-modelling.md#hire-purchase-and-chattel-mortgages) |
 | Lease, hire purchase, loan or cash, from v3.8.0 | `=oz.FinanceCompareλ(CashFlows, DiscountRate, [PeriodsPerYear], [Labels])` | [Pre-tax present values](docs/australian-modelling.md#comparing-a-lease-hire-purchase-loan-or-cash) |
 | Capital gains on shares or units, from v3.8.0 | `=oz.CGTParcelsλ(Parcels, Sales)` first in, first out, then `=oz.NetCapitalGainλ(IncomeYear, Gains, [Discountable], [Losses], [PriorLosses], [Entity])` for 2025-26 or 2026-27 | [Parcels, the 12 months and the discount](docs/australian-modelling.md#capital-gains) |
-| Income tax on taxable income, from v3.8.0 | `=oz.IncomeTaxλ(TaxableIncome, IncomeYear, [Resident])` at the general rates for 2024-25 to 2026-27 | [Rates and what is left out](docs/australian-modelling.md#income-tax) |
+| Income tax on taxable income, from v3.8.0 | `=oz.IncomeTaxλ(TaxableIncome, IncomeYear, [Resident])` at the general rates for 2024-25 to 2027-28 | [Rates and what is left out](docs/australian-modelling.md#income-tax) |
 | Division 7A minimum yearly repayment, from v3.8.0 | `=oz.Div7AMinRepaymentλ(OpeningBalance, BenchmarkRate, RemainingTerm)` under ITAA 1936 s 109E(6) | [Formula, term and what is left out](docs/australian-modelling.md#division-7a-minimum-yearly-repayment) |
 | GST under the margin scheme, from v3.8.0 | `=oz.MarginSchemeGSTλ(Consideration, MarginBase)` under GST Act s 75-10 | [Margin, base and what is left out](docs/australian-modelling.md#margin-scheme-gst) |
 | FBT gross-up, from v3.8.0 | `=oz.FBTGrossUpλ(TaxableValues, Type)` under FBTAA s 5B at 47% | [Factors and what is left out](docs/australian-modelling.md#fbt-gross-up) |
@@ -257,7 +257,9 @@ have not been tested.
 
 **Which income years does it cover?**
 It depends on the function. `oz.IncomeTaxλ` and `oz.IndividualTaxTotalλ` cover
-2024-25 to 2026-27 (`IncomeYear` 2025 to 2027) and refuse 2027-28 and later;
+2024-25 to 2027-28 (`IncomeYear` 2025 to 2028) and refuse 2028-29 and later; for
+2027-28, `oz.IndividualTaxTotalλ` refuses the Medicare levy surcharge test and study
+and training loan repayments, whose thresholds the ATO has not published;
 `oz.NetCapitalGainλ` takes only 2025-26 and 2026-27. The task table above gives the
 years for each function that has them.
 
@@ -384,7 +386,7 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.15.
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.15.1) immutable. It
 supersedes the unpublished signed tag `v3.15.0`. [The v3.15.1 and v3.15.0 changes](CHANGELOG.md) describe what it adds and changes.
 
-Tracked `ozzit.xlsx` SHA-256: `534164677e7ec24189a745b856b4e9a1d8d150508c0e8c23dbd764d8fd6bbcea` (706,240 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It matches the published v3.15.1 release asset byte for byte. On 19 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,155 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+Tracked `ozzit.xlsx` SHA-256: `58a2172feecb16424ba99fb324f1619be17ceb6813c4e1bd63122eca3d40d28f` (707,364 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It adds the 2027-28 income tax scale to `oz.IncomeTaxλ` and `oz.IndividualTaxTotalλ` on top of the v3.15.1 release asset (SHA-256 `534164677e7ec24189a745b856b4e9a1d8d150508c0e8c23dbd764d8fd6bbcea`, 706,240 bytes). On 20 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,181 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)

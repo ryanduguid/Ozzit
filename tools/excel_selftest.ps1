@@ -448,7 +448,24 @@ foreach ($r in @(@('18200', '0'), @('18201', '0.15'), @('45000', '4020'), @('135
                  @('200000', '55870'))) {
     Near "IncomeTax: resident $($r[0]) in 2027" "$it($($r[0]), 2027)" $r[1] '0.000001'
 }
-foreach ($y in @('2025', '2026', '2027')) {
+# 2027-28: Schedule 7 Part I clause 1(b) as amended by the Treasury Laws Amendment (More Cost of
+# Living Relief) Act 2025, Schedule 1 item 2 (read 20 December 2026): 14% above $18,200 to $45,000.
+#   18,200: nil. 18,201: 1 x 14% = 0.14. 45,000: 26,800 x 14% = 3,752.
+#   84,300: 3,752 + 39,300 x 30% = 3,752 + 11,790 = 15,542.
+#   135,000: 3,752 + 90,000 x 30% = 3,752 + 27,000 = 30,752.
+#   190,000: 30,752 + 55,000 x 37% = 30,752 + 20,350 = 51,102.
+#   250,000: 51,102 + 60,000 x 45% = 51,102 + 27,000 = 78,102.
+#   A dollar above each threshold: 45,001: 3,752 + 30% = 3,752.30; 135,001: 30,752 + 37% = 30,752.37;
+#   190,001: 51,102 + 45% = 51,102.45.
+foreach ($r in @(@('18200', '0'), @('18201', '0.14'), @('45000', '3752'), @('45001', '3752.3'), @('84300', '15542'),
+                 @('135000', '30752'), @('135001', '30752.37'), @('190000', '51102'), @('190001', '51102.45'),
+                 @('250000', '78102'))) {
+    Near "IncomeTax: resident $($r[0]) in 2028" "$it($($r[0]), 2028)" $r[1] '0.000001'
+}
+# Part II is unchanged for 2027-28, so the foreign resident cases below hold for 2028 too, and
+# 250,000 is 135,000 x 30% + 55,000 x 37% + 60,000 x 45% = 40,500 + 20,350 + 27,000 = 87,850.
+Near 'IncomeTax: foreign resident 250,000 in 2027-28' "$it(250000, 2028, FALSE)" '87850' '0.000001'
+foreach ($y in @('2025', '2026', '2027', '2028')) {
     foreach ($r in @(@('0', '0'), @('1', '0.3'), @('18200', '5460'), @('134999', '40499.7'), @('135000', '40500'),
                      @('135001', '40500.37'), @('189999', '60849.63'), @('190000', '60850'), @('190001', '60850.45'))) {
         Near "IncomeTax: foreign resident $($r[0]) in $y" "$it($($r[0]), $y, FALSE)" $r[1] '0.000001'
@@ -469,11 +486,11 @@ Same 'IncomeTax: a column with an error'      "LET(x, $it({0;#N/A;18201}, 2026),
 Same 'IncomeTax: a column with a blank'       "TEXTJOIN(`",`", FALSE, $it({0;18201;`"`";45000}, 2026))" '0,0.16,,4288'
 Same 'IncomeTax: a row keeps its shape'       "COLUMNS($it({45000,90000}, 2027)) & `"|`" & INDEX($it({45000,90000}, 2027), 1, 2)" '2|17520'
 Near 'IncomeTax: an error shows'              "--ISNA($it(NA(), 2026))" '1'
-$itYear = 'IncomeYear must be 2025, 2026 or 2027, the year the income year ends; 2027-28 and later are not supported.'
+$itYear = 'IncomeYear must be 2025, 2026, 2027 or 2028, the year the income year ends; 2028-29 and later are not supported.'
 $itHome = 'Resident must be TRUE or 1 for a resident, FALSE or 0 for a foreign resident.'
 $itIncome = "IncomeTax$L needs each taxable income to be a number from 0 to under 10,000,000,000,000, or blank."
 foreach ($r in @(@('1000, 2024', $itYear),
-                 @('1000, 2028', $itYear),
+                 @('1000, 2029', $itYear),
                  @('1000, "2026"', $itYear),
                  @('1000, {2025;2026}', $itYear),
                  @('1000, 2026, 2', $itHome),
@@ -1440,7 +1457,7 @@ Same 'BonusPool refuses negative modifier' "LET(x, $bp(100, {1;2}, {1;-0.5}), $o
 Same 'BonusPool refuses zero-sum weights' "LET(x, $bp(100, {0;0}), $one)" 'Effective weights must sum to more than 0.'
 Same 'BonusPool refuses zero-sum effective weights' "LET(x, $bp(100, {1;2}, {0;0}), $one)" 'Effective weights must sum to more than 0.'
 
-# --- Individual tax total (IncomeTax + 2% Medicare levy + MLS QC49961 + HELP QC16176, 2024-25 to 2026-27).
+# --- Individual tax total (IncomeTax + 2% Medicare levy + MLS QC49961 + HELP QC16176, 2024-25 to 2027-28).
 $itt = "oz.IndividualTaxTotal$L"
 Same 'IndividualTaxTotal: 2026-27 default flags on $90,000' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), -5, -1))" '17520,1800,0,0,19320'
 Same 'IndividualTaxTotal: 2026-27 ATO Tom MLS example ($90,000 taxable, $117,000 MLS)' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027, TRUE, FALSE, FALSE, 117000, 117000), -5, -1))" '17520,1800,1170,0,20490'
@@ -1464,7 +1481,17 @@ Near 'IndividualTaxTotal: composes with IncomeTest repayment income' "INDEX($itt
 Near 'IndividualTaxTotal: help table on omitted argument' "--ISNUMBER(SEARCH(`"QC16176`",TEXTJOIN(`" `",TRUE,$itt())))" '1'
 Near 'IndividualTaxTotal: error taxable income propagates' "--ISNA($itt(NA(), 2027))" '1'
 Same 'IndividualTaxTotal refuses negative taxable income' "LET(x, $itt(-1, 2027), $one)" 'TaxableIncome must be one number from 0 to under 10,000,000,000,000.'
-Same 'IndividualTaxTotal refuses 2028 income year' "LET(x, $itt(90000, 2028), $one)" 'IncomeYear must be 2025, 2026 or 2027, the year the income year ends; 2027-28 and later are not supported.'
+# 2027-28: income tax at the 14% scale and the 2% levy; the ATO's MLS (QC49961) and study and
+# training loan (QC16176) pages, read 20 December 2026, give no 2027-28 thresholds, so both refuse.
+#   90,000 resident, full-year cover: tax 3,752 + 45,000 x 30% = 17,252; levy 90,000 x 2% = 1,800;
+#   total 19,052. 120,000 foreign resident without cover: 120,000 x 30% = 36,000, no levy or MLS.
+Same 'IndividualTaxTotal: 2027-28 default flags on $90,000' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2028), -5, -1))" '17252,1800,0,0,19052'
+Same 'IndividualTaxTotal: 2027-28 foreign resident without cover' "TEXTJOIN(`",`",FALSE,TAKE($itt(120000, 2028, FALSE, FALSE, FALSE), -5, -1))" '36000,0,0,0,36000'
+$ittUnpublished = 'For 2028, set PrivateCover TRUE for a resident and HasHELP FALSE: thresholds are unpublished.'
+foreach ($r in @('90000, 2028, TRUE, FALSE', '90000, 2028, 1, FALSE', '90000, 2028, TRUE, TRUE, TRUE', '90000, 2028, FALSE, FALSE, TRUE')) {
+    Same "IndividualTaxTotal refuses unpublished 2027-28 thresholds ($r)" "LET(x, $itt($r), $one)" $ittUnpublished
+}
+Same 'IndividualTaxTotal refuses 2029 income year' "LET(x, $itt(90000, 2029), $one)" 'IncomeYear must be 2025, 2026, 2027 or 2028, the year the income year ends; 2028-29 and later are not supported.'
 Same 'IndividualTaxTotal refuses invalid resident' "LET(x, $itt(90000, 2027, 2), $one)" 'Resident must be TRUE or 1 for a resident, FALSE or 0 for a foreign resident.'
 Same 'IndividualTaxTotal refuses invalid PrivateCover' "LET(x, $itt(90000, 2027, TRUE, 1), $one)" 'PrivateCover, HasHELP and Family must each be TRUE or FALSE.'
 Same 'IndividualTaxTotal refuses negative SurchargeIncome' "LET(x, $itt(90000, 2027, TRUE, FALSE, FALSE, -1), $one)" 'SurchargeIncome, MLSBase and RepaymentIncome must each be one number from 0 to under 10,000,000,000,000.'

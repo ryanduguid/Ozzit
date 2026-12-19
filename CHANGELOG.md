@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Changes on `main` since the v3.15.1 cut. They reach the published workbook in the next
+release; until then v3.15.1 behaves as it did.
+
+### Changed
+
+- `oz.IncomeTaxλ` takes `IncomeYear` 2028 (2027-28): residents pay 14% from $18,200 to
+  $45,000 under Schedule 7 Part I of the Income Tax Rates Act 1986 as amended by the Treasury
+  Laws Amendment (More Cost of Living Relief) Act 2025; foreign residents' rates are unchanged.
+  It still leaves out the working Australians tax offset (ITAA 1997 Subdivision 61-E) and extra
+  income tax on capital gains (ITAA 1997 Division 119) that start in 2027-28.
+- `oz.IndividualTaxTotalλ` takes 2028 for income tax and the 2% Medicare levy. The ATO has not
+  published 2027-28 Medicare levy surcharge or study and training loan thresholds, so 2028 refuses
+  a resident without full-year hospital cover and any study and training loan repayment rather
+  than reuse 2026-27 figures. Results for 2025 to 2027 are unchanged.
+
 ## v3.15.1, 19 December 2026, release attestation recovery for 199 functions
 
 Cut on 19 December 2026. Ships the exact 199-function workbook (`ozzit.xlsx` SHA-256
