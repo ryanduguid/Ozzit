@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.16.0, 20 December 2026, 2027-28 individual income tax
 
-Changes on `main` since the v3.15.1 cut. They reach the published workbook in the next
-release; until then v3.15.1 behaves as it did.
+Cut on 20 December 2026 from the changes on `main` since v3.15.1. The library keeps 199
+functions across 7 named help tables (206 named formulas).
 
 ### Changed
 
@@ -16,6 +16,8 @@ release; until then v3.15.1 behaves as it did.
   published 2027-28 Medicare levy surcharge or study and training loan thresholds, so 2028 refuses
   a resident without full-year hospital cover and any study and training loan repayment rather
   than reuse 2026-27 figures. Results for 2025 to 2027 are unchanged.
+- `README.md` leads 'Start with a task' with `oz.IndividualTaxTotalλ` and adds a 5-question FAQ.
+- `Cover!A3` advances to 20 December 2026.
 
 ## v3.15.1, 19 December 2026, release attestation recovery for 199 functions
 
