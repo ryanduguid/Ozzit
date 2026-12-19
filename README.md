@@ -135,7 +135,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 
 | Task | Formula | Guide |
 | --- | --- | --- |
-| Individual tax total, 2024-25 to 2027-28, from v3.14.0 | `=oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` | [Levy, surcharge, loan and what is left out](docs/australian-modelling.md#individual-tax-total) |
+| Individual tax total (income tax and levy to 2027-28; surcharge and study loan to 2026-27), from v3.14.0 | `=oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` | [Levy, surcharge, loan and what is left out](docs/australian-modelling.md#individual-tax-total) |
 | Loan schedule | `=oz.Amortiseλ(Principals, APRs, Terms, StartDates)` | [100,000 at 5% over 60 months](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | Depreciation | `=oz.DiminishingValueλ(Cost, Life)` | [1,000 over 5 years](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | AASB 16 lease | `=oz.LeaseScheduleλ(Payments, Rate, [InAdvance])` for the liability, `=oz.ROUScheduleλ(Cost, Periods)` for the right-of-use asset | [Lessee functions and rate conversion](docs/australian-modelling.md#aasb-16-leases) |

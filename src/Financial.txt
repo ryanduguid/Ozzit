@@ -157,7 +157,7 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "BONUSES AND TAX    →¶" &
                                            "BonusWithholdingλ  →PAYG withholding on a bonus, commission or back payment under ATO Schedule 5 (Method A or B(ii))¶" &
                                            "BonusPoolλ         →Weighted or pro-rata bonus pool allocation with exact largest-remainder cent reconciliation¶" &
-                                           "IndividualTaxTotalλ→Combined income tax, 2% Medicare levy, MLS and HELP repayment, 2024-25 to 2027-28¶" & 
+                                           "IndividualTaxTotalλ→Income tax and 2% Medicare levy, 2024-25 to 2027-28; MLS and HELP to 2026-27¶" & 
     "→¶" &
     "SUBROUTINES→Functions used by other functions or general purpose functions.¶" & 
     "FilterContainsλ→Filter an array by another array that contains specific text¶" & 
@@ -1141,7 +1141,7 @@ IndividualTaxTotalλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])¶" &
-                            "DESCRIPTION:   →Combined income tax, 2% Medicare levy, MLS and HELP repayment, 2024-25 to 2027-28.¶NOTES!         →Wraps IncomeTaxλ with the 2% Medicare levy (Medicare Levy Act s 6),¶               →MLS (ATO QC49961) and HELP repayment (ATO QC16176: 2024-25 whole-of-¶               →income; 2025-26 and 2026-27 marginal). Returns named components plus¶               →Total, unrounded. Foreign residents pay 0 Medicare levy and 0 MLS.¶               →Excludes low-income reductions, exemptions, part-year rules, offsets¶               →(such as the working Australians tax offset), capital gains minimum¶               →tax and HELP balance caps. No 2027-28 MLS or HELP (unpublished).¶" &
+                            "DESCRIPTION:   →Income tax and 2% Medicare levy, 2024-25 to 2027-28; MLS and HELP to 2026-27.¶NOTES!         →Wraps IncomeTaxλ with the 2% Medicare levy (Medicare Levy Act s 6),¶               →MLS (ATO QC49961) and HELP repayment (ATO QC16176: 2024-25 whole-of-¶               →income; 2025-26 and 2026-27 marginal). Returns named components plus¶               →Total, unrounded. Foreign residents pay 0 Medicare levy and 0 MLS.¶               →Excludes low-income reductions, exemptions, part-year rules, offsets¶               →(such as the working Australians tax offset), capital gains minimum¶               →tax and HELP balance caps. No 2027-28 MLS or HELP (unpublished).¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →20 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
