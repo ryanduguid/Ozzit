@@ -11,7 +11,7 @@
 
 [![verify](https://img.shields.io/github/actions/workflow/status/ryanduguid/Ozzit/verify.yml?branch=main&label=verify&labelColor=000000&style=flat)](https://github.com/ryanduguid/Ozzit/actions/workflows/verify.yml) [![Codecov](https://img.shields.io/codecov/c/github/ryanduguid/Ozzit?label=Codecov&labelColor=000000&style=flat)](https://codecov.io/gh/ryanduguid/Ozzit) [![Mutation score (AFE decoding)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fryanduguid%2FOzzit%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md) [![CodeQL](https://img.shields.io/github/actions/workflow/status/ryanduguid/Ozzit/codeql.yml?branch=main&label=CodeQL&labelColor=000000&style=flat)](https://github.com/ryanduguid/Ozzit/actions/workflows/codeql.yml) [![SonarCloud](https://img.shields.io/sonar/quality_gate/ryanduguid_Ozzit?server=https%3A%2F%2Fsonarcloud.io&label=SonarCloud&labelColor=000000&style=flat)](https://sonarcloud.io/summary/new_code?id=ryanduguid_Ozzit) [![Codacy code quality](https://img.shields.io/codacy/grade/ffd3c7d7645541179caea8a353bd3f86?label=Codacy&labelColor=000000&style=flat)](https://app.codacy.com/gh/ryanduguid/Ozzit/dashboard)<br> [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/Ozzit.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/Ozzit) [![OpenSSF Best Practices](https://img.shields.io/cii/level/15420?label=Best%20Practices&labelColor=000000&style=flat)](https://www.bestpractices.dev/projects/15420) [![SLSA build provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/Ozzit/attestations) [![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/Ozzit/releases/latest) [![dependency status](https://deps.rs/repo/github/ryanduguid/Ozzit/status.svg?path=tools/ozzit)](https://deps.rs/repo/github/ryanduguid/Ozzit?path=tools/ozzit)<br> [![release](https://badgen.net/github/release/ryanduguid/Ozzit/stable?label=release&color=66023C&labelColor=000000)](https://github.com/ryanduguid/Ozzit/releases/latest) ![Excel: 365 or 2024+](.github/assets/badges/excel.svg) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
-[Start with a task](#start-with-a-task) · [Use the workbook](docs/workbook-use.md) · [Function guide](docs/function-guide.md) · [Function index](functions.csv) · [Changes](CHANGELOG.md) · [Licence](LICENSE)
+[Start with a task](#start-with-a-task) · [FAQ](#faq) · [Use the workbook](docs/workbook-use.md) · [Function guide](docs/function-guide.md) · [Function index](functions.csv) · [Changes](CHANGELOG.md) · [Licence](LICENSE)
 
 </div>
 
@@ -93,11 +93,49 @@ check above used a different workbook file.
 ## Start with a task
 
 An Ozzit user does not need all 199 functions. Start with the task you need to complete.
+For an individual's tax, start with `oz.IndividualTaxTotalλ` (from v3.14.0). It returns
+income tax at the general rates, the 2% Medicare levy, the Medicare levy surcharge and
+any compulsory study and training loan repayment, each on its own row, then the total.
+
+The example below is synthetic, and the reviewer decides residency, cover and
+whether a study loan applies.
+
+**Input:** a resident with $90,000 taxable income for the 2026-27 income year
+(`IncomeYear` is `2027`, the year the income year ends). The optional arguments
+keep their defaults: resident, full-year hospital cover and no study and training loan.
+
+```excel
+=oz.IndividualTaxTotalλ(90000, 2027)
+```
+
+**Output:** a 2-column table, unrounded.
+
+| Component | Amount |
+| --- | --- |
+| Income tax | 17520 |
+| Medicare levy | 1800 |
+| Medicare levy surcharge | 0 |
+| Study and training loan | 0 |
+| Total | 19320 |
+
+The hand calculation uses the ATO's
+[2026-27 resident rates](https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents):
+15% of the $26,800 between $18,200 and $45,000 is $4,020, and 30% of the $45,000
+between $45,000 and $90,000 is $13,500, so income tax is $17,520. The Medicare levy is 2% of
+$90,000, $1,800. Hospital cover means no surcharge, and there is no loan to repay.
+The native self-test asserts this exact result ('2026-27 default flags on $90,000'
+in `tools/excel_selftest.ps1`). Pass `FALSE` as `PrivateCover` to test the
+surcharge, or `TRUE` as `HasHELP` for a loan repayment.
+
+**Human decision:** Was the person a resident for the whole year, and did they hold
+hospital cover for all of it?
+
 The loan and depreciation guides show the spilled result for a synthetic input
 you can check by hand; the lease guide explains the 4 lessee functions.
 
 | Task | Formula | Guide |
 | --- | --- | --- |
+| Individual tax total, 2024-25 to 2026-27, from v3.14.0 | `=oz.IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])` | [Levy, surcharge, loan and what is left out](docs/australian-modelling.md#individual-tax-total) |
 | Loan schedule | `=oz.Amortiseλ(Principals, APRs, Terms, StartDates)` | [100,000 at 5% over 60 months](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | Depreciation | `=oz.DiminishingValueλ(Cost, Life)` | [1,000 over 5 years](docs/function-guide.md#dynamic-array-formula-walkthrough) |
 | AASB 16 lease | `=oz.LeaseScheduleλ(Payments, Rate, [InAdvance])` for the liability, `=oz.ROUScheduleλ(Cost, Periods)` for the right-of-use asset | [Lessee functions and rate conversion](docs/australian-modelling.md#aasb-16-leases) |
@@ -200,6 +238,44 @@ and `oz.txt` from the same release tag, or open its `ozzit.xlsx`, for the skill 
 read. Steps as Anthropic's [Claude for Excel](https://claude.com/docs/office-agents/excel)
 and [Skills](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
 pages gave them on 12 November 2026; this route has not been tested end to end.
+
+## FAQ
+
+**How do I get the functions into my workbook?**
+Download `ozzit.xlsx` from the [latest release](https://github.com/ryanduguid/Ozzit/releases/latest),
+check it against the release's `SHA256SUMS` and open it. To use a function in your
+own workbook, copy one of its pale purple shaded cells across and Excel brings the
+named LAMBDA with it, or import `oz.txt` as described above. Then type
+`=oz.IndividualTaxTotalλ()` in an empty cell: it spills its own help.
+[Open, copy functions and use modern Excel](docs/workbook-use.md) has the detail.
+
+**Does it need macros, VBA or an add-in?**
+No. `ozzit.xlsx` is an ordinary `.xlsx` with no add-in, macro, VBA or external
+dependency, and `oz.IndividualTaxTotalλ` is a native Excel LAMBDA like every other
+function. It needs Microsoft 365 or Excel 2024 or later; Excel for Mac and the web
+have not been tested.
+
+**Which income years does it cover?**
+It depends on the function. `oz.IncomeTaxλ` and `oz.IndividualTaxTotalλ` cover
+2024-25 to 2026-27 (`IncomeYear` 2025 to 2027) and refuse 2027-28 and later;
+`oz.NetCapitalGainλ` takes only 2025-26 and 2026-27. The task table above gives the
+years for each function that has them.
+
+**Where do the rates come from, and how are they checked?**
+From the legislation or ATO page each function's guide cites, with the date it was
+read. [The individual tax total guide](docs/australian-modelling.md#individual-tax-total)
+cites the *Medicare Levy Act 1986* s 6 and the ATO's surcharge and study loan
+repayment pages, and `oz.IncomeTaxλ` follows Schedule 7 of the *Income Tax Rates Act 1986*.
+The native self-test checks `oz.IndividualTaxTotalλ` against ATO worked examples,
+including 3 of its 2026-27 study loan repayment examples; the latest run is recorded
+under 'Verification and attribution' below.
+
+**Does the total include tax offsets?**
+No. `oz.IndividualTaxTotalλ` leaves out tax offsets, Medicare levy low-income
+reductions and exemptions, part-year residency or hospital cover and study loan
+balance caps, so work those out separately. Each component is its own row, so you
+can rework any of them by hand as in the example above. `oz.IncomeTestλ` builds the
+surcharge and repayment income it can take; the reviewer decides which amounts belong.
 
 ## Alternatives
 
