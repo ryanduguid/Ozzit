@@ -40,7 +40,7 @@ Each earlier release keeps its own licence.
 
 The [cross-platform recalculation check](docs/workbook-use.md#check-recalculation-on-windows-mac-or-the-web) has 4 cases with expected spill values. All 4 passed on Windows Excel build 20625 on 23 November 2026. The [workbook build instructions](docs/workbook-source.md) reproduce the tracked workbook from text and verify its SHA-256.
 
-**[Latest release](https://github.com/ryanduguid/Ozzit/releases/latest)** on GitHub, or install via [Homebrew](https://github.com/ryanduguid/homebrew-tap) (`brew tap ryanduguid/tap && brew install ozzit`, which installs the `ozzit` CLI and places `ozzit.xlsx`, `oz.txt` and `functions.csv` under `$(brew --prefix)/share/ozzit`).
+**[Latest release](https://github.com/ryanduguid/Ozzit/releases/latest)** on GitHub, or install via [Homebrew](https://github.com/ryanduguid/homebrew-tap) (`brew install ryanduguid/tap/ozzit`, which installs the `ozzit` CLI and places `ozzit.xlsx`, `oz.txt` and `functions.csv` under `$(brew --prefix)/share/ozzit`).
 
 - **[v3.16.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0)**, published
   20 December 2026 from the cut dated 20 December 2026, with 199 functions.
