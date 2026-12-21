@@ -33,7 +33,7 @@ Each earlier release keeps its own licence.
 
 | Excel | Tested |
 | --- | --- |
-| Windows desktop | Yes: the native gates on the tracked workbook (Excel 16.0 build 20625, 22 November 2026) and a copy-cell install check on v3.4.2 (build 20430, 25 September 2026) |
+| Windows desktop | Yes: the native gates on the tracked workbook (Excel 16.0 build 20625, 21 December 2026) and a copy-cell install check on v3.4.2 (build 20430, 25 September 2026) |
 | Mac | Not tested |
 | Web | Not tested |
 | Advanced Formula Environment import of `oz.txt` | Not tested |
@@ -153,6 +153,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Division 296 tax on superannuation earnings, 2026-27 | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
 | Division 7A loan schedule | `=oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`: each income year's minimum yearly repayment, interest, principal, shortfall and closing balance under ITAA 1936 s 109E, with interest on the daily balance as the ATO's Division 7A calculator works it | [Basis of each figure and what is left out](docs/australian-modelling.md#division-7a-loan-schedule) |
 | Professional firm profit allocation risk | `=oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`: PCG 2021/4's risk assessment factor scores, aggregate and risk zone; the gateways stay the practitioner's | [Factors, zones and what is left out](docs/australian-modelling.md#professional-firm-profit-allocation) |
+| Personal services income results test (on `main`) | `=oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)`: ITAA 1997 s 87-18 75% results test by contract; keeps rows with blank or `'Unknown'` facts unknown rather than coercing them to `FALSE` | [Limbs, unknown facts and what is left out](docs/australian-modelling.md#personal-services-income-results-test) |
 | Division 296 tax projected by income year | `=oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`: 2026-27's enacted thresholds, later years indexed from the CPI you give | [Indexation and exact rounding](docs/australian-modelling.md#division-296-projection) |
 | Lump sum payment in arrears tax offset, 2012-13 to 2026-27 | `=oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes)` under ITAA 1936 ss 159ZR to 159ZRD, at each year's resident rates | [Test, rates and what is left out](docs/australian-modelling.md#lump-sum-payment-in-arrears-tax-offset) |
 | Income test measures, 2024-25 to 2026-27 | `=oz.IncomeTestλ(Measure, Components, IncomeYear)`: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income or spouse income for the spouse contribution offset | [Definitions, components and sources](docs/australian-modelling.md#income-test-measures) |
@@ -391,7 +392,7 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.16.
 `5add0ca7e28515ef0dfb67a2711e24ce273baa49`; GitHub reports its
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0) immutable. [The v3.16.0 changes](CHANGELOG.md) describe what it adds and changes.
 
-Tracked `ozzit.xlsx` SHA-256: `34d2d345cdae06d5b9fcbc96f30c7dac949636835ca823d172efbe248a95d8c7` (707,364 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It matches the published v3.16.0 release asset byte for byte. On 20 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,181 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+Tracked `ozzit.xlsx` SHA-256: `2cff7ff82c3e4f87a4421664b1cdb1c5ff2cf1eed2b8d5468d2eda654ab2c2e0` (713,280 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It adds `oz.PSIResultsTestλ` (ITAA 1997 s 87-18 personal services income results test) on top of the v3.16.0 release asset (SHA-256 `34d2d345cdae06d5b9fcbc96f30c7dac949636835ca823d172efbe248a95d8c7`, 707,364 bytes). On 21 December 2026, Excel 16.0 build 20625 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,205 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)
