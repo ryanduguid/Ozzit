@@ -6,7 +6,7 @@ use super::*;
 
 const STRINGS: &str = "xl/sharedStrings.xml";
 /// Earlier labels, oldest first; any one of them is swapped for [`NEW`].
-const OLD: [&str; 41] = [
+const OLD: [&str; 42] = [
     "Version 20 August 2026    -    130 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 16 September 2026    -    133 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 16 September 2026    -    137 functions    -    Microsoft 365 or Excel 2024 and later",
@@ -48,9 +48,10 @@ const OLD: [&str; 41] = [
     "Version 18 December 2026    -    194 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 18 December 2026    -    199 functions    -    Microsoft 365 or Excel 2024 and later",
     "Version 19 December 2026    -    199 functions    -    Microsoft 365 or Excel 2024 and later",
+    "Version 20 December 2026    -    199 functions    -    Microsoft 365 or Excel 2024 and later",
 ];
 const NEW: &str =
-    "Version 20 December 2026    -    199 functions    -    Microsoft 365 or Excel 2024 and later";
+    "Version 20 December 2026    -    200 functions    -    Microsoft 365 or Excel 2024 and later";
 
 pub fn run(workbook: &Path) -> Result<Vec<String>> {
     let mut parts = read_parts(workbook)?;

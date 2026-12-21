@@ -5744,5 +5744,326 @@
         "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
       ]
     ]
+  },
+  {
+    "id": "psi_results_test_exact_75_percent",
+    "formula": "=oz.PSIResultsTestλ({75000;25000},{TRUE;TRUE},{TRUE;TRUE},{TRUE;FALSE})",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        100000.0
+      ],
+      [
+        "Met PSI",
+        75000.0
+      ],
+      [
+        "Not met PSI",
+        25000.0
+      ],
+      [
+        "Unknown PSI",
+        0.0
+      ],
+      [
+        "Met share",
+        0.75
+      ],
+      [
+        "Max possible share",
+        0.75
+      ],
+      [
+        "Missing-fact contracts",
+        0.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Passed"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_cent_exact_75_percent",
+    "formula": "=oz.PSIResultsTestλ({25000.01;25000.01;24999.98;25000},{TRUE;TRUE;TRUE;FALSE},{TRUE;TRUE;TRUE;FALSE},{TRUE;TRUE;TRUE;FALSE})",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        100000.0
+      ],
+      [
+        "Met PSI",
+        75000.0
+      ],
+      [
+        "Not met PSI",
+        25000.0
+      ],
+      [
+        "Unknown PSI",
+        0.0
+      ],
+      [
+        "Met share",
+        0.75
+      ],
+      [
+        "Max possible share",
+        0.75
+      ],
+      [
+        "Missing-fact contracts",
+        0.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Passed"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_decisive_unknown",
+    "formula": "=oz.PSIResultsTestλ({60000;40000},{TRUE;TRUE},{TRUE;\"Unknown\"},{TRUE;TRUE})",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        100000.0
+      ],
+      [
+        "Met PSI",
+        60000.0
+      ],
+      [
+        "Not met PSI",
+        0.0
+      ],
+      [
+        "Unknown PSI",
+        40000.0
+      ],
+      [
+        "Met share",
+        0.6
+      ],
+      [
+        "Max possible share",
+        1.0
+      ],
+      [
+        "Missing-fact contracts",
+        1.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Unknown"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_blank_limb_cell",
+    "formula": "=oz.PSIResultsTestλ(60000,TRUE,Z1,TRUE)",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        60000.0
+      ],
+      [
+        "Met PSI",
+        0.0
+      ],
+      [
+        "Not met PSI",
+        0.0
+      ],
+      [
+        "Unknown PSI",
+        60000.0
+      ],
+      [
+        "Met share",
+        0.0
+      ],
+      [
+        "Max possible share",
+        1.0
+      ],
+      [
+        "Missing-fact contracts",
+        1.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Unknown"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_blank_amount_cell",
+    "formula": "=oz.PSIResultsTestλ(Z1,TRUE,TRUE,TRUE)",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        "Unknown"
+      ],
+      [
+        "Met PSI",
+        "Unknown"
+      ],
+      [
+        "Not met PSI",
+        0.0
+      ],
+      [
+        "Unknown PSI",
+        0.0
+      ],
+      [
+        "Met share",
+        "Unknown"
+      ],
+      [
+        "Max possible share",
+        "Unknown"
+      ],
+      [
+        "Missing-fact contracts",
+        1.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Unknown"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_non_decisive_unknown_passes",
+    "formula": "=oz.PSIResultsTestλ({80000;20000},{TRUE;TRUE},{TRUE;\"\"},{TRUE;TRUE})",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        100000.0
+      ],
+      [
+        "Met PSI",
+        80000.0
+      ],
+      [
+        "Not met PSI",
+        0.0
+      ],
+      [
+        "Unknown PSI",
+        20000.0
+      ],
+      [
+        "Met share",
+        0.8
+      ],
+      [
+        "Max possible share",
+        1.0
+      ],
+      [
+        "Missing-fact contracts",
+        1.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Passed"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_non_decisive_unknown_fails",
+    "formula": "=oz.PSIResultsTestλ({50000;30000;20000},{TRUE;FALSE;TRUE},{TRUE;\"Unknown\";\" UNKNOWN \"},{TRUE;TRUE;TRUE})",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Total PSI",
+        100000.0
+      ],
+      [
+        "Met PSI",
+        50000.0
+      ],
+      [
+        "Not met PSI",
+        30000.0
+      ],
+      [
+        "Unknown PSI",
+        20000.0
+      ],
+      [
+        "Met share",
+        0.5
+      ],
+      [
+        "Max possible share",
+        0.7
+      ],
+      [
+        "Missing-fact contracts",
+        1.0
+      ],
+      [
+        "Results test (s 87-18)",
+        "Failed"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_refuses_bad_flag",
+    "formula": "=oz.PSIResultsTestλ(100000,\"Yes\",TRUE,TRUE)",
+    "expected": [
+      [
+        "#ERR:-2146826273"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_refuses_zero_total",
+    "formula": "=oz.PSIResultsTestλ(0,TRUE,TRUE,TRUE)",
+    "expected": [
+      [
+        "#ERR:-2146826252"
+      ]
+    ]
+  },
+  {
+    "id": "psi_results_test_propagates_na",
+    "formula": "=oz.PSIResultsTestλ(#N/A,TRUE,TRUE,TRUE)",
+    "expected": [
+      [
+        "#ERR:-2146826246"
+      ]
+    ]
   }
 ]

@@ -140,6 +140,20 @@ The Guideline sets no rounding; its examples show percentages to 1 or 2 places. 
 
 Every worked example in PCG 2021/4 and on the ATO's page is a cross-check vector with the inputs as the source gives them: examples 4 to 6 (the tax used and the effective tax rate), case studies 1 to 12 (each score, the aggregate and the zone) and the ATO's Brooke (6, low risk), Julie (11, moderate risk), Ashley (16, high risk) and retained-profits examples. Two inputs the sources leave out are supplied and marked: example 6's second practitioner returns the $75,000 salary (the example states only the effective tax rate), and Chris's own tax in the retained-profits example is worked at the 2020-21 resident rates the Guideline uses ($195,667 on $500,000; the example states only factor 1). For example, case study 10 (Astrid): `=oz.ProfitAllocationλ(200000, 400000, {60667;40567;13000})` scores factor 1 at 4 (50%) and factor 2 at 4 (28.56%), an aggregate of 8: amber, moderate risk.
 
+## Personal services income results test
+
+`oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)` tests the 75% contract-by-contract arithmetic of the personal services income (PSI) results test under section 87-18(1) (individuals) and section 87-18(3) (personal services entities) of the [Income Tax Assessment Act 1997](https://www.legislation.gov.au/C2004A05138/latest/text) and [Taxation Ruling TR 2022/3](https://www.ato.gov.au/law/view/document?docid=TXR/TR20223/NAT/ATO/00001), both read on 21 December 2026.
+
+| Rule | Behaviour |
+|---|---|
+| Cumulative limbs | Each contract row must meet all 3 limbs: (a) paid to produce a result (`ProducesResult`), (b) required to supply the plant, equipment or tools of trade needed to perform the work, or none are needed (`SuppliesTools`), and (c) liable for the cost of rectifying any defect in the work (`LiableForDefects`). |
+| Tri-state inputs | Each limb accepts `TRUE` or `1` (met), `FALSE` or `0` (not met), and a blank cell, empty text `""` or `'Unknown'` (case-insensitive) for a missing fact. Missing facts are never coerced to `FALSE` or `0`. `Amounts` also accepts a blank cell, `""` or `'Unknown'` when a contract's PSI amount is not yet confirmed. |
+| Row status | Any not-met limb makes that contract `'Not met'` even if another limb is unknown. All 3 met makes it `'Met'`. Otherwise any unknown limb makes it `'Unknown'`. |
+| 75% threshold | Amounts are taken to whole cents (each under $10^12, total under $10^12) and tested exactly as `4 x MetCents >= 3 x TotalCents`. Returns `'Passed'` when met PSI is at least 75% of total PSI, `'Failed'` when met plus unknown PSI is strictly under 75%, and `'Unknown'` whenever missing limb facts or missing contract amounts can change the 75% outcome. |
+| Refusals | Propagates Excel errors; returns `#VALUE!` on mismatched row heights, multi-column inputs or unrecognised flags/amounts, and `#NUM!` on negative amounts, amounts at or above $10^12 or a nil total when all amounts are known. |
+
+**Arithmetic only.** The function does not decide whether income is PSI under section 84-5, exclude income earned as an employee or office holder, assess industry custom or practice under section 87-18(4), or evaluate the unrelated clients, employment, business premises or 80% rule pathways or Part IVA. The practitioner verifies each contract's substance and evidence.
+
 ## Margin scheme GST
 
 `oz.MarginSchemeGSTλ(Consideration, MarginBase)` returns the GST on each taxable supply of real property under the margin scheme: 1/11 of the amount by which the consideration exceeds the margin base, under section 75-10 of the [A New Tax System (Goods and Services Tax) Act 1999](https://www.legislation.gov.au/C2004A00446/latest/text). When the consideration does not exceed the base there is no margin, and the GST is 0. The result is not rounded; section 9-90(1) rounds the GST on an invoice with one taxable supply to the nearest cent.
