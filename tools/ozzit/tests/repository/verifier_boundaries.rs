@@ -53,6 +53,7 @@ fn excel_scripts_wait_for_their_own_excel_to_exit() {
         "tools/dump_values.ps1",
         "tools/refresh_cache.ps1",
         "tools/excel_selftest.ps1",
+        "tools/prepare_practice_template.ps1",
     ] {
         let text = read(script);
         let sourced = index(&text, ". (Join-Path $PSScriptRoot 'excel_process.ps1')", 0);

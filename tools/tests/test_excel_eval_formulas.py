@@ -25,6 +25,7 @@ from pathlib import Path
 HELPER = Path(__file__).resolve().parents[1] / "excel_eval_formulas.ps1"
 DUMPER = Path(__file__).resolve().parents[1] / "dump_values.ps1"
 EXCEL_PROCESS = Path(__file__).resolve().parents[1] / "excel_process.ps1"
+PREPARER = Path(__file__).resolve().parents[1] / "prepare_practice_template.ps1"
 WINDOWS = sys.platform == "win32" and shutil.which("powershell.exe")
 
 
@@ -131,6 +132,50 @@ class ExcelExitTests(unittest.TestCase):
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(run.stdout.strip(), "True,False,True,True,True")
+
+
+class PracticeTemplatePreparerTests(unittest.TestCase):
+    """Adding an internal link in Excel 16.0 must keep the cell's fill and alignment."""
+
+    @unittest.skipUnless(WINDOWS, "needs Windows PowerShell")
+    def test_add_internal_link_preserves_fill_and_alignment(self):  # pragma: no cover - Windows only; the coverage job runs on Ubuntu
+        run = powershell(
+            "$ErrorActionPreference = 'Stop'\n"
+            + function(PREPARER.read_text(encoding="utf-8"), "Add-InternalLink")
+            + "\n"
+            "function New-Cell($pattern, $color, $hAlign, $vAlign, $wrap) {"
+            " $cell = [pscustomobject]@{"
+            "   Interior = [pscustomobject]@{ Pattern = $pattern; Color = $color };"
+            "   Font = [pscustomobject]@{ Color = 0 };"
+            "   HorizontalAlignment = $hAlign; VerticalAlignment = $vAlign; WrapText = $wrap;"
+            "   Deleted = 0 };"
+            " $links = [pscustomobject]@{ Owner = $cell };"
+            " $links | Add-Member ScriptMethod Delete { $this.Owner.Deleted++ };"
+            " $cell | Add-Member NoteProperty Hyperlinks $links;"
+            " $cell };"
+            "function New-Sheet($cells) {"
+            " $wsLinks = [pscustomobject]@{};"
+            " $wsLinks | Add-Member ScriptMethod Add {"
+            "   param($anchor, $addr, $sub, $tip, $label)"
+            "   $anchor.Interior.Pattern = -4142; $anchor.Interior.Color = 0;"
+            "   $anchor.HorizontalAlignment = 1; $anchor.VerticalAlignment = -4107; $anchor.WrapText = $false;"
+            "   [pscustomobject]@{ SubAddress = $sub; Label = $label } };"
+            " $ws = [pscustomobject]@{ Cells = $cells; Hyperlinks = $wsLinks };"
+            " $ws | Add-Member ScriptMethod Range { param($a) $this.Cells[$a] };"
+            " $ws };"
+            "$contents = New-Cell 1 0xFFFFFF -4108 -4108 $true;"
+            "$plain = New-Cell -4142 0xFFFFFF 1 -4107 $false;"
+            "$ws = New-Sheet @{ B14 = $contents; B1 = $plain };"
+            "Add-InternalLink $ws 'B14' 'Allocation' 'Allocation';"
+            "Add-InternalLink $ws 'B1' 'Read me' 'Contents';"
+            "\"$($contents.Interior.Pattern),$($contents.Interior.Color),$($contents.HorizontalAlignment),$($contents.VerticalAlignment),$($contents.WrapText),$($contents.Font.Color),$($contents.Deleted)|"
+            "$($plain.Interior.Pattern),$($plain.HorizontalAlignment),$($plain.VerticalAlignment),$($plain.WrapText),$($plain.Font.Color),$($plain.Deleted)\""
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(
+            run.stdout.strip(),
+            "1,16777215,-4108,-4108,True,3932774,1|-4142,1,-4107,False,3932774,1",
+        )
 
 
 if __name__ == "__main__":
