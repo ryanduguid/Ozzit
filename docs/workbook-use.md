@@ -195,7 +195,7 @@ Then add a conditional formatting rule to that cell with the formula `=LEFT(Mode
 
 ## Age debtors and test a difference
 
-`oz.AgeDebtorsλ(Amounts, DueDates, AsAt, [Debtors], [Days])` ages the amounts owed on a date. Days overdue are `AsAt` less each due date, and an amount due on or after `AsAt` is Current. `Days` gives the upper limit of each overdue bucket, whole numbers rising from 1; omitted, the buckets are 1-30, 31-60, 61-90 and over 90 days. The result is a header row, a row for each debtor in the order they first appear when `Debtors` is given, and a Total row. A blank amount is skipped; an amount with no date, or a due date that is not a date, is refused.
+`oz.AgeDebtorsλ(Amounts, DueDates, AsAt, [Debtors], [Days])` ages the amounts owed on a date. Days overdue are `AsAt` less each due date, and an amount due on or after `AsAt` is Current. `Days` gives the upper limit of each overdue bucket, whole numbers rising from 1; omitted, the buckets are 1-30, 31-60, 61-90 and over 90 days. The result is a header row, a row for each debtor in the order they first appear when `Debtors` is given, and a Total row. A blank amount is skipped; an amount with no date, or a due date that is not a date, is refused. When `Debtors` is given, blank cells and empty text are grouped under `(Unnamed)`.
 
 | Amounts | Due | Formula | Total row |
 |---|---|---|---|
