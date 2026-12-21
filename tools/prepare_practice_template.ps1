@@ -73,8 +73,8 @@ try {
     $wb.Save()
     Write-Output 'Prepared 42 internal hyperlinks and recalculated the companion in native Excel'
 } finally {
-    if ($wb) { try { $wb.Close($false) } catch {} }
-    if ($xl) { try { $xl.Quit() } catch {} }
+    if ($wb) { try { $wb.Close($false) } catch { Write-Output ('Excel refused Close(): ' + $_.Exception.Message) } }
+    if ($xl) { try { $xl.Quit() } catch { Write-Output ('Excel refused Quit(): ' + $_.Exception.Message) } }
     foreach ($com in @($tab, $contents, $wb, $xl)) {
         if ($null -ne $com -and [Runtime.InteropServices.Marshal]::IsComObject($com)) {
             [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($com)

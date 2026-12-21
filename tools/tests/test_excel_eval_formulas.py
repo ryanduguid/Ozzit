@@ -153,11 +153,11 @@ class PracticeTemplatePreparerTests(unittest.TestCase):
             " $links | Add-Member ScriptMethod Delete { $this.Owner.Deleted++ };"
             " $cell | Add-Member NoteProperty Hyperlinks $links;"
             " $cell };"
-            "function New-Sheet($cells) {"
-            " $wsLinks = [pscustomobject]@{};"
+            "function New-Sheet($cells, $resetPattern) {"
+            " $wsLinks = [pscustomobject]@{ ResetPattern = $resetPattern };"
             " $wsLinks | Add-Member ScriptMethod Add {"
             "   param($anchor, $addr, $sub, $tip, $label)"
-            "   $anchor.Interior.Pattern = -4142; $anchor.Interior.Color = 0;"
+            "   $anchor.Interior.Pattern = $this.ResetPattern; $anchor.Interior.Color = 0;"
             "   $anchor.HorizontalAlignment = 1; $anchor.VerticalAlignment = -4107; $anchor.WrapText = $false;"
             "   [pscustomobject]@{ SubAddress = $sub; Label = $label } };"
             " $ws = [pscustomobject]@{ Cells = $cells; Hyperlinks = $wsLinks };"
@@ -165,16 +165,20 @@ class PracticeTemplatePreparerTests(unittest.TestCase):
             " $ws };"
             "$contents = New-Cell 1 0xFFFFFF -4108 -4108 $true;"
             "$plain = New-Cell -4142 0xFFFFFF 1 -4107 $false;"
-            "$ws = New-Sheet @{ B14 = $contents; B1 = $plain };"
+            "$filledPlain = New-Cell -4142 0xFFFFFF 1 -4107 $false;"
+            "$ws = New-Sheet @{ B14 = $contents; B1 = $plain } -4142;"
+            "$wsFill = New-Sheet @{ B1 = $filledPlain } 1;"
             "Add-InternalLink $ws 'B14' 'Allocation' 'Allocation';"
             "Add-InternalLink $ws 'B1' 'Read me' 'Contents';"
+            "Add-InternalLink $wsFill 'B1' 'Read me' 'Contents';"
             "\"$($contents.Interior.Pattern),$($contents.Interior.Color),$($contents.HorizontalAlignment),$($contents.VerticalAlignment),$($contents.WrapText),$($contents.Font.Color),$($contents.Deleted)|"
-            "$($plain.Interior.Pattern),$($plain.HorizontalAlignment),$($plain.VerticalAlignment),$($plain.WrapText),$($plain.Font.Color),$($plain.Deleted)\""
+            "$($plain.Interior.Pattern),$($plain.HorizontalAlignment),$($plain.VerticalAlignment),$($plain.WrapText),$($plain.Font.Color),$($plain.Deleted)|"
+            "$($filledPlain.Interior.Pattern),$($filledPlain.Deleted)\""
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(
             run.stdout.strip(),
-            "1,16777215,-4108,-4108,True,3932774,1|-4142,1,-4107,False,3932774,1",
+            "1,16777215,-4108,-4108,True,3932774,1|-4142,1,-4107,False,3932774,1|-4142,1",
         )
 
 
