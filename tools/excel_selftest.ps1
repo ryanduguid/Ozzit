@@ -3397,6 +3397,7 @@ Near 'YearToDate: text values are refused'          "--ISNUMBER(SEARCH(`"numbers
 Near 'YearToDate: TRUE values are refused'          "--ISNUMBER(SEARCH(`"numbers or blank`", $ytd({TRUE,20}, DATE(2026,{7,8},1), DATE(2026,8,31))))" '1'
 # The error is in an array constant: HSTACK, like VSTACK, returns #N/A whole when an argument is NA().
 Near 'YearToDate: an error in an earlier column'    "ERROR.TYPE($ytd({#N/A,20}, DATE(2026,{6,8},1), DATE(2026,8,31)))" '7' '0.1'
+Near 'YearToDate: an error in an included column'   "ERROR.TYPE($ytd({10,#DIV/0!}, DATE(2026,{7,8},1), DATE(2026,8,31)))" '2' '0.1'
 Near 'YearToDate: a time of day is ignored'         "$ytd({10,20}, DATE(2026,8,31) + {0,0.5}, DATE(2026,8,31))" '30'
 Near 'YearToDate: a year before 1900 is #NUM!'      "ERROR.TYPE($ytd({10,20}, DATE(1900,{1,6},1), DATE(1900,6,30)))" '6' '0.1'
 Near 'YearToDate: a 1900 calendar year'             "$ytd({10,20}, DATE(1900,{1,6},1), DATE(1900,6,30), 1)" '30'

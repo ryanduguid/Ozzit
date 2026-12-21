@@ -43,14 +43,14 @@ fee and repayment allocations plus signed adjustments. Frozen dates identify the
 
 ## Similar tools inspected
 
-The public pages below were checked on 18 October 2026. This compares their
+The public pages of 5 similar tools were checked on 18 October 2026. This compares their
 documented features, not the correctness of their private workbooks. No account,
 trial, purchase or form submission was used.
 
 | Kind of tool | Publicly documented pattern | Decision for Ozzit |
 | --- | --- | --- |
 | A desktop tax workpaper suite | Excel templates, job papers, checklists, technical references and current/prior-year rates, grouped for practice work. | Give users a task-based entry point, traceable assumptions and visible missing inputs. Keep taxpayer data local. Do not reproduce its private job papers or rate library. |
-| A practice-management add-in from a tax publisher | Calculators and workpapers alongside procedures, examples and checklists, organised by year end, special transactions, client management and practice management. | Document how each calculation is used and what evidence it cannot replace. Keep professional judgement distinct from arithmetic. |
+| A tax publisher's practical tools | Calculators and workpapers alongside procedures, examples and checklists, organised by year end, special transactions, client management and practice management. | Document how each calculation is used and what evidence it cannot replace. Keep professional judgement distinct from arithmetic. |
 | A small-business template and calculator site | SME financial templates and calculators, including cash-flow budgets, hire-purchase amortisation, KPIs and loan repayments. | Reuse Ozzit's existing cash forecast, amortisation and ratios. Add a working-capital cash estimate that turns day assumptions into amounts. |
 | A general financial calculator library | Loan, balloon, debt, budget and business calculators with explanations and assumptions, and a break-even page that explains contribution and target-profit arithmetic. | Add a simple fixed-rate offer comparison and an independently written cost-volume-profit sheet. Do not copy downloadable files or their layouts. |
 | A government mortgage calculator | Repayment and fee inputs, rate-change exploration and explicit modelling assumptions. | Show both payments and total outlay, identify fees separately and expose a user-supplied rate shock. Do not import its defaults or claim a lender's assessment. |
