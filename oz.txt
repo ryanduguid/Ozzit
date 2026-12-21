@@ -7676,7 +7676,7 @@ ProfitAllocationλ = LAMBDA(
                             "FUNCTION:      →ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])¶" &
                             "DESCRIPTION:   →PCG 2021/4 risk scores and zone for a professional firm profit allocation.¶NOTES!         →Scores the risk assessment factors (Table 1) and gives the zone (Table 2)¶               →from factors 1 and 2, or all 3 with a Benchmark. Gateways 1 and 2 are not¶               →assessed: the zone holds only if both are passed. Returning the whole¶               →entitlement is green (para 81). Amounts are taken to the cent, each under¶               →10,000,000,000; band edges are tested exactly. Measures are unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →30 Nov 2026¶" &
+                            "VERSION:       →22 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Returned       →(Required) Profit entitlement in the IPP's assessable income (para 82), 0 or more.¶" &
                             "Entitlement    →(Required) Total the IPP and associated entities are entitled to from the whole of firm group, above 0.¶" &
@@ -7696,8 +7696,8 @@ ProfitAllocationλ = LAMBDA(
     //  Check inputs - Omitted required arguments
         Help?,          OR( ISOMITTED( Returned), ISOMITTED( Entitlement), ISOMITTED( TaxPaid)),
     //  A blank optional cell is not an omitted argument, so test for both
-        Bench?,         IF( ISOMITTED( Benchmark), FALSE, AND( Benchmark & "" <> "")),
-        Own?,           IF( ISOMITTED( Remuneration), FALSE, AND( Remuneration & "" <> "")),
+        Bench?,         IF( ISOMITTED( Benchmark), FALSE, IFERROR( OR( Benchmark & "" <> ""), TRUE)),
+        Own?,           IF( ISOMITTED( Remuneration), FALSE, IFERROR( OR( Remuneration & "" <> ""), TRUE)),
         One?,           LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x), x >= 0, x < 1E10), FALSE)),
         Valid?,         AND( One?( Returned), One?( Entitlement), IF( Bench?, One?( Benchmark), TRUE), IF( Own?, One?( Remuneration), TRUE)),
         AmountMessage,  "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000.",
