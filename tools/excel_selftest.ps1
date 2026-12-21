@@ -2017,7 +2017,15 @@ foreach ($r in @(@("INDEX($ad($adArgs),1,0)", 'Debtor|Current|1-30 days|31-60 da
                  @("INDEX($ad({100;`"`";40}, DATE(2026,{6;5;7},{1;15;31}), DATE(2026,6,30)),2,0)", 'Total|40|100|0|0|0|140'),
                  @("INDEX($ad({100;`"`";40}, DATE(2026,{6;5;7},{1;15;31}), DATE(2026,6,30), {`"Ash`";`"Bay`";`"Cy`"}),0,1)", 'Debtor|Ash|Cy|Total'),
                  @("INDEX($ad({`"`";`"`"}, {1;2}, 3, {`"Ash`";`"Bay`"}),0,1)", 'Debtor|Total'),
-                 @("INDEX($ad({100,250;40,10}, DATE(2026,{6,5;7,4},{1,15;31,1}), DATE(2026,6,30)),2,0)", 'Total|40|100|250|10|0|400'))) {
+                 @("INDEX($ad({100,250;40,10}, DATE(2026,{6,5;7,4},{1,15;31,1}), DATE(2026,6,30)),2,0)", 'Total|40|100|250|10|0|400'),
+                 @("INDEX($ad($adArgs, {`"Ash`";`"`";`"`"}),0,1)", 'Debtor|Ash|(Unnamed)|Total'),
+                 @("INDEX($ad($adArgs, {`"Ash`";`"`";`"`"}),3,0)", '(Unnamed)|40|0|250|0|0|290'),
+                 @("INDEX($ad($adArgs, {`"`";`"Ash`";`"`"}),0,1)", 'Debtor|(Unnamed)|Ash|Total'),
+                 @("INDEX($ad(BN1:BN4, BO1:BO4, DATE(2026,6,30), BP1:BP4),0,1)", 'Debtor|Ash|(Unnamed)|Total'),
+                 @("INDEX($ad(BN1:BN4, BO1:BO4, DATE(2026,6,30), BP1:BP4),2,0)", 'Ash|0|100|0|0|0|100'),
+                 @("INDEX($ad(BN1:BN4, BO1:BO4, DATE(2026,6,30), BP1:BP4),3,0)", '(Unnamed)|40|0|250|0|0|290'),
+                 @("INDEX($ad(BN1:BN4, BO1:BO4, DATE(2026,6,30), BP1:BP4),4,0)", 'Total|40|100|250|0|0|390'),
+                 @("INDEX($ad(BN4, BO4, DATE(2026,6,30), BP4),0,1)", 'Debtor|Total'))) {
     Same "AgeDebtors: ($($r[0]))" "TEXTJOIN(`"|`",FALSE,$($r[0]))" $r[1]
 }
 $adShape = 'AgeDebtors' + $L + ' needs DueDates and Debtors the same shape as Amounts.'
@@ -3774,6 +3782,13 @@ try {
         @(40000, $true, $null, $true),
         @(10000, $false, $null, $true),
         @($null, $true, $true, $true)
+    )
+    # AgeDebtors desktop fixture with real blank debtor cells (BP2, BP3) and a blank amount row (BN4, BP4).
+    Set-Block 'BN1:BP4' @(
+        @(100, (& $d 2026 6 1), 'Ash'),
+        @(250, (& $d 2026 5 15), $null),
+        @(40, (& $d 2026 7 31), $null),
+        @($null, (& $d 2026 6 1), $null)
     )
 
     $grid = New-Object 'object[,]' $checks.Count, 1

@@ -6070,14 +6070,14 @@ AgeDebtorsλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →AgeDebtorsλ(Amounts, DueDates, AsAt, [Debtors], [Days])¶" &
-                            "DESCRIPTION:   →Age amounts owed into buckets by days overdue as at a date.¶NOTES!         →Each cell of Amounts is one invoice or balance, due on the date in the¶               →same position of DueDates. Days overdue are AsAt less the due date; an¶               →amount due on or after AsAt is Current. Days are the upper limits of the¶               →overdue buckets, whole numbers rising from 1, and the last bucket takes¶               →everything older. Returns a header row, a row for each debtor in the¶               →order they first appear, and a Total row; without Debtors, the Total row¶               →alone. A blank amount is skipped. Unrounded.¶" &
+                            "DESCRIPTION:   →Age amounts owed into buckets by days overdue as at a date.¶NOTES!         →Each cell of Amounts is one invoice or balance, due on the date in the¶               →same position of DueDates. Days overdue are AsAt less the due date; an¶               →amount due on or after AsAt is Current. Days are the upper limits of the¶               →overdue buckets, whole numbers rising from 1, and the last bucket takes¶               →everything older. Returns a header row, a row for each debtor in the¶               →order they first appear, and a Total row; without Debtors, the Total row¶               →alone. A blank amount is skipped. When Debtors is given, a blank cell or¶               →empty text in Debtors is grouped under (Unnamed). Unrounded.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/workbook-use.md¶" &
-                            "VERSION:       →27 Nov 2026¶" &
+                            "VERSION:       →22 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Amounts        →(Required) The amount owed on each invoice or balance.¶" &
                             "DueDates       →(Required) The date each amount fell or falls due, the same shape as Amounts.¶" &
                             "AsAt           →(Required) The date to age the amounts at.¶" &
-                            "Debtors        →(Optional) The debtor who owes each amount, the same shape as Amounts.¶" &
+                            "Debtors        →(Optional) The debtor who owes each amount, the same shape as Amounts. Blank cells and empty text group under (Unnamed).¶" &
                             "Days           →(Optional) Upper limits of the overdue buckets in days. Defaults to {30,60,90}.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
@@ -6116,9 +6116,10 @@ AgeDebtorsλ = LAMBDA(
         Ones,           SEQUENCE( Width, 1, 1, 0),
         Totals,         MMULT( SEQUENCE( 1, ROWS( Spread), 1, 0), Spread),
         TotalRow,       HSTACK( "Total", Totals, MMULT( Totals, Ones)),
-    //  A row for each debtor in the order they first appear
+    //  A row for each debtor in the order they first appear; blank cells and empty text group under (Unnamed)
         Kept,           NOT( Skip),
-        Names,          TOCOL( IF( ISBLANK( Debtors), "", Debtors)),
+        RawNames,       TOCOL( IF( ISBLANK( Debtors), "", Debtors)),
+        Names,          IF( IFERROR( RawNames = "", FALSE), "(Unnamed)", RawNames),
         Body,           IF( OR( ISOMITTED( Debtors), SUM( --Kept) = 0), TotalRow,
                             LET( Keys, UNIQUE( FILTER( Names, Kept)),
                                 ByDebtor, MMULT( --( Keys = TOROW( Names)) * TOROW( Kept), Spread),
