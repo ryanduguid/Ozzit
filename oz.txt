@@ -1682,6 +1682,7 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "INCOME TAX         →¶" &
                                            "IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2027-28, before Medicare levy and offsets¶" &
                                            "ProfitAllocationλ  →PCG 2021/4 risk scores and zone for a professional firm allocation¶" &
+                                           "PSIResultsTestλ    →Personal services income results test (ITAA 1997 s 87-18), 75% share with unknown facts¶" &
                                            "→¶" &
                                            "DIVISION 7A        →¶" &
                                            "Div7AMinRepaymentλ →Division 7A minimum yearly repayment from balance, benchmark rate and remaining term¶" &
@@ -1748,6 +1749,109 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  PSIResultsTestλ
+    DESCRIPTION:*//**Personal services income results test under ITAA 1997 s 87-18: 75% share across contracts, keeping incomplete facts unknown*/
+/*  SOURCE:         Income Tax Assessment Act 1997, Division 87, s 87-18(1), (3) and (4), read 21 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/latest/text
+                    s 87-18(1) (individual) and s 87-18(3) (personal services entity): the results test is
+                    met in an income year if, in relation to at least 75% of the personal services income
+                    (excluding income as an employee or office holder), (a) the income is for producing a
+                    result, (b) the individual or entity is required to supply the plant and equipment, or
+                    tools of trade, needed to perform the work (or none are needed), and (c) the individual
+                    or entity is, or would be, liable for the cost of rectifying any defect in the work.
+                    s 87-18(4): regard is had to custom or practice in the industry or profession.
+                    ATO Taxation Ruling TR 2022/3, Income tax: personal services income and personal
+                    services businesses, read 21 December 2026:
+                    https://www.ato.gov.au/law/view/document?docid=TXR/TR20223/NAT/ATO/00001
+                    Amounts are taken to whole cents (each under 10^12, total under 10^12) so the 75%
+                    threshold is tested exactly (4 x MetCents >= 3 x TotalCents) without binary residue.
+                    Missing facts (blank cells, empty strings or 'Unknown') remain unknown and are never
+                    coerced to FALSE or 0.
+*/
+PSIResultsTestλ = LAMBDA(
+//  Parameter Declaration
+    [Amounts],
+    [ProducesResult],
+    [SuppliesTools],
+    [LiableForDefects],
+    LET(
+    //  Help
+        Help,           TRIM(TEXTSPLIT(
+                            "FUNCTION:      →PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)¶" &
+                            "DESCRIPTION:   →Personal services income results test under ITAA 1997 s 87-18 (75% share, unknown-safe).¶NOTES!         →Applies the 3 cumulative limbs of ITAA 1997 s 87-18(1)/(3) contract by contract:¶               →(a) producing a result, (b) supplying required tools/equipment (or none needed),¶               →and (c) liability to rectify defects. Each limb takes TRUE/1 (met), FALSE/0¶               →(not met), or blank, empty text or Unknown (missing fact, never coerced to FALSE).¶               →Any not-met limb makes that contract Not met; otherwise any missing limb makes¶               →it Unknown. Returns Passed at >= 75% met PSI (exact whole cents), Failed when¶               →met plus unknown PSI is under 75%, and Unknown whenever missing facts or missing¶               →amounts can change the 75% outcome. Arithmetic only: confirm s 84-5 PSI scope,¶               →employee/office-holder exclusions and s 87-18(4) industry custom separately.¶" &
+                            "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                            "VERSION:       →21 Dec 2026¶" &
+                            "PARAMETERS:    →¶" &
+                            "Amounts        →(Required) 1-column array or scalar of contract PSI amounts (0 to under 10^12, total above 0), or blank/empty/Unknown if missing.¶" &
+                            "ProducesResult →(Required) Matching 1-column array or scalar for s 87-18(1)(a)/(3)(a): TRUE/1, FALSE/0, or blank/empty/Unknown.¶" &
+                            "SuppliesTools  →(Required) Matching 1-column array or scalar for s 87-18(1)(b)/(3)(b): TRUE/1, FALSE/0, or blank/empty/Unknown.¶" &
+                            "LiableForDefects→(Required) Matching 1-column array or scalar for s 87-18(1)(c)/(3)(c): TRUE/1, FALSE/0, or blank/empty/Unknown.¶" &
+                            "EXAMPLES:      →¶" &
+                            "→Formula (oz is assumed to be the module's name)¶" &
+                            "→=TAKE(oz.PSIResultsTestλ({60000;40000}, {TRUE;TRUE}, {TRUE;""Unknown""}, {TRUE;TRUE}), -1, -1)¶" &
+                            "→Result¶" &
+                            "→Unknown",
+                            "→", "¶"
+                        )),
+    //  Check inputs
+        Help?,          OR( ISOMITTED( Amounts), ISOMITTED( ProducesResult), ISOMITTED( SuppliesTools), ISOMITTED( LiableForDefects)),
+        Val,            LAMBDA( x, IF( ISOMITTED( x), 0, TOCOL( x))),
+        AllInputs,      VSTACK( Val( Amounts), Val( ProducesResult), Val( SuppliesTools), Val( LiableForDefects)),
+        Error?,         OR( ISERROR( AllInputs)),
+        FirstError,     XLOOKUP( TRUE, ISERROR( AllInputs), AllInputs),
+        Col?,           LAMBDA( x, IFERROR( AND( ROWS( x) >= 1, COLUMNS( x) = 1), FALSE)),
+        SameRows?,      IF( AND( NOT( Help?), NOT( Error?), Col?( Amounts), Col?( ProducesResult), Col?( SuppliesTools), Col?( LiableForDefects)),
+                            AND( ROWS( ProducesResult) = ROWS( Amounts), ROWS( SuppliesTools) = ROWS( Amounts), ROWS( LiableForDefects) = ROWS( Amounts)),
+                            FALSE),
+        MissMask,       LAMBDA( col, ISBLANK( col) + IF( ISTEXT( col), ( TRIM( col) = "") + ( LOWER( TRIM( col)) = "unknown"), 0) > 0),
+        ParseLimb,      LAMBDA( col, IF( MissMask( col), 0, IF( ISLOGICAL( col), IF( col, 1, -1), IF( ISNUMBER( col), IF( col = 1, 1, IF( col = 0, -1, 9)), 9)))),
+        AmtMiss,        IF( SameRows?, MissMask( Amounts), {FALSE}),
+        AmtValid?,      IF( SameRows?, AND( AmtMiss + ISNUMBER( Amounts) > 0), FALSE),
+        P1,             IF( SameRows?, ParseLimb( ProducesResult), {9}),
+        P2,             IF( SameRows?, ParseLimb( SuppliesTools), {9}),
+        P3,             IF( SameRows?, ParseLimb( LiableForDefects), {9}),
+        ValidTypes?,    AND( SameRows?, AmtValid?, AND( P1 <> 9), AND( P2 <> 9), AND( P3 <> 9)),
+        AmtNums,        IF( ValidTypes?, IF( AmtMiss, 0, Amounts), {0}),
+        AnyAmtMiss?,    IF( ValidTypes?, OR( AmtMiss), FALSE),
+        Cents,          IF( ValidTypes?, ROUND( AmtNums * 100, 0), {0}),
+        TotalCents,     SUM( Cents),
+        ValidRange?,    IF( ValidTypes?, AND( AND( AmtNums >= 0), AND( AmtNums < 1E12), TotalCents < 1E14, OR( AnyAmtMiss?, TotalCents > 0)), FALSE),
+        Ok?,            AND( NOT( Help?), NOT( Error?), ValidTypes?, ValidRange?),
+    //  Procedure - ITAA 1997 s 87-18(1) and (3): 3 cumulative limbs per contract, >= 75% of PSI
+        Status,         IF( Ok?, IF( ( P1 = -1) + ( P2 = -1) + ( P3 = -1) > 0, -1, IF( ( P1 = 1) * ( P2 = 1) * ( P3 = 1) > 0, 1, 0)), {0}),
+        MetCents,       IF( Ok?, SUM( IF( Status = 1, Cents, 0)), 0),
+        NotMetCents,    IF( Ok?, SUM( IF( Status = -1, Cents, 0)), 0),
+        UnkCents,       IF( Ok?, SUM( IF( Status = 0, Cents, 0)), 0),
+        MetHasMiss?,    IF( Ok?, OR( AmtMiss * ( Status = 1)), FALSE),
+        NotMetHasMiss?, IF( Ok?, OR( AmtMiss * ( Status = -1)), FALSE),
+        UnkHasMiss?,    IF( Ok?, OR( AmtMiss * ( Status = 0)), FALSE),
+        MissCount,      IF( Ok?, SUM( --( ( AmtMiss + ( Status = 0)) > 0)), 0),
+        MetVal,         IF( MetHasMiss?, "Unknown", MetCents / 100),
+        NotMetVal,      IF( NotMetHasMiss?, "Unknown", NotMetCents / 100),
+        UnkVal,         IF( UnkHasMiss?, "Unknown", UnkCents / 100),
+        TotalVal,       IF( AnyAmtMiss?, "Unknown", TotalCents / 100),
+        MetShare,       IF( AnyAmtMiss?, "Unknown", IF( TotalCents > 0, MetCents / TotalCents, 0)),
+        MaxShare,       IF( AnyAmtMiss?, "Unknown", IF( TotalCents > 0, ( MetCents + UnkCents) / TotalCents, 0)),
+        Outcome,        IF( AnyAmtMiss?, "Unknown", IF( 4 * MetCents >= 3 * TotalCents, "Passed", IF( 4 * ( MetCents + UnkCents) < 3 * TotalCents, "Failed", "Unknown"))),
+        Result,         VSTACK(
+                            {"Item", "Value"},
+                            HSTACK( "Total PSI", TotalVal),
+                            HSTACK( "Met PSI", MetVal),
+                            HSTACK( "Not met PSI", NotMetVal),
+                            HSTACK( "Unknown PSI", UnkVal),
+                            HSTACK( "Met share", MetShare),
+                            HSTACK( "Max possible share", MaxShare),
+                            HSTACK( "Missing-fact contracts", MissCount),
+                            HSTACK( "Results test (s 87-18)", Outcome)
+                        ),
+        Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
+        CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
 );
 

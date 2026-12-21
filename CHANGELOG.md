@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Changes on `main` since the v3.16.0 cut. They reach the published workbook in the next
+release; until then v3.16.0 behaves as it did.
+
+### Added
+
+- `oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)` tests the
+  75% contract-by-contract personal services income results test under ITAA 1997 s 87-18(1)
+  and (3) on whole cents, keeping blank cells, empty text and `'Unknown'` inputs as unknown
+  until required facts exist rather than coercing missing facts to `FALSE` or `0`.
+  `ozzit psi_results_test` adds the function and its `AboutFinancialMoreλ` row.
+
 ## v3.16.0, 20 December 2026, 2027-28 individual income tax
 
 Cut on 20 December 2026 from the changes on `main` since v3.15.1. The library keeps 199

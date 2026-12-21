@@ -280,18 +280,22 @@ fn cgt_parcels_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn income_tax_pass_reproduces_the_published_financial_module() {
-    // ProfitAllocationλ follows IncomeTaxλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
+    // ProfitAllocationλ follows IncomeTaxλ, PSIResultsTestλ follows ProfitAllocationλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
     reproduces_the_module_before(
         &SPECS[8],
         "Financial",
-        &[&SPECS[22], &SPECS[27], &SPECS[30]],
+        &[&SPECS[22], &SPECS[27], &SPECS[30], &SPECS[31]],
     );
 }
 
 #[test]
 fn div7a_min_repayment_pass_reproduces_the_published_financial_module() {
-    // The schedule's row and block follow the minimum repayment's.
-    reproduces_the_module_before(&SPECS[9], "Financial", &[&SPECS[22], &SPECS[21]]);
+    // The schedule's row and block follow the minimum repayment's, and PSIResultsTestλ follows ProfitAllocationλ.
+    reproduces_the_module_before(
+        &SPECS[9],
+        "Financial",
+        &[&SPECS[22], &SPECS[21], &SPECS[31]],
+    );
 }
 
 #[test]
@@ -389,7 +393,8 @@ fn div7a_schedule_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn profit_allocation_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[22]);
+    // PSIResultsTestλ anchors its About row directly after ProfitAllocationλ.
+    reproduces_the_module_before(&SPECS[22], "Financial", &[&SPECS[31]]);
 }
 
 #[test]
@@ -438,4 +443,9 @@ fn cpi_inflation_pass_reproduces_the_published_financial_module() {
 #[test]
 fn commercial_fbt_packaging_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[30]);
+}
+
+#[test]
+fn psi_results_test_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[31]);
 }

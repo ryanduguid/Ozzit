@@ -1661,6 +1661,32 @@ Near 'NovatedLease refuses ECM when 10/11 statutory exceeds net costs with #NUM!
 Near 'NovatedLease refuses total car costs > Salary with #NUM!' "ERROR.TYPE($nl(10000, 55000, 11000, 0, TRUE, 2027))" '6'
 Near 'NovatedLease refuses non-logical ElectricExempt with #VALUE!' "ERROR.TYPE($nl(120000, 55000, 16500, 1000, 1, 2027))" '3'
 
+# --- Personal services income results test (ITAA 1997 s 87-18(1) and (3); TR 2022/3, read 21 Dec 2026).
+# Desktop missing-fact fixture in BI1:BL4 has real blank cells in BK2, BK3 and BI4.
+$psi = "oz.PSIResultsTest$L"
+Same 'PSIResultsTest: exact 75% met passes' "INDEX($psi({75000;25000}, {TRUE;TRUE}, {TRUE;TRUE}, {TRUE;FALSE}), 9, 2)" 'Passed'
+Near 'PSIResultsTest: exact 75% met share is 0.75 with 0 missing-fact contracts' "LET(r,$psi({75000;25000},{TRUE;TRUE},{TRUE;TRUE},{TRUE;FALSE}),INDEX(r,6,2)+INDEX(r,8,2))" '0.75'
+Same 'PSIResultsTest: cent-exact 75% boundary passes without binary float drift' "INDEX($psi({25000.01;25000.01;24999.98;25000}, {TRUE;TRUE;TRUE;FALSE}, {TRUE;TRUE;TRUE;FALSE}, {TRUE;TRUE;TRUE;FALSE}), 9, 2)" 'Passed'
+Same 'PSIResultsTest: desktop fixture with real blank limb cell (BI1:BL2) stays Unknown' "INDEX($psi(BI1:BI2, BJ1:BJ2, BK1:BK2, BL1:BL2), 9, 2)" 'Unknown'
+Near 'PSIResultsTest: desktop fixture BI1:BL2 counts $60k met, $40k unknown, 1 missing-fact contract' "LET(r,$psi(BI1:BI2,BJ1:BJ2,BK1:BK2,BL1:BL2),ABS(INDEX(r,3,2)-60000)+ABS(INDEX(r,5,2)-40000)+ABS(INDEX(r,8,2)-1))" '0'
+Same 'PSIResultsTest: desktop fixture BI1:BL3 treats FALSE + blank row as Not met and keeps overall Unknown' "INDEX($psi(BI1:BI3, BJ1:BJ3, BK1:BK3, BL1:BL3), 9, 2)" 'Unknown'
+Near 'PSIResultsTest: desktop fixture BI1:BL3 reports $10k not met and 1 missing-fact contract' "LET(r,$psi(BI1:BI3,BJ1:BJ3,BK1:BK3,BL1:BL3),ABS(INDEX(r,4,2)-10000)+ABS(INDEX(r,8,2)-1))" '0'
+Same 'PSIResultsTest: desktop fixture BI1:BL4 with real blank amount stays Unknown' "INDEX($psi(BI1:BI4, BJ1:BJ4, BK1:BK4, BL1:BL4), 9, 2)" 'Unknown'
+Same 'PSIResultsTest: desktop fixture BI1:BL4 marks Total PSI and Met PSI Unknown whilst keeping Not met PSI numeric' "LET(r,$psi(BI1:BI4,BJ1:BJ4,BK1:BK4,BL1:BL4),INDEX(r,2,2)&`"|`" &INDEX(r,3,2)&`"|`" &INDEX(r,4,2)&`"|`" &INDEX(r,8,2))" 'Unknown|Unknown|10000|2'
+Same 'PSIResultsTest: non-decisive Unknown still Passes once Met >= 75%' "INDEX($psi({80000;20000}, {TRUE;TRUE}, {TRUE;`"Unknown`"}, {TRUE;TRUE}), 9, 2)" 'Passed'
+Same 'PSIResultsTest: non-decisive Unknown still Fails once Met + Unknown < 75%' "INDEX($psi({50000;30000;20000}, {TRUE;FALSE;TRUE}, {TRUE;`"`";`" UNKNOWN `"}, {TRUE;TRUE;TRUE}), 9, 2)" 'Failed'
+Same 'PSIResultsTest: numeric 1/0 flags work on scalar inputs' "INDEX($psi(100000, 1, 1, 1), 9, 2)" 'Passed'
+Same 'PSIResultsTest: scalar blank limb (Z1) stays Unknown' "INDEX($psi(100000, TRUE, Z1, TRUE), 9, 2)" 'Unknown'
+Near 'PSIResultsTest: help table on omitted argument' "--ISNUMBER(SEARCH(`"87-18`",TEXTJOIN(`" `",TRUE,$psi())))" '1'
+Near 'PSIResultsTest: propagates input error' "--ISNA($psi(NA(), TRUE, TRUE, TRUE))" '1'
+Near 'PSIResultsTest refuses unrecognised limb text with #VALUE!' "ERROR.TYPE($psi(100000, `"Yes`", TRUE, TRUE))" '3'
+Near 'PSIResultsTest refuses limb number 2 with #VALUE!' "ERROR.TYPE($psi(100000, 2, TRUE, TRUE))" '3'
+Near 'PSIResultsTest refuses mismatched row counts with #VALUE!' "ERROR.TYPE($psi({60000;40000}, {TRUE}, {TRUE;TRUE}, {TRUE;TRUE}))" '3'
+Near 'PSIResultsTest refuses multi-column Amounts with #VALUE!' "ERROR.TYPE($psi({60000,40000}, {TRUE,TRUE}, {TRUE,TRUE}, {TRUE,TRUE}))" '3'
+Near 'PSIResultsTest refuses negative amount with #NUM!' "ERROR.TYPE($psi(-1, TRUE, TRUE, TRUE))" '6'
+Near 'PSIResultsTest refuses nil total when all amounts known with #NUM!' "ERROR.TYPE($psi({0;0}, {TRUE;TRUE}, {TRUE;TRUE}, {TRUE;TRUE}))" '6'
+Near 'PSIResultsTest refuses amount >= 1E12 with #NUM!' "ERROR.TYPE($psi(1E12, TRUE, TRUE, TRUE))" '6'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
@@ -3741,6 +3767,13 @@ try {
     Set-Block 'BA1:BD3' @(@(1300, 1200, 0, 0), @($null, $null, $null, $null), @(600, 700, 120, 300))
     # SuperCatchUp unused-cap table with a real blank amount cell (must return #VALUE!, never 0).
     Set-Block 'BF1:BG2' @(@(2022, 10000), @(2023, $null))
+    # PSIResultsTest desktop fixture with real blank limb cells (BK2, BK3) and a real blank amount (BI4).
+    Set-Block 'BI1:BL4' @(
+        @(60000, $true, $true, $true),
+        @(40000, $true, $null, $true),
+        @(10000, $false, $null, $true),
+        @($null, $true, $true, $true)
+    )
 
     $grid = New-Object 'object[,]' $checks.Count, 1
     for ($i = 0; $i -lt $checks.Count; $i++) { $grid[$i, 0] = $checks[$i].f }

@@ -1,6 +1,6 @@
 {
     "excel":  "16.0 build 20625",
-    "workbook_sha256":  "34d2d345cdae06d5b9fcbc96f30c7dac949636835ca823d172efbe248a95d8c7",
+    "workbook_sha256":  "2cff7ff82c3e4f87a4421664b1cdb1c5ff2cf1eed2b8d5468d2eda654ab2c2e0",
     "results":  {
                     "lease_l1_liability":  [
                                                [
@@ -4687,10 +4687,291 @@
                                                                   [
                                                                       "Benchmark must be above 0, and Remuneration needs a Benchmark (para 100)."
                                                                   ]
+                                                              ],
+                    "psi_results_test_exact_75_percent":  [
+                                                              [
+                                                                  "Item",
+                                                                  "Value"
+                                                              ],
+                                                              [
+                                                                  "Total PSI",
+                                                                  100000
+                                                              ],
+                                                              [
+                                                                  "Met PSI",
+                                                                  75000
+                                                              ],
+                                                              [
+                                                                  "Not met PSI",
+                                                                  25000
+                                                              ],
+                                                              [
+                                                                  "Unknown PSI",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Met share",
+                                                                  0.75
+                                                              ],
+                                                              [
+                                                                  "Max possible share",
+                                                                  0.75
+                                                              ],
+                                                              [
+                                                                  "Missing-fact contracts",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Results test (s 87-18)",
+                                                                  "Passed"
                                                               ]
+                                                          ],
+                    "psi_results_test_cent_exact_75_percent":  [
+                                                                   [
+                                                                       "Item",
+                                                                       "Value"
+                                                                   ],
+                                                                   [
+                                                                       "Total PSI",
+                                                                       100000
+                                                                   ],
+                                                                   [
+                                                                       "Met PSI",
+                                                                       75000
+                                                                   ],
+                                                                   [
+                                                                       "Not met PSI",
+                                                                       25000
+                                                                   ],
+                                                                   [
+                                                                       "Unknown PSI",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "Met share",
+                                                                       0.75
+                                                                   ],
+                                                                   [
+                                                                       "Max possible share",
+                                                                       0.75
+                                                                   ],
+                                                                   [
+                                                                       "Missing-fact contracts",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "Results test (s 87-18)",
+                                                                       "Passed"
+                                                                   ]
+                                                               ],
+                    "psi_results_test_decisive_unknown":  [
+                                                              [
+                                                                  "Item",
+                                                                  "Value"
+                                                              ],
+                                                              [
+                                                                  "Total PSI",
+                                                                  100000
+                                                              ],
+                                                              [
+                                                                  "Met PSI",
+                                                                  60000
+                                                              ],
+                                                              [
+                                                                  "Not met PSI",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Unknown PSI",
+                                                                  40000
+                                                              ],
+                                                              [
+                                                                  "Met share",
+                                                                  0.6
+                                                              ],
+                                                              [
+                                                                  "Max possible share",
+                                                                  1
+                                                              ],
+                                                              [
+                                                                  "Missing-fact contracts",
+                                                                  1
+                                                              ],
+                                                              [
+                                                                  "Results test (s 87-18)",
+                                                                  "Unknown"
+                                                              ]
+                                                          ],
+                    "psi_results_test_blank_limb_cell":  [
+                                                             [
+                                                                 "Item",
+                                                                 "Value"
+                                                             ],
+                                                             [
+                                                                 "Total PSI",
+                                                                 60000
+                                                             ],
+                                                             [
+                                                                 "Met PSI",
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "Not met PSI",
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "Unknown PSI",
+                                                                 60000
+                                                             ],
+                                                             [
+                                                                 "Met share",
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "Max possible share",
+                                                                 1
+                                                             ],
+                                                             [
+                                                                 "Missing-fact contracts",
+                                                                 1
+                                                             ],
+                                                             [
+                                                                 "Results test (s 87-18)",
+                                                                 "Unknown"
+                                                             ]
+                                                         ],
+                    "psi_results_test_blank_amount_cell":  [
+                                                               [
+                                                                   "Item",
+                                                                   "Value"
+                                                               ],
+                                                               [
+                                                                   "Total PSI",
+                                                                   "Unknown"
+                                                               ],
+                                                               [
+                                                                   "Met PSI",
+                                                                   "Unknown"
+                                                               ],
+                                                               [
+                                                                   "Not met PSI",
+                                                                   0
+                                                               ],
+                                                               [
+                                                                   "Unknown PSI",
+                                                                   0
+                                                               ],
+                                                               [
+                                                                   "Met share",
+                                                                   "Unknown"
+                                                               ],
+                                                               [
+                                                                   "Max possible share",
+                                                                   "Unknown"
+                                                               ],
+                                                               [
+                                                                   "Missing-fact contracts",
+                                                                   1
+                                                               ],
+                                                               [
+                                                                   "Results test (s 87-18)",
+                                                                   "Unknown"
+                                                               ]
+                                                           ],
+                    "psi_results_test_non_decisive_unknown_passes":  [
+                                                                         [
+                                                                             "Item",
+                                                                             "Value"
+                                                                         ],
+                                                                         [
+                                                                             "Total PSI",
+                                                                             100000
+                                                                         ],
+                                                                         [
+                                                                             "Met PSI",
+                                                                             80000
+                                                                         ],
+                                                                         [
+                                                                             "Not met PSI",
+                                                                             0
+                                                                         ],
+                                                                         [
+                                                                             "Unknown PSI",
+                                                                             20000
+                                                                         ],
+                                                                         [
+                                                                             "Met share",
+                                                                             0.8
+                                                                         ],
+                                                                         [
+                                                                             "Max possible share",
+                                                                             1
+                                                                         ],
+                                                                         [
+                                                                             "Missing-fact contracts",
+                                                                             1
+                                                                         ],
+                                                                         [
+                                                                             "Results test (s 87-18)",
+                                                                             "Passed"
+                                                                         ]
+                                                                     ],
+                    "psi_results_test_non_decisive_unknown_fails":  [
+                                                                        [
+                                                                            "Item",
+                                                                            "Value"
+                                                                        ],
+                                                                        [
+                                                                            "Total PSI",
+                                                                            100000
+                                                                        ],
+                                                                        [
+                                                                            "Met PSI",
+                                                                            50000
+                                                                        ],
+                                                                        [
+                                                                            "Not met PSI",
+                                                                            30000
+                                                                        ],
+                                                                        [
+                                                                            "Unknown PSI",
+                                                                            20000
+                                                                        ],
+                                                                        [
+                                                                            "Met share",
+                                                                            0.5
+                                                                        ],
+                                                                        [
+                                                                            "Max possible share",
+                                                                            0.7
+                                                                        ],
+                                                                        [
+                                                                            "Missing-fact contracts",
+                                                                            1
+                                                                        ],
+                                                                        [
+                                                                            "Results test (s 87-18)",
+                                                                            "Failed"
+                                                                        ]
+                                                                    ],
+                    "psi_results_test_refuses_bad_flag":  [
+                                                              [
+                                                                  "#ERR:-2146826273"
+                                                              ]
+                                                          ],
+                    "psi_results_test_refuses_zero_total":  [
+                                                                [
+                                                                    "#ERR:-2146826252"
+                                                                ]
+                                                            ],
+                    "psi_results_test_propagates_na":  [
+                                                           [
+                                                               "#ERR:-2146826246"
+                                                           ]
+                                                       ]
                 },
-    "cases_sha256":  "c99e9cef860b0edd81e45452b71cc4c343e3a36b563050881b20bc0987ec9199",
+    "cases_sha256":  "710e334ba5f7ca3ce2befaf606695bff2ebfdac4f017d301be5b3475ca492dd1",
     "helper_sha256":  "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
     "evidence_helper_sha256":  "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-    "evaluated_at_utc":  "2026-12-19T16:58:06.6677596Z"
+    "evaluated_at_utc":  "2026-12-21T11:04:44.8039567Z"
 }

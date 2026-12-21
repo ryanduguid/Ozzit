@@ -52,6 +52,7 @@ const RESULTS: &str = "tools/tests/fixtures/cross-checks-results.json";
 const NA: &str = "#ERR:-2146826246";
 const VALUE: &str = "#ERR:-2146826273";
 const DIV0: &str = "#ERR:-2146826281";
+const NUM: &str = "#ERR:-2146826252";
 
 type Case = (String, String, Json);
 
@@ -2066,6 +2067,199 @@ fn d296_projection_cases() -> Vec<Case> {
     cases
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PsiLimb {
+    Met,
+    NotMet,
+    Unknown,
+}
+
+fn psi_row_status(a: PsiLimb, b: PsiLimb, c: PsiLimb) -> PsiLimb {
+    if a == PsiLimb::NotMet || b == PsiLimb::NotMet || c == PsiLimb::NotMet {
+        PsiLimb::NotMet
+    } else if a == PsiLimb::Met && b == PsiLimb::Met && c == PsiLimb::Met {
+        PsiLimb::Met
+    } else {
+        PsiLimb::Unknown
+    }
+}
+
+struct PsiSummary {
+    met_c: i64,
+    not_c: i64,
+    unk_c: i64,
+    met_miss: bool,
+    not_miss: bool,
+    unk_miss: bool,
+    miss_count: i64,
+}
+
+fn psi_summarise(rows: &[(Option<f64>, PsiLimb, PsiLimb, PsiLimb)]) -> PsiSummary {
+    let mut s = PsiSummary {
+        met_c: 0,
+        not_c: 0,
+        unk_c: 0,
+        met_miss: false,
+        not_miss: false,
+        unk_miss: false,
+        miss_count: 0,
+    };
+    for &(amt, a, b, c) in rows {
+        let status = psi_row_status(a, b, c);
+        if amt.is_none() || status == PsiLimb::Unknown {
+            s.miss_count += 1;
+        }
+        let cents = amt.map_or(0, |v| (v * 100.0).round() as i64);
+        match status {
+            PsiLimb::Met => {
+                s.met_c += cents;
+                s.met_miss |= amt.is_none();
+            }
+            PsiLimb::NotMet => {
+                s.not_c += cents;
+                s.not_miss |= amt.is_none();
+            }
+            PsiLimb::Unknown => {
+                s.unk_c += cents;
+                s.unk_miss |= amt.is_none();
+            }
+        }
+    }
+    s
+}
+
+fn psi_expected(rows: &[(Option<f64>, PsiLimb, PsiLimb, PsiLimb)]) -> Json {
+    let s = psi_summarise(rows);
+    let any_amt_miss = s.met_miss || s.not_miss || s.unk_miss;
+    let total_c = s.met_c + s.not_c + s.unk_c;
+    let amt_cell = |miss: bool, c: i64| {
+        if miss {
+            text("Unknown")
+        } else {
+            float(c as f64 / 100.0)
+        }
+    };
+    let (total_cell, met_share, max_share, outcome) = if any_amt_miss {
+        (text("Unknown"), text("Unknown"), text("Unknown"), "Unknown")
+    } else {
+        let out = if 4 * s.met_c >= 3 * total_c {
+            "Passed"
+        } else if 4 * (s.met_c + s.unk_c) < 3 * total_c {
+            "Failed"
+        } else {
+            "Unknown"
+        };
+        (
+            float(total_c as f64 / 100.0),
+            float(s.met_c as f64 / total_c as f64),
+            float((s.met_c + s.unk_c) as f64 / total_c as f64),
+            out,
+        )
+    };
+    Json::Array(vec![
+        Json::Array(vec![text("Item"), text("Value")]),
+        Json::Array(vec![text("Total PSI"), total_cell]),
+        Json::Array(vec![text("Met PSI"), amt_cell(s.met_miss, s.met_c)]),
+        Json::Array(vec![text("Not met PSI"), amt_cell(s.not_miss, s.not_c)]),
+        Json::Array(vec![text("Unknown PSI"), amt_cell(s.unk_miss, s.unk_c)]),
+        Json::Array(vec![text("Met share"), met_share]),
+        Json::Array(vec![text("Max possible share"), max_share]),
+        Json::Array(vec![
+            text("Missing-fact contracts"),
+            float(s.miss_count as f64),
+        ]),
+        Json::Array(vec![text("Results test (s 87-18)"), text(outcome)]),
+    ])
+}
+
+fn psi_refusal_cases() -> Vec<Case> {
+    vec![
+        case(
+            "psi_results_test_refuses_bad_flag",
+            "=oz.PSIResultsTestλ(100000,\"Yes\",TRUE,TRUE)",
+            one(text(VALUE)),
+        ),
+        case(
+            "psi_results_test_refuses_zero_total",
+            "=oz.PSIResultsTestλ(0,TRUE,TRUE,TRUE)",
+            one(text(NUM)),
+        ),
+        case(
+            "psi_results_test_propagates_na",
+            "=oz.PSIResultsTestλ(#N/A,TRUE,TRUE,TRUE)",
+            one(text(NA)),
+        ),
+    ]
+}
+
+fn psi_results_test_cases() -> Vec<Case> {
+    use PsiLimb::{Met, NotMet, Unknown};
+    let mut out = vec![
+        case(
+            "psi_results_test_exact_75_percent",
+            "=oz.PSIResultsTestλ({75000;25000},{TRUE;TRUE},{TRUE;TRUE},{TRUE;FALSE})",
+            psi_expected(&[
+                (Some(75_000.0), Met, Met, Met),
+                (Some(25_000.0), Met, Met, NotMet),
+            ]),
+        ),
+        case(
+            "psi_results_test_cent_exact_75_percent",
+            "=oz.PSIResultsTestλ({25000.01;25000.01;24999.98;25000},{TRUE;TRUE;TRUE;FALSE},{TRUE;TRUE;TRUE;FALSE},{TRUE;TRUE;TRUE;FALSE})",
+            psi_expected(&[
+                (Some(25_000.01), Met, Met, Met),
+                (Some(25_000.01), Met, Met, Met),
+                (Some(24_999.98), Met, Met, Met),
+                (Some(25_000.0), NotMet, NotMet, NotMet),
+            ]),
+        ),
+        case(
+            "psi_results_test_decisive_unknown",
+            "=oz.PSIResultsTestλ({60000;40000},{TRUE;TRUE},{TRUE;\"Unknown\"},{TRUE;TRUE})",
+            psi_expected(&[
+                (Some(60_000.0), Met, Met, Met),
+                (Some(40_000.0), Met, Unknown, Met),
+            ]),
+        ),
+        case(
+            "psi_results_test_blank_limb_cell",
+            "=oz.PSIResultsTestλ(60000,TRUE,Z1,TRUE)",
+            psi_expected(&[(Some(60_000.0), Met, Unknown, Met)]),
+        ),
+        case(
+            "psi_results_test_blank_amount_cell",
+            "=oz.PSIResultsTestλ(Z1,TRUE,TRUE,TRUE)",
+            psi_expected(&[(None, Met, Met, Met)]),
+        ),
+    ];
+    out.extend(psi_unknown_edge_cases());
+    out.extend(psi_refusal_cases());
+    out
+}
+
+fn psi_unknown_edge_cases() -> Vec<Case> {
+    use PsiLimb::{Met, NotMet, Unknown};
+    vec![
+        case(
+            "psi_results_test_non_decisive_unknown_passes",
+            "=oz.PSIResultsTestλ({80000;20000},{TRUE;TRUE},{TRUE;\"\"},{TRUE;TRUE})",
+            psi_expected(&[
+                (Some(80_000.0), Met, Met, Met),
+                (Some(20_000.0), Met, Unknown, Met),
+            ]),
+        ),
+        case(
+            "psi_results_test_non_decisive_unknown_fails",
+            "=oz.PSIResultsTestλ({50000;30000;20000},{TRUE;FALSE;TRUE},{TRUE;\"Unknown\";\" UNKNOWN \"},{TRUE;TRUE;TRUE})",
+            psi_expected(&[
+                (Some(50_000.0), Met, Met, Met),
+                (Some(30_000.0), NotMet, Unknown, Met),
+                (Some(20_000.0), Met, Unknown, Met),
+            ]),
+        ),
+    ]
+}
+
 fn cases() -> Vec<Case> {
     let periods = [
         variance_cases(),
@@ -2085,6 +2279,7 @@ fn cases() -> Vec<Case> {
         lump_sum_arrears_cases(),
         income_test_cases(),
         pcg_cases(),
+        psi_results_test_cases(),
     ]
     .concat()
 }

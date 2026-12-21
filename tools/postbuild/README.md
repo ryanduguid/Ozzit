@@ -71,6 +71,7 @@ tools/ozzit/target/release/ozzit bonus_and_tax_total ozzit.xlsx src functions.cs
 tools/ozzit/target/release/ozzit super_catch_up ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cpi_inflation ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit commercial_fbt_packaging ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit psi_results_test ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt
@@ -211,7 +212,9 @@ income tests pass is the native `ozzit income_tests`: it adds `oz.IncomeTestλ` 
 schedule pass is the native `ozzit div7a_schedule`: it adds `oz.Div7AScheduleλ` after the
 `Div7AMinRepaymentλ` row, with its block before `IncomeTaxλ`'s. The professional firm
 profit allocation pass is the native `ozzit profit_allocation`: it adds `oz.ProfitAllocationλ`
-after the `IncomeTaxλ` row, with its block before `CGTParcelsλ`'s. The cover-label pass is
+after the `IncomeTaxλ` row, with its block before `CGTParcelsλ`'s. The PSI results test pass is the
+native `ozzit psi_results_test`: it adds `oz.PSIResultsTestλ` after the `ProfitAllocationλ` row,
+with its block before `FBTLoanλ`'s. The cover-label pass is
 one swap in `xl/sharedStrings.xml`:
 Cover!A3 kept reading 20 August 2026 and 130 functions after 3 cuts, and
 `ozzit verify_cover` now keeps that label equal to `functions.csv` and the
@@ -222,7 +225,7 @@ and financial-year period functions, to 150 for the level payment and rate corks
 to the v3.6.0 cut date of 14 November 2026, to 151 for PAYG withholding, to the
 v3.7.0 cut date of 18 November 2026, to 155 for the finance contract functions, to 157
 for the capital gains functions, to 158 for income tax, to 159 for the Division 7A
-minimum yearly repayment, to 160 for margin scheme GST, to 161 for the FBT gross-up, to 163 for the depreciation pools, to 165 for the index factor and bullet loan, to the v3.8.0 cut date of 24 November 2026, to 168 for the valuation and sensitivity functions, to 170 for the check roll-up, to 172 for the debtor ageing and difference check, to 173 for the balancing adjustment, to 177 for the Division 7A loan schedule, to the v3.9.0 cut date of 1 December 2026, to 181 for the car fringe benefit functions, to the v3.10.0 cut date of 4 December 2026, to 183 for the termination pay functions, to the v3.11.0 cut date of 5 December 2026, to 185 for the meal entertainment functions, to 188 for the bonus withholding, bonus pool and individual tax total functions, to 189 for the superannuation catch-up concessional cap function, to the v3.14.0 cut date of 18 December 2026, to 194 for the CPI inflation and lease escalation functions, to 199 for the commercial FBT, salary packaging and novated lease functions, to the v3.15.0 cut date of 19 December 2026 and to the v3.16.0 cut date of 20 December 2026.
+minimum yearly repayment, to 160 for margin scheme GST, to 161 for the FBT gross-up, to 163 for the depreciation pools, to 165 for the index factor and bullet loan, to the v3.8.0 cut date of 24 November 2026, to 168 for the valuation and sensitivity functions, to 170 for the check roll-up, to 172 for the debtor ageing and difference check, to 173 for the balancing adjustment, to 177 for the Division 7A loan schedule, to the v3.9.0 cut date of 1 December 2026, to 181 for the car fringe benefit functions, to the v3.10.0 cut date of 4 December 2026, to 183 for the termination pay functions, to the v3.11.0 cut date of 5 December 2026, to 185 for the meal entertainment functions, to 188 for the bonus withholding, bonus pool and individual tax total functions, to 189 for the superannuation catch-up concessional cap function, to the v3.14.0 cut date of 18 December 2026, to 194 for the CPI inflation and lease escalation functions, to 199 for the commercial FBT, salary packaging and novated lease functions, to the v3.15.0 cut date of 19 December 2026, to the v3.16.0 cut date of 20 December 2026 and to 200 for the personal services income results test function.
 
 ## What is intentionally not here
 
