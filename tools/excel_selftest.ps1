@@ -823,6 +823,7 @@ Near 'ProfitAllocation: 100% of the benchmark scores 4'  "INDEX($pa(500000, 1000
 Near 'ProfitAllocation: a cent over the benchmark scores 3' "INDEX($pa(500000, 1000000, {300000}, 1000000, 1000000.01), 4, 5)" '3'
 Near 'ProfitAllocation: Remuneration defaults to Returned' "INDEX($pa(500000, 1000000, {300000}, 1000000), 4, 2)" '500000'
 Near 'ProfitAllocation: a blank Benchmark is not used'   "INDEX($pa(330000, 600000, {119167;70200}, Z1), 5, 5)" '7'
+Near 'ProfitAllocation: a blank Remuneration defaults to Returned' "INDEX($pa(500000, 1000000, {300000}, 1000000, Z1), 4, 2)" '500000'
 $paAmount = 'Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000.'
 $paBase = "Entitlement must be above 0 and at least Returned: the IPP's share is part of it (para 82)."
 $paTax = 'TaxPaid must be 1 or 2 columns of numbers (para 85(a) and (b)), each 0 or more, the total under 10,000,000,000.'
@@ -832,6 +833,11 @@ foreach ($r in @(@('-1, 600000, {1}', $paAmount),
                  @('"1", 600000, {1}', $paAmount),
                  @('{1,2}, 600000, {1}', $paAmount),
                  @('1, 600000, {1}, "x"', $paAmount),
+                 @('1, 600000, {1}, 1/0', $paAmount),
+                 @('1, 600000, {1}, 350000, NA()', $paAmount),
+                 @('1, 600000, {1}, {1,""}', $paAmount),
+                 @('1, 600000, {1}, 350000, {1,""}', $paAmount),
+                 @('1, 600000, {1}, {1,#N/A}', $paAmount),
                  @('0, 0, {1}', $paBase),
                  @('600000.01, 600000, {1}', $paBase),
                  @('1, 600000, {1,2,3}', $paTax),

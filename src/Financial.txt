@@ -6115,8 +6115,8 @@ ProfitAllocationλ = LAMBDA(
     //  Check inputs - Omitted required arguments
         Help?,          OR( ISOMITTED( Returned), ISOMITTED( Entitlement), ISOMITTED( TaxPaid)),
     //  A blank optional cell is not an omitted argument, so test for both
-        Bench?,         IF( ISOMITTED( Benchmark), FALSE, AND( Benchmark & "" <> "")),
-        Own?,           IF( ISOMITTED( Remuneration), FALSE, AND( Remuneration & "" <> "")),
+        Bench?,         IF( ISOMITTED( Benchmark), FALSE, IFERROR( OR( Benchmark & "" <> ""), TRUE)),
+        Own?,           IF( ISOMITTED( Remuneration), FALSE, IFERROR( OR( Remuneration & "" <> ""), TRUE)),
         One?,           LAMBDA( x, IFERROR( AND( ROWS( x) = 1, COLUMNS( x) = 1, ISNUMBER( x), x >= 0, x < 1E10), FALSE)),
         Valid?,         AND( One?( Returned), One?( Entitlement), IF( Bench?, One?( Benchmark), TRUE), IF( Own?, One?( Remuneration), TRUE)),
         AmountMessage,  "Returned, Entitlement, Benchmark and Remuneration must each be one number, 0 or more and under 10,000,000,000.",
