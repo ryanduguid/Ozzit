@@ -13,4 +13,8 @@ src = ["tools"]
 # that reads the workbook by path inserts tools/ on sys.path before importing from
 # it, so those imports carry an explicit `# noqa: E402` rather than a blanket
 # per-file exemption: the rule still applies to any import added above them.
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "RUF006", "S110", "S112", "C901"]
+
+[tool.ruff.lint.mccabe]
+# Lower the ceiling as the most complex existing functions are simplified.
+max-complexity = 13
