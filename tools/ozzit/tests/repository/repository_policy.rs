@@ -85,7 +85,9 @@ updates:
           - "*"
 
   - package-ecosystem: cargo
-    directory: /tools/ozzit
+    directories:
+      - /tools/ozzit
+      - /.github/mutation-score
     schedule:
       interval: weekly
     cooldown:
