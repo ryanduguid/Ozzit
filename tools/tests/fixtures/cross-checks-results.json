@@ -1,6 +1,6 @@
 {
     "excel":  "16.0 build 20625",
-    "workbook_sha256":  "f1b19e13e49e03cfbb1368a575e59fa45becc353a8e366e1cac820d25eeee70a",
+    "workbook_sha256":  "3bd7acb5bbec77d164fd85a57e8cb98d1056acd92f6e2e5052caa317c406510d",
     "results":  {
                     "lease_l1_liability":  [
                                                [
@@ -4968,10 +4968,362 @@
                                                            [
                                                                "#ERR:-2146826246"
                                                            ]
-                                                       ]
+                                                       ],
+                    "main_residence_cgt_full_exemption":  [
+                                                              [
+                                                                  "Item",
+                                                                  "Value"
+                                                              ],
+                                                              [
+                                                                  "Ownership days",
+                                                                  2922
+                                                              ],
+                                                              [
+                                                                  "Main residence days",
+                                                                  2922
+                                                              ],
+                                                              [
+                                                                  "Non-main residence days",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Part income-use days",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "s 118-192 reset date",
+                                                                  "Not applicable"
+                                                              ],
+                                                              [
+                                                                  "Absence 6-year cap",
+                                                                  "No absences"
+                                                              ],
+                                                              [
+                                                                  "Taxable share",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Exempt share",
+                                                                  1
+                                                              ],
+                                                              [
+                                                                  "Taxable capital gain",
+                                                                  0
+                                                              ],
+                                                              [
+                                                                  "Exempt capital gain",
+                                                                  400000
+                                                              ]
+                                                          ],
+                    "main_residence_cgt_within_six_years":  [
+                                                                [
+                                                                    "Item",
+                                                                    "Value"
+                                                                ],
+                                                                [
+                                                                    "Ownership days",
+                                                                    2922
+                                                                ],
+                                                                [
+                                                                    "Main residence days",
+                                                                    2922
+                                                                ],
+                                                                [
+                                                                    "Non-main residence days",
+                                                                    0
+                                                                ],
+                                                                [
+                                                                    "Part income-use days",
+                                                                    0
+                                                                ],
+                                                                [
+                                                                    "s 118-192 reset date",
+                                                                    "Not applicable"
+                                                                ],
+                                                                [
+                                                                    "Absence 6-year cap",
+                                                                    "Not capped"
+                                                                ],
+                                                                [
+                                                                    "Taxable share",
+                                                                    0
+                                                                ],
+                                                                [
+                                                                    "Exempt share",
+                                                                    1
+                                                                ],
+                                                                [
+                                                                    "Taxable capital gain",
+                                                                    0
+                                                                ],
+                                                                [
+                                                                    "Exempt capital gain",
+                                                                    400000
+                                                                ]
+                                                            ],
+                    "main_residence_cgt_capped_with_s118_192":  [
+                                                                    [
+                                                                        "Item",
+                                                                        "Value"
+                                                                    ],
+                                                                    [
+                                                                        "Ownership days",
+                                                                        2922
+                                                                    ],
+                                                                    [
+                                                                        "Main residence days",
+                                                                        2193
+                                                                    ],
+                                                                    [
+                                                                        "Non-main residence days",
+                                                                        729
+                                                                    ],
+                                                                    [
+                                                                        "Part income-use days",
+                                                                        0
+                                                                    ],
+                                                                    [
+                                                                        "s 118-192 reset date",
+                                                                        43282
+                                                                    ],
+                                                                    [
+                                                                        "Absence 6-year cap",
+                                                                        "Capped (ATO ex 72)"
+                                                                    ],
+                                                                    [
+                                                                        "Taxable share",
+                                                                        0.24948665297741274
+                                                                    ],
+                                                                    [
+                                                                        "Exempt share",
+                                                                        0.75051334702258732
+                                                                    ],
+                                                                    [
+                                                                        "Taxable capital gain",
+                                                                        124743.33
+                                                                    ],
+                                                                    [
+                                                                        "Exempt capital gain",
+                                                                        375256.67
+                                                                    ]
+                                                                ],
+                    "main_residence_cgt_return_resets_clock":  [
+                                                                   [
+                                                                       "Item",
+                                                                       "Value"
+                                                                   ],
+                                                                   [
+                                                                       "Ownership days",
+                                                                       5295
+                                                                   ],
+                                                                   [
+                                                                       "Main residence days",
+                                                                       5295
+                                                                   ],
+                                                                   [
+                                                                       "Non-main residence days",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "Part income-use days",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "s 118-192 reset date",
+                                                                       "Not applicable"
+                                                                   ],
+                                                                   [
+                                                                       "Absence 6-year cap",
+                                                                       "Not capped"
+                                                                   ],
+                                                                   [
+                                                                       "Taxable share",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "Exempt share",
+                                                                       1
+                                                                   ],
+                                                                   [
+                                                                       "Taxable capital gain",
+                                                                       0
+                                                                   ],
+                                                                   [
+                                                                       "Exempt capital gain",
+                                                                       600000
+                                                                   ]
+                                                               ],
+                    "main_residence_cgt_contiguous_merge":  [
+                                                                [
+                                                                    "Item",
+                                                                    "Value"
+                                                                ],
+                                                                [
+                                                                    "Ownership days",
+                                                                    3834
+                                                                ],
+                                                                [
+                                                                    "Main residence days",
+                                                                    3471
+                                                                ],
+                                                                [
+                                                                    "Non-main residence days",
+                                                                    363
+                                                                ],
+                                                                [
+                                                                    "Part income-use days",
+                                                                    0
+                                                                ],
+                                                                [
+                                                                    "s 118-192 reset date",
+                                                                    42370
+                                                                ],
+                                                                [
+                                                                    "Absence 6-year cap",
+                                                                    "Capped (ATO ex 72)"
+                                                                ],
+                                                                [
+                                                                    "Taxable share",
+                                                                    0.09467918622848201
+                                                                ],
+                                                                [
+                                                                    "Exempt share",
+                                                                    0.905320813771518
+                                                                ],
+                                                                [
+                                                                    "Taxable capital gain",
+                                                                    42605.63
+                                                                ],
+                                                                [
+                                                                    "Exempt capital gain",
+                                                                    407394.37
+                                                                ]
+                                                            ],
+                    "main_residence_cgt_part_income_use":  [
+                                                               [
+                                                                   "Item",
+                                                                   "Value"
+                                                               ],
+                                                               [
+                                                                   "Ownership days",
+                                                                   1826
+                                                               ],
+                                                               [
+                                                                   "Main residence days",
+                                                                   1826
+                                                               ],
+                                                               [
+                                                                   "Non-main residence days",
+                                                                   0
+                                                               ],
+                                                               [
+                                                                   "Part income-use days",
+                                                                   1826
+                                                               ],
+                                                               [
+                                                                   "s 118-192 reset date",
+                                                                   44378
+                                                               ],
+                                                               [
+                                                                   "Absence 6-year cap",
+                                                                   "No absences"
+                                                               ],
+                                                               [
+                                                                   "Taxable share",
+                                                                   0.2
+                                                               ],
+                                                               [
+                                                                   "Exempt share",
+                                                                   0.8
+                                                               ],
+                                                               [
+                                                                   "Taxable capital gain",
+                                                                   80000
+                                                               ],
+                                                               [
+                                                                   "Exempt capital gain",
+                                                                   320000
+                                                               ]
+                                                           ],
+                    "main_residence_cgt_late_move_in_blocks_192":  [
+                                                                       [
+                                                                           "Item",
+                                                                           "Value"
+                                                                       ],
+                                                                       [
+                                                                           "Ownership days",
+                                                                           3103
+                                                                       ],
+                                                                       [
+                                                                           "Main residence days",
+                                                                           1096
+                                                                       ],
+                                                                       [
+                                                                           "Non-main residence days",
+                                                                           2007
+                                                                       ],
+                                                                       [
+                                                                           "Part income-use days",
+                                                                           0
+                                                                       ],
+                                                                       [
+                                                                           "s 118-192 reset date",
+                                                                           "Not applicable"
+                                                                       ],
+                                                                       [
+                                                                           "Absence 6-year cap",
+                                                                           "Not capped"
+                                                                       ],
+                                                                       [
+                                                                           "Taxable share",
+                                                                           0.646793425717048
+                                                                       ],
+                                                                       [
+                                                                           "Exempt share",
+                                                                           0.353206574282952
+                                                                       ],
+                                                                       [
+                                                                           "Taxable capital gain",
+                                                                           258717.37
+                                                                       ],
+                                                                       [
+                                                                           "Exempt capital gain",
+                                                                           141282.63
+                                                                       ]
+                                                                   ],
+                    "main_residence_cgt_refuses_ex72_80_boundary":  [
+                                                                        [
+                                                                            "#ERR:-2146826252"
+                                                                        ]
+                                                                    ],
+                    "main_residence_cgt_refuses_leap_boundary":  [
+                                                                     [
+                                                                         "#ERR:-2146826252"
+                                                                     ]
+                                                                 ],
+                    "main_residence_cgt_refuses_s118_190_3":  [
+                                                                  [
+                                                                      "#ERR:-2146826252"
+                                                                  ]
+                                                              ],
+                    "main_residence_cgt_refuses_1996_08_20":  [
+                                                                  [
+                                                                      "#ERR:-2146826252"
+                                                                  ]
+                                                              ],
+                    "main_residence_cgt_refuses_bad_flag":  [
+                                                                [
+                                                                    "#ERR:-2146826273"
+                                                                ]
+                                                            ],
+                    "main_residence_cgt_propagates_na":  [
+                                                             [
+                                                                 "#ERR:-2146826246"
+                                                             ]
+                                                         ]
                 },
-    "cases_sha256":  "710e334ba5f7ca3ce2befaf606695bff2ebfdac4f017d301be5b3475ca492dd1",
+    "cases_sha256":  "3d2b69fcb8f74ac9fe14529b640a47ffde975e338f297ae020131cfc4bad4f6b",
     "helper_sha256":  "49beb6affa1eb953ad28b69fd6a2f7f3599a28a71f83385bae78bde280360c88",
     "evidence_helper_sha256":  "4f0db804f1d5ef13ddd8f2d635b51052db175e1c634ddaee5ad6af3dd42e6f59",
-    "evaluated_at_utc":  "2026-12-21T22:46:49.2380902Z"
+    "evaluated_at_utc":  "2026-12-22T02:06:45.0115545Z"
 }

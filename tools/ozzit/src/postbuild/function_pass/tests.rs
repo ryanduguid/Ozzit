@@ -275,16 +275,17 @@ fn finance_journals_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn cgt_parcels_pass_reproduces_the_published_financial_module() {
-    reproduces_the_financial_module(&SPECS[7]);
+    // MainResidenceCGTλ anchors its About row directly after NetCapitalGainλ.
+    reproduces_the_module_before(&SPECS[7], "Financial", &[&SPECS[32]]);
 }
 
 #[test]
 fn income_tax_pass_reproduces_the_published_financial_module() {
-    // ProfitAllocationλ follows IncomeTaxλ, PSIResultsTestλ follows ProfitAllocationλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
+    // MainResidenceCGTλ sits between NetCapitalGainλ and INCOME TAX, ProfitAllocationλ follows IncomeTaxλ, PSIResultsTestλ follows ProfitAllocationλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
     reproduces_the_module_before(
         &SPECS[8],
         "Financial",
-        &[&SPECS[22], &SPECS[27], &SPECS[30], &SPECS[31]],
+        &[&SPECS[22], &SPECS[27], &SPECS[30], &SPECS[31], &SPECS[32]],
     );
 }
 
@@ -448,4 +449,9 @@ fn commercial_fbt_packaging_pass_reproduces_the_published_financial_module() {
 #[test]
 fn psi_results_test_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[31]);
+}
+
+#[test]
+fn main_residence_cgt_pass_reproduces_the_published_financial_module() {
+    reproduces_the_financial_module(&SPECS[32]);
 }

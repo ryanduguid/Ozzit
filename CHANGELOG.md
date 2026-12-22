@@ -7,6 +7,13 @@ release; until then v3.16.0 behaves as it did.
 
 ### Added
 
+- `oz.MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])`
+  computes the main residence CGT exemption and partial day/floor-area apportionment under
+  ITAA 1997 Subdivision 118-B (`ss 118-110, 118-135, 118-145, 118-185, 118-190` and
+  `118-192`), merging contiguous absences, resetting the 6-year clock on return home,
+  flagging `s 118-192` market-value resets and refusing ATO example 72 vs 80 boundary days,
+  the 20 August 1996 7.30 pm cutover and `s 118-190(3)` with `#NUM!`.
+  `ozzit main_residence_cgt` adds the function and its `AboutFinancialMoreλ` row.
 - `oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)` tests the
   75% contract-by-contract personal services income results test under ITAA 1997 s 87-18(1)
   and (3) on whole cents, keeping blank cells, empty text and `'Unknown'` inputs as unknown

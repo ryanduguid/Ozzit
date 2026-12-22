@@ -2260,6 +2260,322 @@ fn psi_unknown_edge_cases() -> Vec<Case> {
     ]
 }
 
+fn mr_serial(d: Date) -> i64 {
+    serial(d.year(), d.month(), d.day())
+}
+
+fn mr_edate_72(d: Date) -> Date {
+    let year = d.year() + 6;
+    if d.month() == 2 && d.day() == 29 {
+        date(year, 2, 28)
+    } else {
+        date(year, d.month(), d.day())
+    }
+}
+
+struct MrSpec<'a> {
+    acquired: Date,
+    sold: Date,
+    gain_cents: i64,
+    moved_in: Option<Date>,
+    practicable: bool,
+    absences: &'a [(Date, Date, bool, bool)],
+    part: Option<(i64, Date, Date)>,
+}
+
+fn mr_mark_absences(
+    start: i64,
+    absences: &[(Date, Date, bool, bool)],
+    main: &mut [bool],
+    income: &mut [bool],
+) -> bool {
+    let (mut prev_to, mut left, mut capped, mut allow, mut rented) =
+        (None, None, false, 0i64, 0i64);
+    for &(from, to, is_rented, choose) in absences {
+        let (f, t) = (mr_serial(from), mr_serial(to));
+        if prev_to.is_none_or(|p: i64| f != p + 1) {
+            if left.is_some() {
+                capped |= rented > allow;
+            }
+            left = None;
+        }
+        let (lo, hi) = ((f - start) as usize, (t - start) as usize);
+        if is_rented {
+            income[lo..=hi].fill(true);
+        }
+        if !choose {
+            main[lo..=hi].fill(false);
+        } else if is_rented {
+            if left.is_none() {
+                allow = mr_serial(mr_edate_72(from)) - f + 1;
+                left = Some(allow);
+                rented = 0;
+            }
+            let len = t - f + 1;
+            let cov = left.unwrap().min(len);
+            rented += len;
+            main[lo + cov as usize..=hi].fill(false);
+            left = Some(left.unwrap() - cov);
+        }
+        prev_to = Some(t);
+    }
+    capped || (left.is_some() && rented > allow)
+}
+
+fn mr_expected(spec: &MrSpec<'_>) -> Json {
+    let (start, end) = (mr_serial(spec.acquired), mr_serial(spec.sold));
+    let moved_in = mr_serial(spec.moved_in.unwrap_or(spec.acquired));
+    let total = (end - start + 1) as usize;
+    let (mut main, mut income) = (vec![true; total], vec![false; total]);
+    if !spec.practicable && moved_in > start {
+        main[..(moved_in - start) as usize].fill(false);
+    }
+    let capped = mr_mark_absences(start, spec.absences, &mut main, &mut income);
+    let (bp, pf, pt) = spec.part.map_or((0, end + 1, end), |(p, f, t)| {
+        (p, mr_serial(f), mr_serial(t))
+    });
+    if bp > 0 {
+        income[(pf - start) as usize..=(pt - start) as usize].fill(true);
+    }
+    let first = income.iter().position(|&x| x);
+    let inc_non_ex = bp > 0 || income.iter().zip(&main).any(|(&u, &m)| u && !m);
+    let main_bef = first.is_some_and(|i| i > 0 && main[..i].iter().all(|&m| m));
+    let reset = first
+        .filter(|&i| inc_non_ex && main_bef && start + i as i64 > mr_serial(date(1996, 8, 20)));
+    let offset = reset.unwrap_or(0);
+    let own = (total - offset) as i64;
+    let non_main = main[offset..].iter().filter(|&&m| !m).count() as i64;
+    let part_days = (offset..total)
+        .filter(|&i| main[i] && start + i as i64 >= pf && start + i as i64 <= pt)
+        .count() as i64;
+    let num = non_main * 10_000 + part_days * bp;
+    let den = own * 10_000;
+    let tax_share = num as f64 / den as f64;
+    let tax_cents = if num == 0 {
+        0
+    } else if num == den {
+        spec.gain_cents
+    } else {
+        (spec.gain_cents as f64 * tax_share).round() as i64
+    };
+    mr_grid(
+        own,
+        non_main,
+        part_days,
+        reset.map(|i| start + i as i64),
+        spec.absences.is_empty(),
+        capped,
+        tax_share,
+        tax_cents,
+        spec.gain_cents,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn mr_grid(
+    own: i64,
+    non_main: i64,
+    part_days: i64,
+    reset: Option<i64>,
+    no_absences: bool,
+    capped: bool,
+    tax_share: f64,
+    tax_cents: i64,
+    gain_cents: i64,
+) -> Json {
+    let reset_cell = reset.map_or_else(|| text("Not applicable"), |d| float(d as f64));
+    let cap_note = if no_absences {
+        "No absences"
+    } else if capped {
+        "Capped (ATO ex 72)"
+    } else {
+        "Not capped"
+    };
+    Json::Array(vec![
+        Json::Array(vec![text("Item"), text("Value")]),
+        Json::Array(vec![text("Ownership days"), float(own as f64)]),
+        Json::Array(vec![
+            text("Main residence days"),
+            float((own - non_main) as f64),
+        ]),
+        Json::Array(vec![
+            text("Non-main residence days"),
+            float(non_main as f64),
+        ]),
+        Json::Array(vec![text("Part income-use days"), float(part_days as f64)]),
+        Json::Array(vec![text("s 118-192 reset date"), reset_cell]),
+        Json::Array(vec![text("Absence 6-year cap"), text(cap_note)]),
+        Json::Array(vec![text("Taxable share"), float(tax_share)]),
+        Json::Array(vec![text("Exempt share"), float(1.0 - tax_share)]),
+        Json::Array(vec![
+            text("Taxable capital gain"),
+            float(tax_cents as f64 / 100.0),
+        ]),
+        Json::Array(vec![
+            text("Exempt capital gain"),
+            float((gain_cents - tax_cents) as f64 / 100.0),
+        ]),
+    ])
+}
+
+fn mr_refusal_cases() -> Vec<Case> {
+    vec![
+        case(
+            "main_residence_cgt_refuses_ex72_80_boundary",
+            "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,7,1),400000,,,HSTACK(DATE(2020,7,1),DATE(2026,7,1),TRUE,TRUE))",
+            one(text(NUM)),
+        ),
+        case(
+            "main_residence_cgt_refuses_leap_boundary",
+            "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,3,1),TRUE,TRUE))",
+            one(text(NUM)),
+        ),
+        case(
+            "main_residence_cgt_refuses_s118_190_3",
+            "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2020,1,1),DATE(2024,12,31),FALSE,TRUE),0.25,DATE(2021,1,1),DATE(2023,12,31))",
+            one(text(NUM)),
+        ),
+        case(
+            "main_residence_cgt_refuses_1996_08_20",
+            "=oz.MainResidenceCGTλ(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1996,8,20),DATE(2005,12,31),TRUE,TRUE))",
+            one(text(NUM)),
+        ),
+        case(
+            "main_residence_cgt_refuses_bad_flag",
+            "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),\"Yes\",TRUE))",
+            one(text(VALUE)),
+        ),
+        case(
+            "main_residence_cgt_propagates_na",
+            "=oz.MainResidenceCGTλ(#N/A,DATE(2026,6,30),400000)",
+            one(text(NA)),
+        ),
+    ]
+}
+
+fn mr_absence_cases() -> Vec<Case> {
+    vec![
+        case(
+            "main_residence_cgt_full_exemption",
+            "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000)",
+            mr_expected(&MrSpec {
+                acquired: date(2018, 7, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 40_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[],
+                part: None,
+            }),
+        ),
+        case(
+            "main_residence_cgt_within_six_years",
+            "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),TRUE,TRUE))",
+            mr_expected(&MrSpec {
+                acquired: date(2018, 7, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 40_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[(date(2021, 7, 1), date(2026, 6, 30), true, true)],
+                part: None,
+            }),
+        ),
+        case(
+            "main_residence_cgt_capped_with_s118_192",
+            "=oz.MainResidenceCGTλ(DATE(2015,7,1),DATE(2026,6,30),500000,,,HSTACK(DATE(2018,7,1),DATE(2026,6,30),TRUE,TRUE))",
+            mr_expected(&MrSpec {
+                acquired: date(2015, 7, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 50_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[(date(2018, 7, 1), date(2026, 6, 30), true, true)],
+                part: None,
+            }),
+        ),
+    ]
+}
+
+fn mr_clock_cases() -> Vec<Case> {
+    vec![
+        case(
+            "main_residence_cgt_return_resets_clock",
+            "=oz.MainResidenceCGTλ(DATE(2012,1,1),DATE(2026,6,30),600000,,,VSTACK(HSTACK(DATE(2014,1,1),DATE(2018,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2024,12,31),TRUE,TRUE)))",
+            mr_expected(&MrSpec {
+                acquired: date(2012, 1, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 60_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[
+                    (date(2014, 1, 1), date(2018, 12, 31), true, true),
+                    (date(2020, 1, 1), date(2024, 12, 31), true, true),
+                ],
+                part: None,
+            }),
+        ),
+        case(
+            "main_residence_cgt_contiguous_merge",
+            "=oz.MainResidenceCGTλ(DATE(2014,1,1),DATE(2026,6,30),450000,,,VSTACK(HSTACK(DATE(2016,1,1),DATE(2019,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2020,12,31),FALSE,TRUE),HSTACK(DATE(2021,1,1),DATE(2023,12,31),TRUE,TRUE)))",
+            mr_expected(&MrSpec {
+                acquired: date(2014, 1, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 45_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[
+                    (date(2016, 1, 1), date(2019, 12, 31), true, true),
+                    (date(2020, 1, 1), date(2020, 12, 31), false, true),
+                    (date(2021, 1, 1), date(2023, 12, 31), true, true),
+                ],
+                part: None,
+            }),
+        ),
+    ]
+}
+
+fn mr_part_use_cases() -> Vec<Case> {
+    vec![
+        case(
+            "main_residence_cgt_part_income_use",
+            "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,,,,0.2,DATE(2021,7,1),DATE(2026,6,30))",
+            mr_expected(&MrSpec {
+                acquired: date(2018, 1, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 40_000_000,
+                moved_in: None,
+                practicable: true,
+                absences: &[],
+                part: Some((2000, date(2021, 7, 1), date(2026, 6, 30))),
+            }),
+        ),
+        case(
+            "main_residence_cgt_late_move_in_blocks_192",
+            "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,DATE(2019,1,1),FALSE,HSTACK(DATE(2022,1,1),DATE(2026,6,30),TRUE,FALSE))",
+            mr_expected(&MrSpec {
+                acquired: date(2018, 1, 1),
+                sold: date(2026, 6, 30),
+                gain_cents: 40_000_000,
+                moved_in: Some(date(2019, 1, 1)),
+                practicable: false,
+                absences: &[(date(2022, 1, 1), date(2026, 6, 30), true, false)],
+                part: None,
+            }),
+        ),
+    ]
+}
+
+fn main_residence_cgt_cases() -> Vec<Case> {
+    [
+        mr_absence_cases(),
+        mr_clock_cases(),
+        mr_part_use_cases(),
+        mr_refusal_cases(),
+    ]
+    .concat()
+}
+
 fn cases() -> Vec<Case> {
     let periods = [
         variance_cases(),
@@ -2280,6 +2596,7 @@ fn cases() -> Vec<Case> {
         income_test_cases(),
         pcg_cases(),
         psi_results_test_cases(),
+        main_residence_cgt_cases(),
     ]
     .concat()
 }

@@ -124,6 +124,7 @@ oz.LeaseScheduleλ,Financial,,"LeaseScheduleλ(Payments, Rate, [InAdvance])","Un
 oz.LevelPaymentλ,Financial,,"LevelPaymentλ(Principal, Rates, [Balloon])","The level payment at the end of each period that repays a loan over a row of period rates, which may differ from period to period"
 oz.LowValuePoolλ,Financial,,"LowValuePoolλ(OpeningBalance, LowCostAssets, [LowValueAssets], [TerminationValues])","Low-value pool roll-forward under ITAA 1997 s 40-440 and s 40-445, one income year in each column, unrounded"
 oz.LumpSumArrearsOffsetλ,Financial,,"LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes, [NormalTaxableIncome], [AccrualNormalIncomes])","Tax offset for lump sum payments in arrears, ITAA 1936 ss 159ZR to 159ZRD, for a resident individual's income year of receipt from 2012-13 to 2026-27, unrounded"
+oz.MainResidenceCGTλ,Financial,,"MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])","Main residence CGT exemption and apportionment under ITAA 1997 Subdivision 118-B (6-year absence, part income use and s 118-192)"
 oz.MarginSchemeGSTλ,Financial,,"MarginSchemeGSTλ(Consideration, MarginBase)","GST on a taxable supply of real property under the margin scheme, GST Act s 75-10, unrounded"
 oz.MaxColsUλ,Utilities,nabla.u.MaxColsλ,MaxColsUλ( Array),Get the maximum for each Column
 oz.MaxColsλ,Essentials,nabla.e.MaxColsλ,MaxColsλ( Array),Get the maximum for each Column

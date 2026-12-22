@@ -1693,6 +1693,35 @@ Near 'PSIResultsTest refuses negative amount with #NUM!' "ERROR.TYPE($psi(-1, TR
 Near 'PSIResultsTest refuses nil total when all amounts known with #NUM!' "ERROR.TYPE($psi({0;0}, {TRUE;TRUE}, {TRUE;TRUE}, {TRUE;TRUE}))" '6'
 Near 'PSIResultsTest refuses amount >= 1E12 with #NUM!' "ERROR.TYPE($psi(1E12, TRUE, TRUE, TRUE))" '6'
 
+# --- Main residence CGT exemption and partial apportionment (ITAA 1997 Subdiv 118-B,
+# ss 118-110, 118-135, 118-145, 118-185, 118-190 and 118-192; ATO CGT guide ex 64, 72 and 80).
+$mr = "oz.MainResidenceCGT$L"
+Near 'MainResidenceCGT: full main residence exempts entire gain' "LET(r,$mr(DATE(2018,7,1),DATE(2026,6,30),400000),ABS(INDEX(r,2,2)-2922)+ABS(INDEX(r,4,2))+ABS(INDEX(r,10,2))+ABS(INDEX(r,11,2)-400000))" '0'
+Same 'MainResidenceCGT: full main residence notes no absences and no s 118-192 reset' "LET(r,$mr(DATE(2018,7,1),DATE(2026,6,30),400000),INDEX(r,6,2)&`"|`"&INDEX(r,7,2))" 'Not applicable|No absences'
+Near 'MainResidenceCGT: 5-year rented chosen absence fully exempt without s 118-192 reset' "LET(r,$mr(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),TRUE,TRUE)),ABS(INDEX(r,2,2)-2922)+ABS(INDEX(r,4,2))+ABS(INDEX(r,10,2))+ABS(INDEX(r,11,2)-400000))" '0'
+Same 'MainResidenceCGT: 5-year rented chosen absence reports Not applicable and Not capped' "LET(r,$mr(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),TRUE,TRUE)),INDEX(r,6,2)&`"|`"&INDEX(r,7,2))" 'Not applicable|Not capped'
+Near 'MainResidenceCGT: 1 day before 6-year boundary (2020-07-01..2026-06-30) is fully exempt' "INDEX($mr(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2020,7,1),DATE(2026,6,30),TRUE,TRUE)),10,2)" '0'
+Near 'MainResidenceCGT: exact 6-year boundary (ATO ex 72 vs 80) refused with #NUM!' "ERROR.TYPE($mr(DATE(2018,7,1),DATE(2026,7,1),400000,,,HSTACK(DATE(2020,7,1),DATE(2026,7,1),TRUE,TRUE)))" '6'
+Near 'MainResidenceCGT: 8-year rented absence triggers s 118-192 reset and caps at 6 years' "LET(r,$mr(DATE(2015,7,1),DATE(2026,6,30),500000,,,HSTACK(DATE(2018,7,1),DATE(2026,6,30),TRUE,TRUE)),ABS(INDEX(r,2,2)-2922)+ABS(INDEX(r,4,2)-729)+ABS(INDEX(r,6,2)-DATE(2018,7,1))+ABS(INDEX(r,10,2)-124743.33)+ABS(INDEX(r,11,2)-375256.67))" '0'
+Same 'MainResidenceCGT: 8-year rented absence reports Capped (ATO ex 72)' "INDEX($mr(DATE(2015,7,1),DATE(2026,6,30),500000,,,HSTACK(DATE(2018,7,1),DATE(2026,6,30),TRUE,TRUE)),7,2)" 'Capped (ATO ex 72)'
+Near 'MainResidenceCGT: leap-day 29 Feb 2020 rented to 27 Feb 2026 is fully exempt' "INDEX($mr(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,2,27),TRUE,TRUE)),10,2)" '0'
+Near 'MainResidenceCGT: leap-day 29 Feb 2020 rented to 28 Feb 2026 refused with #NUM!' "ERROR.TYPE($mr(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,2,28),TRUE,TRUE)))" '6'
+Near 'MainResidenceCGT: leap-day 29 Feb 2020 rented to 1 Mar 2026 refused with #NUM!' "ERROR.TYPE($mr(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,3,1),TRUE,TRUE)))" '6'
+Near 'MainResidenceCGT: leap-day 29 Feb 2020 rented to 2 Mar 2026 caps at 2192 days with 2 non-main days' "LET(r,$mr(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,3,2),TRUE,TRUE)),ABS(INDEX(r,2,2)-2314)+ABS(INDEX(r,4,2)-2)+ABS(INDEX(r,6,2)-DATE(2020,2,29))+ABS(INDEX(r,10,2)-259.29))" '0'
+Near 'MainResidenceCGT: returning home resets 6-year clock across two 5-year rented absences' "INDEX($mr(DATE(2012,1,1),DATE(2026,6,30),600000,,,VSTACK(HSTACK(DATE(2014,1,1),DATE(2018,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2024,12,31),TRUE,TRUE))),10,2)" '0'
+Near 'MainResidenceCGT: contiguous rented+vacant+rented absence merges and caps at 6 years' "LET(r,$mr(DATE(2014,1,1),DATE(2026,6,30),450000,,,VSTACK(HSTACK(DATE(2016,1,1),DATE(2019,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2020,12,31),FALSE,TRUE),HSTACK(DATE(2021,1,1),DATE(2023,12,31),TRUE,TRUE))),ABS(INDEX(r,2,2)-3834)+ABS(INDEX(r,4,2)-363)+ABS(INDEX(r,6,2)-DATE(2016,1,1))+ABS(INDEX(r,10,2)-42605.63))" '0'
+Near 'MainResidenceCGT: 10-year unrented chosen absence is unlimited (s 118-145(3))' "INDEX($mr(DATE(2014,1,1),DATE(2026,6,30),500000,,,HSTACK(DATE(2016,1,1),DATE(2026,6,30),FALSE,TRUE)),10,2)" '0'
+Near 'MainResidenceCGT: late move-in not practicable (s 118-135) blocks s 118-192 reset' "LET(r,$mr(DATE(2018,1,1),DATE(2026,6,30),400000,DATE(2019,1,1),FALSE,HSTACK(DATE(2022,1,1),DATE(2026,6,30),TRUE,FALSE)),ABS(INDEX(r,2,2)-3103)+ABS(INDEX(r,4,2)-2007)+(INDEX(r,6,2)<>`"Not applicable`"))" '0'
+Near 'MainResidenceCGT: 20% part income use triggers s 118-190 and s 118-192 reset' "LET(r,$mr(DATE(2018,1,1),DATE(2026,6,30),400000,,,,0.2,DATE(2021,7,1),DATE(2026,6,30)),ABS(INDEX(r,2,2)-1826)+ABS(INDEX(r,5,2)-1826)+ABS(INDEX(r,6,2)-DATE(2021,7,1))+ABS(INDEX(r,10,2)-80000)+ABS(INDEX(r,11,2)-320000))" '0'
+Near 'MainResidenceCGT: part income use starting during chosen absence refused (s 118-190(3)) with #NUM!' "ERROR.TYPE($mr(DATE(2018,1,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2020,1,1),DATE(2024,12,31),FALSE,TRUE),0.25,DATE(2021,1,1),DATE(2023,12,31)))" '6'
+Near 'MainResidenceCGT: pre-20 Aug 1996 first income use does not trigger s 118-192' "LET(r,$mr(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1995,1,1),DATE(2005,12,31),TRUE,TRUE)),ABS(INDEX(r,2,2)-13330)+ABS(INDEX(r,4,2)-1825)+(INDEX(r,6,2)<>`"Not applicable`"))" '0'
+Near 'MainResidenceCGT: exact 20 Aug 1996 first income use refused with #NUM!' "ERROR.TYPE($mr(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1996,8,20),DATE(2005,12,31),TRUE,TRUE)))" '6'
+Near 'MainResidenceCGT: help table on omitted argument' "--ISNUMBER(SEARCH(`"118-192`",TEXTJOIN(`" `",TRUE,$mr())))" '1'
+Near 'MainResidenceCGT: propagates input error' "--ISNA($mr(NA(), DATE(2026,6,30), 400000))" '1'
+Near 'MainResidenceCGT: refuses bad absence flag with #VALUE!' "ERROR.TYPE($mr(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),`"Yes`",TRUE)))" '3'
+Near 'MainResidenceCGT: refuses negative gain with #NUM!' "ERROR.TYPE($mr(DATE(2018,7,1),DATE(2026,6,30),-1))" '6'
+Near 'MainResidenceCGT: refuses overlapping absences with #NUM!' "ERROR.TYPE($mr(DATE(2018,1,1),DATE(2026,6,30),400000,,,VSTACK(HSTACK(DATE(2020,1,1),DATE(2022,6,30),TRUE,TRUE),HSTACK(DATE(2022,6,30),DATE(2024,12,31),TRUE,TRUE))))" '6'
+
 # --- FBT gross-up (FBTAA s 5B(1B) and (1C), compilation 97; Fringe Benefits Tax Act 1986 s 6;
 # the ATO's FBT rates and thresholds page, read 22 November 2026). The ATO's published factors
 # and reportable example, then the cases of australian-accounting's fbt command, which uses
