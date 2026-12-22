@@ -12,6 +12,11 @@ the native Excel gates, ensure no user Excel process is running and do not close
 or attach to one. Follow the evidence, hash and Excel-version requirements in
 `RELEASING.md`.
 
+When adding a guide under `docs/`, link it from that folder’s `README.md`.
+Link each new folder’s index from its parent. Start at the
+[documentation index](docs/README.md) and follow the links to your guide.
+Run `release-policy check-docs-policy --repo .` to check the indexes and local links.
+
 Run the CI sequence exactly before submitting a change. The first 4 commands
 are the `lint` job; the next runs on Python 3.14 and 3.15; the rest are the
 `rust` job, which builds the native tools in `tools/ozzit` once and runs the

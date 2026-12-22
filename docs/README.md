@@ -1,0 +1,18 @@
+# Ozzit documentation
+
+- [Australian conventions](australian-modelling.md)
+- [13-week cash-flow forecast template](cash-flow-template.md)
+- [Comparing a modelling schedule with an accounting carrying amount](depreciation-comparison.md)
+- [Function guide](function-guide.md)
+- [Index factor and bullet loan](index-factor-and-bullet-loan.md)
+- [Level payment and average-balance corkscrew](level-payment-and-corkscrew-rate.md)
+- [Modelling conventions](modelling-conventions.md)
+- [Native GST screenshot, 6 September 2026](native-gst-capture.md)
+- [Practice calculator improvements](practice-improvements.md)
+- [Checking the cash-flow functions against pyxirr](pyxirr-comparison.md)
+- [Day-count comparison with QuantLib](quantlib-day-count-comparison.md)
+- [Ratio definitions](ratio-definitions.md)
+- [Rolling-sum benchmark, 8 September 2026](rolling-sum-benchmark.md)
+- [Valuation and sensitivity](valuation-and-sensitivity.md)
+- [Rebuild the tracked workbook](workbook-source.md)
+- [Getting started](workbook-use.md)
