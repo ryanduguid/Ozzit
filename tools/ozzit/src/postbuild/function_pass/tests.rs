@@ -281,11 +281,11 @@ fn cgt_parcels_pass_reproduces_the_published_financial_module() {
 
 #[test]
 fn income_tax_pass_reproduces_the_published_financial_module() {
-    // ProfitAllocationλ follows IncomeTaxλ, PSIResultsTestλ follows ProfitAllocationλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
+    // MainResidenceCGTλ sits between NetCapitalGainλ and INCOME TAX, ProfitAllocationλ follows IncomeTaxλ, PSIResultsTestλ follows ProfitAllocationλ, IndividualTaxTotalλ calls IncomeTaxλ, and SPECS[30] calls IndividualTaxTotalλ.
     reproduces_the_module_before(
         &SPECS[8],
         "Financial",
-        &[&SPECS[22], &SPECS[27], &SPECS[30], &SPECS[31]],
+        &[&SPECS[22], &SPECS[27], &SPECS[30], &SPECS[31], &SPECS[32]],
     );
 }
 

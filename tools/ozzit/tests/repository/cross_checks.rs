@@ -2497,7 +2497,7 @@ fn mr_absence_cases() -> Vec<Case> {
     ]
 }
 
-fn mr_apportionment_cases() -> Vec<Case> {
+fn mr_clock_cases() -> Vec<Case> {
     vec![
         case(
             "main_residence_cgt_return_resets_clock",
@@ -2532,6 +2532,11 @@ fn mr_apportionment_cases() -> Vec<Case> {
                 part: None,
             }),
         ),
+    ]
+}
+
+fn mr_part_use_cases() -> Vec<Case> {
+    vec![
         case(
             "main_residence_cgt_part_income_use",
             "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,,,,0.2,DATE(2021,7,1),DATE(2026,6,30))",
@@ -2564,7 +2569,8 @@ fn mr_apportionment_cases() -> Vec<Case> {
 fn main_residence_cgt_cases() -> Vec<Case> {
     [
         mr_absence_cases(),
-        mr_apportionment_cases(),
+        mr_clock_cases(),
+        mr_part_use_cases(),
         mr_refusal_cases(),
     ]
     .concat()
