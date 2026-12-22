@@ -97,6 +97,7 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
                                            "CAPITAL GAINS      →¶" &
                                            "CGTParcelsλ        →Capital gain or loss on each parcel sold, first in first out, with the 12-month test¶" &
                                            "NetCapitalGainλ    →Net capital gain after capital losses and the CGT discount, 2025-26 or 2026-27¶" &
+                                           "MainResidenceCGTλ  →Main residence CGT exemption and apportionment (ITAA 1997 Subdiv 118-B: 6-year absence, s 118-190, s 118-192)¶" &
                                            "→¶" &
                                            "INCOME TAX         →¶" &
                                            "IncomeTaxλ         →Tax on taxable income at the general rates, 2024-25 to 2027-28, before Medicare levy and offsets¶" &
@@ -168,6 +169,132 @@ AboutFinancialMoreλ = TRIM(TEXTSPLIT(
     "PeriodStartλ→Determine when a period containing a date of interest starts.¶" & 
     "PeriodDiffλ→Determine the number of periods between two dates.",
     "→","¶"
+    )
+);
+
+
+
+
+/*  FUNCTION NAME:  MainResidenceCGTλ
+    DESCRIPTION:*//**Main residence CGT exemption and apportionment under ITAA 1997 Subdivision 118-B (6-year absence, part income use and s 118-192)*/
+/*  SOURCE:         Income Tax Assessment Act 1997, Subdivision 118-B, ss 118-110, 118-135, 118-145, 118-185, 118-190 and 118-192,
+                    Compilation No. 264 (21 May 2026), read 22 December 2026:
+                    https://www.legislation.gov.au/C2004A05138/latest/text
+                    ATO Guide to capital gains tax 2026 (examples 64, 72 and 80), read 22 December 2026:
+                    https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/property-and-capital-gains-tax/your-main-residence-home
+                    Ownership runs settlement-to-settlement inclusive. Contiguous absence rows merge under
+                    s 118-145(2); returning home resets the 6-year clock. Because ATO examples 72 and 80
+                    count the 6-year rented limit 1 day apart, a rented absence ending on the exact boundary
+                    day (or on 28 February or 1 March from 29 February) is refused with #NUM!.
+                    First use to produce income on 20 August 1996 (s 118-192 7.30 pm cutover) and part
+                    income use beginning during a chosen absence (s 118-190(3)) are also refused with #NUM!.
+*/
+MainResidenceCGTλ = LAMBDA(
+//  Parameter Declaration
+    [Acquired],
+    [Sold],
+    [Gain],
+    [MovedIn],
+    [Practicable],
+    [Absences],
+    [PartPct],
+    [PartFrom],
+    [PartTo],
+    LET(
+    //  Help
+        Help,   TRIM(TEXTSPLIT(
+                    "FUNCTION:→MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])¶" &
+                    "DESCRIPTION:→Main residence CGT exemption and apportionment (ITAA 1997 Subdiv 118-B).¶" &
+                    "NOTES!→ss 118-110, 118-135, 118-145 (6-yr rented / unlimited unrented), 118-185, 118-190, 118-192 (after 20 Aug 1996; pass reset-cost Gain). Refuses (#NUM!) ATO ex 72/80 boundary, 20 Aug 1996 and s 118-190(3). Excludes >2 ha, non-residents, spouse/estate rules, losses and discount.¶" &
+                    "WEBPAGE:→https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
+                    "VERSION:→22 Dec 2026¶" &
+                    "PARAMETERS:→¶" &
+                    "Acquired→(Required) Purchase settlement date.¶" &
+                    "Sold→(Required) Sale settlement date (>= Acquired, <= 36,600 d).¶" &
+                    "Gain→(Required) Gross gain AUD (0 to <10^12).¶" &
+                    "MovedIn→(Optional) Move-in date (default Acquired).¶" &
+                    "Practicable→(Optional) As soon as practicable (default TRUE).¶" &
+                    "Absences→(Optional) 4-col {From,To,Rented,Choose}.¶" &
+                    "PartPct→(Optional) Income floor share (0-1, default 0).¶" &
+                    "PartFrom→(Optional) Part-use start (if PartPct > 0).¶" &
+                    "PartTo→(Optional) Part-use end (if PartPct > 0).¶" &
+                    "EXAMPLES:→¶" &
+                    "→Formula (oz is the module name)¶" &
+                    "→=TAKE(oz.MainResidenceCGTλ(DATE(2018,7,1), DATE(2026,6,30), 400000, , , HSTACK(DATE(2021,7,1), DATE(2026,6,30), TRUE, TRUE)), -1, -1)¶" &
+                    "→Result¶" &
+                    "→400000",
+                    "→", "¶"
+                )),
+    //  Check inputs
+        H,      OR(ISOMITTED(Acquired), ISOMITTED(Sold), ISOMITTED(Gain)),
+        V,      LAMBDA(x, IF(ISOMITTED(x), 0, TOCOL(x))),
+        Al,     VSTACK(V(Acquired), V(Sold), V(Gain), V(MovedIn), V(Practicable), V(Absences), V(PartPct), V(PartFrom), V(PartTo)),
+        Er,     OR(ISERROR(Al)),
+        O,      LAMBDA(x, IFERROR(AND(ROWS(x)=1, COLUMNS(x)=1), FALSE)),
+        B,      LAMBDA(x, IF(ISOMITTED(x), TRUE, IFERROR(AND(O(x), ISBLANK(x)), FALSE))),
+        Ds,     LAMBDA(c, AND(ISNUMBER(c), INT(c)=c, c>=1, c<=2958465)),
+        D,      LAMBDA(x, IFERROR(AND(O(x), Ds(x)), FALSE)),
+        F,      LAMBDA(c, IF(ISLOGICAL(c), --c, IF(ISNUMBER(c), IF(c=1, 1, IF(c=0, 0, 9)), 9))),
+        S,      IF(D(Acquired), Acquired, -1),
+        E,      IF(D(Sold), Sold, -1),
+        M,      IF(B(MovedIn), S, IF(D(MovedIn), MovedIn, -1)),
+        PV,     IF(B(Practicable), 1, IF(O(Practicable), F(Practicable), 9)),
+        Pc,     IF(B(PartPct), 0, IF(O(PartPct), IF(ISNUMBER(PartPct), PartPct, -9), -9)),
+        Bp,     IF(AND(Pc>0, Pc<=1), ROUND(Pc*10000, 0), 0),
+        PF,     IF(Bp>0, IF(D(PartFrom), PartFrom, -1), E+1),
+        PE,     IF(Bp>0, IF(D(PartTo), PartTo, -1), E),
+        AB,     B(Absences),
+        AU,     AND(NOT(AB), IFERROR(AND(ROWS(Absences)>=1, COLUMNS(Absences)=4), FALSE)),
+        X,      LAMBDA(k, IF(AU, INDEX(Absences, , k), {0})),
+        AF,     X(1),
+        AT,     IF(AU, INDEX(Absences, , 2), {-1}),
+        AR,     F(X(3)),
+        AC,     F(X(4)),
+        NR,     IF(AU, ROWS(Absences), 0),
+        VT,     AND(S>0, E>0, O(Gain), ISNUMBER(Gain), M>0, PV<>9, Pc<>-9, IF(Bp>0, AND(PF>0, PE>0), TRUE), OR(AB, AND(AU, Ds(AF), Ds(AT), AND(AR<>9), AND(AC<>9)))),
+        VR,     IF(VT, AND(E>=S, E-S+1<=36600, Gain>=0, Gain<1E12, M>=S, M<=E, Pc>=0, Pc<=1, IF(Bp>0, AND(PF>=S, PE<=E, PE>=PF), TRUE), OR(AB, AND(AND(AF>M), AND(AT<=E), AND(AT>=AF), IF(NR<=1, TRUE, AND(DROP(AF, 1)>DROP(AT, -1)))))), FALSE),
+        Ok,     AND(NOT(H), NOT(Er), VR),
+    //  Procedure - ITAA 1997 ss 118-135, 118-145, 118-185, 118-190 and 118-192
+        Rs,     IF(AND(Ok, NR>0),
+                    LET(
+                        pF, VSTACK(AF, -9), pT, VSTACK(AT, -9), pR, VSTACK(AR, 0), pC, VSTACK(AC, 1),
+                        REDUCE({-9,-1,0,0,0,0,0}, SEQUENCE(NR+1), LAMBDA(a, i, LET(
+                            s, TAKE(a, 1), q, INDEX(s, 2), u, INDEX(s, 3), v, INDEX(s, 5),
+                            f, INDEX(pF, i), t, INDEX(pT, i), h, INDEX(pC, i),
+                            g, f=INDEX(s, 1)+1, l, IF(g, q, -1), n, t-f+1, r, (h=1)*(INDEX(pR, i)=1), w, r*(l<0),
+                            y, IF(w, EDATE(f, 72)-f+1, IF(g, u, 0)),
+                            z, IF(r, MIN(IF(w, y, l), n), 0),
+                            k, (NOT(g))*(q>=0),
+                            b, HSTACK(t, IF(r, IF(w, y, l)-z, l), y, IF(w, (MONTH(f)=2)*(DAY(f)=29), IF(g, INDEX(s, 4), 0)), IF(r, IF(w, 0, IF(g, v, 0))+n, IF(g, v, 0)), MAX(INDEX(s, 6), k*(v>=u)*(v<=u+INDEX(s, 4))), MAX(INDEX(s, 7), k*(v>u))),
+                            d, HSTACK(IF(h=0, f, IF(r*(z<n), f+z, 0)), IF(h=0, t, IF(r*(z<n), t, -1)), 0, 0, 0, 0, 0),
+                            IF(i>NR, VSTACK(b, DROP(a, 1)), IF(i=1, VSTACK(b, d), VSTACK(b, DROP(a, 1), d)))
+                        )))
+                    ),
+                    {-9,-1,0,0,0,0,0;0,-1,0,0,0,0,0}
+                ),
+        St,     TAKE(Rs, 1),
+        Tb,     DROP(Rs, 1),
+        T1,     INDEX(Tb, , 1),
+        T2,     INDEX(Tb, , 2),
+        NF,     VSTACK(IF((PV=0)*(M>S), S, 0), T1),
+        NT,     VSTACK(IF((PV=0)*(M>S), M-1, -1), T2),
+        FI,     MIN(MIN(IF(AR=1, AF, 9E6)), IF(Bp>0, PF, 9E6)),
+        El,     AND(OR(Bp>0, SUM((AR=1)*(T1<=T2))>0), FI<9E6, FI>S, SUM((NF<=NT)*(NF<FI))=0),
+        R9,     AND(El, FI>DATE(1996, 8, 20)),
+        ES,     IF(R9, FI, S),
+        Ov,     LAMBDA(a, b, c, d, LET(lo, IF(a>c, a, c), hi, IF(b<d, b, d), IF(hi>=lo, hi-lo+1, 0))),
+        OD,     IF(Ok, E-ES+1, 1),
+        NM,     SUM(Ov(NF, NT, ES, E)),
+        PD,     IF(Bp>0, Ov(PF, PE, ES, E) - SUM(Ov(IF(NF>ES, NF, ES), NT, PF, PE)), 0),
+        TS,     (NM*10000 + PD*Bp)/(OD*10000),
+        GC,     IF(Ok, ROUND(Gain*100, 0), 0),
+        TC,     IF(TS=0, 0, IF(TS=1, GC, ROUND(GC*TS, 0))),
+        Result, HSTACK(
+                    {"Item";"Ownership days";"Main residence days";"Non-main residence days";"Part income-use days";"s 118-192 reset date";"Absence 6-year cap";"Taxable share";"Exempt share";"Taxable capital gain";"Exempt capital gain"},
+                    VSTACK("Value", OD, OD-NM, NM, PD, IF(R9, FI, "Not applicable"), IF(NR=0, "No absences", IF(INDEX(St, 7)=1, "Capped (ATO ex 72)", "Not capped")), TS, 1-TS, TC/100, (GC-TC)/100)
+                ),
+        Return, IF(H, 2, IF(Er, 3, IF(NOT(VT), 4, IF(OR(NOT(VR), INDEX(St, 6)=1, IF(Bp>0, SUM((AC=1)*(PF>=AF)*(PF<=AT)*(1-(PF>=T1)*(PF<=T2)))>0, FALSE), AND(El, FI=DATE(1996, 8, 20))), 5, 1)))),
+        CHOOSE(Return, Result, Help, XLOOKUP(TRUE, ISERROR(Al), Al), #VALUE!, #NUM!)
     )
 );
 

@@ -72,6 +72,7 @@ tools/ozzit/target/release/ozzit super_catch_up ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cpi_inflation ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit commercial_fbt_packaging ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit psi_results_test ozzit.xlsx src functions.csv
+tools/ozzit/target/release/ozzit main_residence_cgt ozzit.xlsx src functions.csv
 tools/ozzit/target/release/ozzit cover_label ozzit.xlsx
 tools/ozzit/target/release/ozzit compile_sources ozzit.xlsx src --index=functions.csv
 tools/ozzit/target/release/ozzit build_module src oz.txt

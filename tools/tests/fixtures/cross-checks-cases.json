@@ -6065,5 +6065,409 @@
         "#ERR:-2146826246"
       ]
     ]
+  },
+  {
+    "id": "main_residence_cgt_full_exemption",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000)",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        2922.0
+      ],
+      [
+        "Main residence days",
+        2922.0
+      ],
+      [
+        "Non-main residence days",
+        0.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        "Not applicable"
+      ],
+      [
+        "Absence 6-year cap",
+        "No absences"
+      ],
+      [
+        "Taxable share",
+        0.0
+      ],
+      [
+        "Exempt share",
+        1.0
+      ],
+      [
+        "Taxable capital gain",
+        0.0
+      ],
+      [
+        "Exempt capital gain",
+        400000.0
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_within_six_years",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),TRUE,TRUE))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        2922.0
+      ],
+      [
+        "Main residence days",
+        2922.0
+      ],
+      [
+        "Non-main residence days",
+        0.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        "Not applicable"
+      ],
+      [
+        "Absence 6-year cap",
+        "Not capped"
+      ],
+      [
+        "Taxable share",
+        0.0
+      ],
+      [
+        "Exempt share",
+        1.0
+      ],
+      [
+        "Taxable capital gain",
+        0.0
+      ],
+      [
+        "Exempt capital gain",
+        400000.0
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_capped_with_s118_192",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2015,7,1),DATE(2026,6,30),500000,,,HSTACK(DATE(2018,7,1),DATE(2026,6,30),TRUE,TRUE))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        2922.0
+      ],
+      [
+        "Main residence days",
+        2193.0
+      ],
+      [
+        "Non-main residence days",
+        729.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        43282.0
+      ],
+      [
+        "Absence 6-year cap",
+        "Capped (ATO ex 72)"
+      ],
+      [
+        "Taxable share",
+        0.24948665297741274
+      ],
+      [
+        "Exempt share",
+        0.7505133470225873
+      ],
+      [
+        "Taxable capital gain",
+        124743.33
+      ],
+      [
+        "Exempt capital gain",
+        375256.67
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_return_resets_clock",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2012,1,1),DATE(2026,6,30),600000,,,VSTACK(HSTACK(DATE(2014,1,1),DATE(2018,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2024,12,31),TRUE,TRUE)))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        5295.0
+      ],
+      [
+        "Main residence days",
+        5295.0
+      ],
+      [
+        "Non-main residence days",
+        0.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        "Not applicable"
+      ],
+      [
+        "Absence 6-year cap",
+        "Not capped"
+      ],
+      [
+        "Taxable share",
+        0.0
+      ],
+      [
+        "Exempt share",
+        1.0
+      ],
+      [
+        "Taxable capital gain",
+        0.0
+      ],
+      [
+        "Exempt capital gain",
+        600000.0
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_contiguous_merge",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2014,1,1),DATE(2026,6,30),450000,,,VSTACK(HSTACK(DATE(2016,1,1),DATE(2019,12,31),TRUE,TRUE),HSTACK(DATE(2020,1,1),DATE(2020,12,31),FALSE,TRUE),HSTACK(DATE(2021,1,1),DATE(2023,12,31),TRUE,TRUE)))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        3834.0
+      ],
+      [
+        "Main residence days",
+        3471.0
+      ],
+      [
+        "Non-main residence days",
+        363.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        42370.0
+      ],
+      [
+        "Absence 6-year cap",
+        "Capped (ATO ex 72)"
+      ],
+      [
+        "Taxable share",
+        0.09467918622848201
+      ],
+      [
+        "Exempt share",
+        0.905320813771518
+      ],
+      [
+        "Taxable capital gain",
+        42605.63
+      ],
+      [
+        "Exempt capital gain",
+        407394.37
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_part_income_use",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,,,,0.2,DATE(2021,7,1),DATE(2026,6,30))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        1826.0
+      ],
+      [
+        "Main residence days",
+        1826.0
+      ],
+      [
+        "Non-main residence days",
+        0.0
+      ],
+      [
+        "Part income-use days",
+        1826.0
+      ],
+      [
+        "s 118-192 reset date",
+        44378.0
+      ],
+      [
+        "Absence 6-year cap",
+        "No absences"
+      ],
+      [
+        "Taxable share",
+        0.2
+      ],
+      [
+        "Exempt share",
+        0.8
+      ],
+      [
+        "Taxable capital gain",
+        80000.0
+      ],
+      [
+        "Exempt capital gain",
+        320000.0
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_late_move_in_blocks_192",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,DATE(2019,1,1),FALSE,HSTACK(DATE(2022,1,1),DATE(2026,6,30),TRUE,FALSE))",
+    "expected": [
+      [
+        "Item",
+        "Value"
+      ],
+      [
+        "Ownership days",
+        3103.0
+      ],
+      [
+        "Main residence days",
+        1096.0
+      ],
+      [
+        "Non-main residence days",
+        2007.0
+      ],
+      [
+        "Part income-use days",
+        0.0
+      ],
+      [
+        "s 118-192 reset date",
+        "Not applicable"
+      ],
+      [
+        "Absence 6-year cap",
+        "Not capped"
+      ],
+      [
+        "Taxable share",
+        0.646793425717048
+      ],
+      [
+        "Exempt share",
+        0.353206574282952
+      ],
+      [
+        "Taxable capital gain",
+        258717.37
+      ],
+      [
+        "Exempt capital gain",
+        141282.63
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_refuses_ex72_80_boundary",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,7,1),400000,,,HSTACK(DATE(2020,7,1),DATE(2026,7,1),TRUE,TRUE))",
+    "expected": [
+      [
+        "#ERR:-2146826252"
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_refuses_leap_boundary",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),300000,,,HSTACK(DATE(2020,2,29),DATE(2026,3,1),TRUE,TRUE))",
+    "expected": [
+      [
+        "#ERR:-2146826252"
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_refuses_s118_190_3",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,1,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2020,1,1),DATE(2024,12,31),FALSE,TRUE),0.25,DATE(2021,1,1),DATE(2023,12,31))",
+    "expected": [
+      [
+        "#ERR:-2146826252"
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_refuses_1996_08_20",
+    "formula": "=oz.MainResidenceCGTλ(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1996,8,20),DATE(2005,12,31),TRUE,TRUE))",
+    "expected": [
+      [
+        "#ERR:-2146826252"
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_refuses_bad_flag",
+    "formula": "=oz.MainResidenceCGTλ(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),\"Yes\",TRUE))",
+    "expected": [
+      [
+        "#ERR:-2146826273"
+      ]
+    ]
+  },
+  {
+    "id": "main_residence_cgt_propagates_na",
+    "formula": "=oz.MainResidenceCGTλ(#N/A,DATE(2026,6,30),400000)",
+    "expected": [
+      [
+        "#ERR:-2146826246"
+      ]
+    ]
   }
 ]

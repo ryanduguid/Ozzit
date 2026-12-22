@@ -69,7 +69,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 32] = [
+const SPECS: [Spec; 33] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -193,6 +193,11 @@ const SPECS: [Spec; 32] = [
         "psi_results_test",
         "personal services income results test function",
         "PSI results test"
+    ),
+    added!(
+        "main_residence_cgt",
+        "main residence CGT exemption function",
+        "main residence CGT"
     ),
 ];
 
