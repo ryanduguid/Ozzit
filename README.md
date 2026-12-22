@@ -95,7 +95,8 @@ check above used a different workbook file.
 An Ozzit user does not need all 199 functions. Start with the task you need to complete.
 For an individual's tax, start with `oz.IndividualTaxTotalλ` (from v3.14.0). It returns
 income tax at the general rates, the 2% Medicare levy, the Medicare levy surcharge and
-any compulsory study and training loan repayment, each on its own row, then the total.
+any compulsory study and training loan repayment, each on its own row, then the total
+before tax offsets.
 
 The example below is synthetic, and the reviewer decides residency, cover and
 whether a study loan applies.
