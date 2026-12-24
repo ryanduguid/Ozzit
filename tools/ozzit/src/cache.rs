@@ -517,8 +517,8 @@ pub fn run_process(
 /// The repository holding `script`: beside the executable or in one of its
 /// ancestors, falling back to the working directory.
 pub fn repository_root(script: &str) -> PathBuf {
-    // The path only locates the checkout; the result must contain `script`
-    // before it is used, and nothing is executed from it.
+    // The path only locates the checkout. `verify` and `refresh::command` run the
+    // script found this way; the fallback is not checked to hold it.
     // nosemgrep: rust.lang.security.current-exe.current-exe
     std::env::current_exe()
         .ok()
