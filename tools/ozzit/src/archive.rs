@@ -12,6 +12,8 @@ use std::{
 };
 pub type Parts = IndexMap<String, Vec<u8>>;
 pub const BOOK: &str = "xl/workbook.xml";
+/// The most data an archive's members may declare in total, once unpacked.
+const MAX_UNPACKED: u64 = 1 << 30;
 
 /// The open file, read at explicit offsets, as Python's `ZipFile` reads its one
 /// file object.
@@ -102,6 +104,11 @@ pub fn open_zip(path: &Path) -> Result<ZipReader> {
     let concat = start - i128::from(offset);
     let directory = file.bytes_at(start as u64, size)?;
     let mut members = read_directory(&directory, size, concat)?;
+    // `contents` inflates no more than a member declares, so this bounds every reader.
+    let unpacked = members.iter().map(|m| m.size).fold(0, u64::saturating_add);
+    if unpacked > MAX_UNPACKED {
+        return Err("ZIP members declare more than 1 GiB of data".into());
+    }
     // Each record's data ends at the next local header.
     let mut order = (0..members.len()).collect::<Vec<_>>();
     order.sort_by_key(|&i| members[i].offset);

@@ -224,6 +224,31 @@ fn unsupported_methods_and_short_data_are_refused() {
 }
 
 #[test]
+fn members_declaring_more_than_a_gibibyte_in_total_are_refused() {
+    const GIB: u32 = 1 << 30;
+    let too_large = || refused("ZIP members declare more than 1 GiB of data");
+    let declaring = |size: u32| {
+        stored(0, b"", |record| {
+            record[24..28].copy_from_slice(&size.to_le_bytes())
+        })
+    };
+    assert_eq!(read(&declaring(2 * GIB)), too_large());
+    assert_eq!(read(&declaring(GIB + 1)), too_large());
+    // The limit itself passes, to the check of the data against its declared size.
+    assert_eq!(
+        read(&declaring(GIB)),
+        refused("'a.xml' ended before its size")
+    );
+    // The sizes are added up, and a sum past 64 bits is still refused.
+    let zip64 = extra(1, &u64::MAX.to_le_bytes());
+    for (size, extra) in [(GIB, b"".as_slice()), (u32::MAX, zip64.as_slice())] {
+        let record = |name| central(name, 0, 0, 0, (4, size), 0, extra);
+        let directory = [record(b"a.xml"), record(b"b.xml")].concat();
+        assert_eq!(read(&end_of(b"", &directory, 2)), too_large());
+    }
+}
+
+#[test]
 fn the_writer_refuses_more_members_than_its_classic_directory_holds() {
     let parts = (0..=65_535)
         .map(|n| (format!("{n}.xml"), vec![]))
