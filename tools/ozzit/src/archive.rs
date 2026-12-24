@@ -104,8 +104,12 @@ pub fn open_zip(path: &Path) -> Result<ZipReader> {
     let concat = start - i128::from(offset);
     let directory = file.bytes_at(start as u64, size)?;
     let mut members = read_directory(&directory, size, concat)?;
-    // `contents` inflates no more than a member declares, so this bounds every reader.
-    let unpacked = members.iter().map(|m| m.size).fold(0, u64::saturating_add);
+    // `contents` reads a member's stored bytes and inflates no more than it declares,
+    // so the larger of the 2 sizes bounds every reader, even when records share data.
+    let unpacked = members
+        .iter()
+        .map(|m| m.size.max(m.compressed))
+        .fold(0, u64::saturating_add);
     if unpacked > MAX_UNPACKED {
         return Err("ZIP members declare more than 1 GiB of data".into());
     }

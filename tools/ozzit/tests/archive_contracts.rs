@@ -241,8 +241,13 @@ fn members_declaring_more_than_a_gibibyte_in_total_are_refused() {
     );
     // The sizes are added up, and a sum past 64 bits is still refused.
     let zip64 = extra(1, &u64::MAX.to_le_bytes());
-    for (size, extra) in [(GIB, b"".as_slice()), (u32::MAX, zip64.as_slice())] {
-        let record = |name| central(name, 0, 0, 0, (4, size), 0, extra);
+    // Stored data counts too, as records that declare no size can share it.
+    for (sizes, extra) in [
+        ((4, GIB), b"".as_slice()),
+        ((GIB, 0), b"".as_slice()),
+        ((4, u32::MAX), zip64.as_slice()),
+    ] {
+        let record = |name| central(name, 0, 0, 0, sizes, 0, extra);
         let directory = [record(b"a.xml"), record(b"b.xml")].concat();
         assert_eq!(read(&end_of(b"", &directory, 2)), too_large());
     }
