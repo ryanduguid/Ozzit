@@ -26,17 +26,8 @@ fn compact(text: &str) -> String {
 
 /// Each function's `Result` formula, or the label that heads another definition.
 fn source_formulas(text: &str) -> Result<IndexMap<String, String>, String> {
-    let starts: Vec<(usize, String)> = common::re(BLOCK)
-        .captures_iter(text)
-        .map(|m| {
-            let m = m.expect("regular expression execution");
-            (m.get(0).unwrap().start(), m[1].to_owned())
-        })
-        .collect();
     let mut formulas = IndexMap::new();
-    for (i, (start, name)) in starts.iter().enumerate() {
-        let end = starts.get(i + 1).map_or(text.len(), |(next, _)| *next);
-        let block = &text[*start..end];
+    for (name, block) in super::blocks(BLOCK, text) {
         // The comment is only a label: the name the module defines is the one
         // its formula is assigned to, so a renamed function cannot hide behind it.
         if search(ASSIGNMENT, block).is_none_or(|assigned| assigned[1] != *name) {

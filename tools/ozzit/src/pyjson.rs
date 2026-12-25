@@ -6,6 +6,7 @@
 //! `json.dumps(..., indent=2, ensure_ascii=False)`.
 
 use num_bigint::BigInt;
+use std::collections::{HashMap, HashSet};
 
 use crate::py;
 
@@ -128,7 +129,7 @@ fn is_ws(c: char) -> bool {
 
 enum Frame {
     Array(Vec<Json>),
-    Object(Vec<(String, Json)>, String),
+    Object(Vec<(String, Json)>, HashMap<String, usize>, String),
 }
 
 /// `json.loads(text)` with the default dictionary constructor.
@@ -238,7 +239,8 @@ impl Parser<'_> {
                 self.idx = self.skip(self.idx + 1);
                 if !self.at('}') {
                     let key = self.read_key()?;
-                    self.stack.push(Frame::Object(Vec::new(), key));
+                    self.stack
+                        .push(Frame::Object(Vec::new(), HashMap::new(), key));
                     return Ok(None);
                 }
                 self.idx += 1;
@@ -332,21 +334,22 @@ impl Parser<'_> {
                     }
                     value = Json::Array(items);
                 }
-                Frame::Object(mut pairs, key) => {
+                Frame::Object(mut pairs, mut index, key) => {
                     if self.unique.is_some() {
                         pairs.push((key, value));
-                    } else if let Some((_, held)) = pairs.iter_mut().find(|(k, _)| *k == key) {
-                        *held = value;
+                    } else if let Some(&slot) = index.get(&key) {
+                        pairs[slot].1 = value;
                     } else {
+                        index.insert(key.clone(), pairs.len());
                         pairs.push((key, value));
                     }
                     if !self.after_member('}', "object")? {
                         let next_key = self.read_key()?;
-                        self.stack.push(Frame::Object(pairs, next_key));
+                        self.stack.push(Frame::Object(pairs, index, next_key));
                         return Ok(Attached::Next);
                     }
                     if let Some(duplicate) = self.unique {
-                        let mut keys = std::collections::HashSet::new();
+                        let mut keys = HashSet::new();
                         if let Some((key, _)) = pairs.iter().find(|(key, _)| !keys.insert(key)) {
                             return Err(duplicate(key));
                         }
@@ -726,6 +729,33 @@ mod tests {
     fn duplicate_keys_keep_the_last_value_in_the_first_position() {
         let value = loads(r#"{"a":1,"b":2,"a":3}"#).unwrap();
         assert_eq!(dumps_compact(&value), r#"{"a":3,"b":2}"#);
+    }
+
+    #[test]
+    fn large_object_duplicate_keys_keep_first_position_and_last_value() {
+        let count = 5_000usize;
+        let mut members = Vec::with_capacity(count + count / 2 + 1);
+        for i in 0..count {
+            members.push(format!("\"k{i}\":{i}"));
+        }
+        for i in (0..count).step_by(2) {
+            members.push(format!("\"k{i}\":{}", 10_000 + i));
+        }
+        members.push("\"k0\":99999".into());
+        let text = format!("{{{}}}", members.join(","));
+        let expected = (0..count)
+            .map(|i| {
+                let want = if i == 0 {
+                    99_999
+                } else if i % 2 == 0 {
+                    10_000 + i
+                } else {
+                    i
+                };
+                (format!("k{i}"), Json::Int(BigInt::from(want)))
+            })
+            .collect();
+        assert_eq!(loads(&text).unwrap(), Json::Object(expected));
     }
 
     #[test]

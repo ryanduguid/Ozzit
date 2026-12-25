@@ -162,6 +162,29 @@ pub fn within(first: f64, second: f64, delta: f64) -> bool {
     first == second || (first - second).abs() <= delta
 }
 
+/// Each section of `text` from a match of `pattern` (capture group 1 names it) to the next.
+#[must_use]
+pub fn blocks<'a>(pattern: &str, text: &'a str) -> Vec<(String, &'a str)> {
+    let starts: Vec<(usize, String)> = common::re(pattern)
+        .captures_iter(text)
+        .map(|m| {
+            let m = m.expect("regular expression execution");
+            (
+                m.get(0).expect("a match has its whole text").start(),
+                m[1].to_owned(),
+            )
+        })
+        .collect();
+    starts
+        .iter()
+        .enumerate()
+        .map(|(i, (start, name))| {
+            let end = starts.get(i + 1).map_or(text.len(), |(next, _)| *next);
+            (name.clone(), &text[*start..end])
+        })
+        .collect()
+}
+
 /// The text of a workbook's defined name, or the failure the Python helper raised.
 pub fn defined_name(book: &str, name: &str) -> Result<String, String> {
     search(

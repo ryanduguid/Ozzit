@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Native counterparts of the original cover gate fixtures and command contracts.
+mod support;
+
 use ozzit::{archive::*, common::*, cover};
 use std::{
     collections::BTreeMap,
@@ -120,26 +122,7 @@ impl Fixture {
         write_deterministic(&self.book, &parts).unwrap();
     }
     fn columns(&self, columns: &[&str], overrides: &[(usize, &str)], empty: bool, bom: bool) {
-        let csv = Csv::read(&root().join("functions.csv")).unwrap();
-        let mut text = if bom {
-            "\u{feff}".to_owned()
-        } else {
-            String::new()
-        };
-        text += &csv_row(&columns.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>());
-        if !empty {
-            for row in &csv.rows {
-                let mut values = columns
-                    .iter()
-                    .map(|field| csv.get(row, field).unwrap_or("extra,\nvalue").to_owned())
-                    .collect::<Vec<_>>();
-                for &(position, value) in overrides {
-                    values[position] = value.to_owned();
-                }
-                text += &csv_row(&values);
-            }
-        }
-        std::fs::write(&self.index, text).unwrap();
+        support::write_columns_csv(&self.index, columns, overrides, empty, bom, false);
     }
 }
 

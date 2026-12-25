@@ -431,8 +431,8 @@ const CALLERS: [(&str, &str, &str, &str); 2] = [
     (
         "codeql.yml",
         "codeql-gates",
-        "needs: [analyze]",
-        r#"{"analyze":{"result":"success"}}"#,
+        "needs: [changes, analyze]",
+        r#"{"changes":{"result":"success"},"analyze":{"result":"success"}}"#,
     ),
 ];
 fn repository() -> &'static Path {
