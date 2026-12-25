@@ -44,16 +44,8 @@ type Functions = IndexMap<String, String>;
 
 /// Each LAMBDA's text in one module, from its assignment to the next one.
 fn split(text: &str, into: &mut Functions) {
-    let starts: Vec<(usize, String)> = common::re(FUNCTION)
-        .captures_iter(text)
-        .map(|m| {
-            let m = m.expect("regular expression execution");
-            (m.get(0).unwrap().start(), m[1].to_owned())
-        })
-        .collect();
-    for (i, (start, name)) in starts.iter().enumerate() {
-        let end = starts.get(i + 1).map_or(text.len(), |(next, _)| *next);
-        into.insert(name.clone(), text[*start..end].to_owned());
+    for (name, block) in super::blocks(FUNCTION, text) {
+        into.insert(name, block.to_owned());
     }
 }
 
