@@ -5,11 +5,7 @@
 mod support;
 
 use ozzit::{archive, common::*, compiler, formula, index};
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::path::PathBuf;
 
 const FIELDS: &[&str] = &[
     "function",
@@ -19,15 +15,12 @@ const FIELDS: &[&str] = &[
     "description",
 ];
 
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 fn good_line() -> String {
-    let rows = Csv::read(&root().join("functions.csv")).unwrap().rows.len();
+    let rows = Csv::read(&support::root().join("functions.csv"))
+        .unwrap()
+        .rows
+        .len();
     format!("OK: all {rows} functions.csv rows match the workbook and source modules")
-}
-fn newline() -> &'static str {
-    if cfg!(windows) { "\r\n" } else { "\n" }
 }
 
 struct Fixture {
@@ -53,11 +46,11 @@ impl Fixture {
     fn published() -> Self {
         let f = Self::new();
         for path in [&f.book, &f.index] {
-            std::fs::copy(root().join(path.file_name().unwrap()), path).unwrap();
+            std::fs::copy(support::root().join(path.file_name().unwrap()), path).unwrap();
         }
         for module in formula::MODULES {
             let name = format!("{module}.txt");
-            std::fs::copy(root().join("src").join(&name), f.src.join(name)).unwrap();
+            std::fs::copy(support::root().join("src").join(&name), f.src.join(name)).unwrap();
         }
         f
     }
@@ -81,13 +74,10 @@ impl Fixture {
         );
         f
     }
-    fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        support::snapshot(self.dir.path())
-    }
     fn preserved<T>(&self, operation: impl FnOnce() -> T) -> T {
-        let before = self.snapshot();
+        let before = support::snapshot(self.dir.path());
         let result = operation();
-        assert_eq!(self.snapshot(), before);
+        assert_eq!(support::snapshot(self.dir.path()), before);
         result
     }
     fn args(&self) -> Vec<String> {
@@ -99,14 +89,7 @@ impl Fixture {
         self.preserved(|| index::verify(&self.args()))
     }
     fn cli(&self, args: &[String]) -> std::process::Output {
-        self.preserved(|| {
-            Command::new(env!("CARGO_BIN_EXE_ozzit"))
-                .arg("verify_index")
-                .args(args)
-                .current_dir(self.dir.path())
-                .output()
-                .unwrap()
-        })
+        self.preserved(|| support::run_cli("verify_index", args, self.dir.path(), &[]))
     }
     fn write_rows(&self, columns: &[String], rows: &[Vec<String>]) {
         let text = std::iter::once(columns)
@@ -515,7 +498,7 @@ fn physical_defaults_and_explicit_arguments_preserve_inputs_and_output_channels(
         assert_eq!(output.status.code(), Some(0));
         assert_eq!(
             output.stdout,
-            format!("{}{}", good_line(), newline()).into_bytes()
+            format!("{}{}", good_line(), support::newline()).into_bytes()
         );
         assert!(output.stderr.is_empty());
     }
@@ -533,7 +516,7 @@ fn physical_surplus_arguments_are_rejected_before_reading_or_writing() {
         output.stderr,
         format!(
             "FAIL: usage: ozzit verify_index [workbook] [src dir] [functions.csv]{}",
-            newline()
+            support::newline()
         )
         .into_bytes()
     );

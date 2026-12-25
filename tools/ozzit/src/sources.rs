@@ -184,27 +184,7 @@ fn verify_with_known(args: &[String], known: &[(&str, &str)], binds: &[(&str, &s
 #[cfg(test)]
 mod source_contract_tests {
     use super::*;
-    use std::{collections::BTreeMap, path::PathBuf};
-
-    fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in std::fs::read_dir(path).unwrap() {
-                let entry = entry.unwrap();
-                assert!(!entry.file_type().unwrap().is_symlink());
-                let path = entry.path();
-                let bytes = if path.is_dir() {
-                    visit(root, &path, result);
-                    None
-                } else {
-                    Some(std::fs::read(&path).unwrap())
-                };
-                result.insert(path.strip_prefix(root).unwrap().into(), bytes);
-            }
-        }
-        let mut result = BTreeMap::new();
-        visit(root, root, &mut result);
-        result
-    }
+    use crate::release::staging_tests::snapshot;
 
     #[test]
     #[expect(

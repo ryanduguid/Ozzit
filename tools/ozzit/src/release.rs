@@ -915,7 +915,7 @@ where
 }
 
 #[cfg(test)]
-mod staging_tests;
+pub(crate) mod staging_tests;
 
 // ---- command line -------------------------------------------------------------
 

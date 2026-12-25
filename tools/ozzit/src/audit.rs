@@ -156,11 +156,11 @@ fn relative(formula: &str, host: (usize, usize)) -> String {
     out
 }
 
-/// Each formula and plain number cell by (row, column). A shared formula's
-/// dependants take its anchor's pattern, which relative form keeps unchanged.
-fn cells(doc: &Document<'_>) -> BTreeMap<(usize, usize), Cell> {
-    let mut out = BTreeMap::new();
-    let mut shared = HashMap::new();
+/// Walk each worksheet `<row>` and `<c>` cell with its resolved `(row, column)`.
+pub(crate) fn walk_cells<'a, 'i>(
+    doc: &'a Document<'i>,
+    mut visit: impl FnMut(Node<'a, 'i>, (usize, usize)),
+) {
     let mut row = 0;
     for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
         row = attr(row_node, "r")
@@ -172,11 +172,21 @@ fn cells(doc: &Document<'_>) -> BTreeMap<(usize, usize), Cell> {
                 .and_then(parse_a1)
                 .unwrap_or((row, column + 1));
             column = at.1;
-            if let Some(found) = classify(cell, at, &mut shared) {
-                out.insert(at, found);
-            }
+            visit(cell, at);
         }
     }
+}
+
+/// Each formula and plain number cell by (row, column). A shared formula's
+/// dependants take its anchor's pattern, which relative form keeps unchanged.
+fn cells(doc: &Document<'_>) -> BTreeMap<(usize, usize), Cell> {
+    let mut out = BTreeMap::new();
+    let mut shared = HashMap::new();
+    walk_cells(doc, |cell, at| {
+        if let Some(found) = classify(cell, at, &mut shared) {
+            out.insert(at, found);
+        }
+    });
     out
 }
 
@@ -537,42 +547,31 @@ fn cached_errors(
     rich_kinds: &HashMap<usize, RichValueKind>,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    let mut row = 0;
-    for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
-        row = attr(row_node, "r")
-            .and_then(|r| r.parse().ok())
-            .unwrap_or(row + 1);
-        let mut column = 0;
-        for cell in children(row_node, "c") {
-            let at = attr(cell, "r")
-                .and_then(parse_a1)
-                .unwrap_or((row, column + 1));
-            column = at.1;
-            if attr(cell, "t") != Some("e") {
-                continue;
-            }
-            let fallback = children(cell, "v")
-                .next()
-                .and_then(|v| v.text())
-                .map(str::trim)
-                .filter(|t| !t.is_empty())
-                .unwrap_or("#ERROR");
-            let label = match attr(cell, "vm")
-                .and_then(|v| v.parse::<usize>().ok())
-                .and_then(|vm| rich_kinds.get(&vm))
-            {
-                Some(RichValueKind::NonError) => continue,
-                Some(RichValueKind::Error(Some(tok))) => tok.clone(),
-                Some(RichValueKind::Error(None)) => format!("{fallback} (rich value error)"),
-                None => fallback.to_owned(),
-            };
-            out.push(format!(
-                "cached error: {}!{} holds {label}",
-                quoted(sheet),
-                a1(at)
-            ));
+    walk_cells(doc, |cell, at| {
+        if attr(cell, "t") != Some("e") {
+            return;
         }
-    }
+        let fallback = children(cell, "v")
+            .next()
+            .and_then(|v| v.text())
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .unwrap_or("#ERROR");
+        let label = match attr(cell, "vm")
+            .and_then(|v| v.parse::<usize>().ok())
+            .and_then(|vm| rich_kinds.get(&vm))
+        {
+            Some(RichValueKind::NonError) => return,
+            Some(RichValueKind::Error(Some(tok))) => tok.clone(),
+            Some(RichValueKind::Error(None)) => format!("{fallback} (rich value error)"),
+            None => fallback.to_owned(),
+        };
+        out.push(format!(
+            "cached error: {}!{} holds {label}",
+            quoted(sheet),
+            a1(at)
+        ));
+    });
     out
 }
 

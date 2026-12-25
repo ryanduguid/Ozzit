@@ -5,29 +5,19 @@
 mod support;
 
 use ozzit::{archive::*, common::*, cover};
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-    process::Command,
-};
+use std::path::PathBuf;
 
 const LABEL: &str = "Version 1 May 2026 - 3 functions - Excel";
 const CELL: &str = "<c r=\"A3\" t=\"s\"><v>0</v></c>";
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 /// The functions the committed `functions.csv` publishes, help tables apart.
 fn published() -> usize {
-    cover::published_functions(&root().join("functions.csv")).unwrap()
+    cover::published_functions(&support::root().join("functions.csv")).unwrap()
 }
 fn good_line() -> String {
     format!(
         "OK: cover label states 20 December 2026 and {} functions",
         published()
     )
-}
-fn newline() -> &'static str {
-    if cfg!(windows) { "\r\n" } else { "\n" }
 }
 
 fn small_parts() -> Parts {
@@ -61,7 +51,7 @@ impl Fixture {
     fn published() -> Self {
         let f = Self::new();
         for path in [&f.book, &f.index, &f.changelog] {
-            std::fs::copy(root().join(path.file_name().unwrap()), path).unwrap();
+            std::fs::copy(support::root().join(path.file_name().unwrap()), path).unwrap();
         }
         f
     }
@@ -79,39 +69,24 @@ impl Fixture {
         .unwrap();
         f
     }
-    fn snapshot(&self) -> BTreeMap<PathBuf, Vec<u8>> {
-        std::fs::read_dir(self.dir.path())
-            .unwrap()
-            .map(|entry| {
-                let path = entry.unwrap().path();
-                let bytes = std::fs::read(&path).unwrap();
-                (path, bytes)
-            })
-            .collect()
-    }
     fn args(&self) -> Vec<String> {
         [&self.book, &self.index, &self.changelog]
             .map(|p| display(p))
             .to_vec()
     }
     fn run_args(&self, args: &[String]) -> Output {
-        let before = self.snapshot();
+        let before = support::snapshot(self.dir.path());
         let output = cover::verify(args);
-        assert_eq!(self.snapshot(), before);
+        assert_eq!(support::snapshot(self.dir.path()), before);
         output
     }
     fn run(&self) -> Output {
         self.run_args(&self.args())
     }
     fn cli(&self, args: &[&str]) -> std::process::Output {
-        let before = self.snapshot();
-        let output = Command::new(env!("CARGO_BIN_EXE_ozzit"))
-            .current_dir(self.dir.path())
-            .arg("verify_cover")
-            .args(args)
-            .output()
-            .unwrap();
-        assert_eq!(self.snapshot(), before);
+        let before = support::snapshot(self.dir.path());
+        let output = support::run_cli("verify_cover", args, self.dir.path(), &[]);
+        assert_eq!(support::snapshot(self.dir.path()), before);
         output
     }
     fn rewrite(&self, part: &str, old: &str, new: &str) {
@@ -298,12 +273,12 @@ fn label_is_resolved_through_absolute_target_and_rich_text() {
     );
     f.rewrite("xl/sharedStrings.xml", &format!("<sst><si><t>{LABEL}</t></si></sst>"),
         "<sst><si><r><t>Version 1 May 2026</t></r><r><t xml:space=\"preserve\"> - 3 functions - Excel &amp; more</t></r></si></sst>");
-    let before = f.snapshot();
+    let before = support::snapshot(f.dir.path());
     assert_eq!(
         cover::cover_label(&f.book).unwrap(),
         ("1 May 2026".into(), 3.into())
     );
-    assert_eq!(f.snapshot(), before);
+    assert_eq!(support::snapshot(f.dir.path()), before);
 }
 
 #[test]
@@ -359,9 +334,9 @@ fn all_seven_unresolvable_cover_cells_have_the_original_exact_diagnostics() {
     ] {
         write_deterministic(&f.book, &small_parts()).unwrap();
         f.rewrite(part, old, new);
-        let before = f.snapshot();
+        let before = support::snapshot(f.dir.path());
         assert_eq!(cover::cover_label(&f.book).unwrap_err(), expected);
-        assert_eq!(f.snapshot(), before);
+        assert_eq!(support::snapshot(f.dir.path()), before);
         failure(f.run(), &[&format!("FAIL: {expected}")]);
     }
 }
@@ -382,7 +357,7 @@ fn empty_index_and_headingless_changelog_are_refused_exactly() {
     let f = Fixture::small();
     std::fs::write(&f.index, "function,signature\n").unwrap();
     std::fs::write(&f.changelog, "# Changelog\n\nNothing released yet.\n").unwrap();
-    let before = f.snapshot();
+    let before = support::snapshot(f.dir.path());
     assert_eq!(
         cover::published_functions(&f.index).unwrap_err(),
         "functions.csv lists no functions"
@@ -391,7 +366,7 @@ fn empty_index_and_headingless_changelog_are_refused_exactly() {
         cover::current_cut_date(&f.changelog).unwrap_err(),
         "CHANGELOG.md has no '## vX.Y.Z, <date>,' heading"
     );
-    assert_eq!(f.snapshot(), before);
+    assert_eq!(support::snapshot(f.dir.path()), before);
 }
 
 #[test]
@@ -439,7 +414,7 @@ fn physical_command_defaults_and_explicit_inputs_preserve_path_policy() {
         assert!(output.stderr.is_empty());
         assert_eq!(
             String::from_utf8(output.stdout).unwrap(),
-            good_line() + newline()
+            good_line() + support::newline()
         );
     }
 }
@@ -459,10 +434,10 @@ fn physical_command_rejects_surplus_inputs_before_reading_or_writing() {
         String::from_utf8(output.stderr).unwrap(),
         format!(
             "FAIL: usage: ozzit verify_cover [workbook] [functions.csv] [CHANGELOG.md]{}",
-            newline()
+            support::newline()
         )
     );
-    assert!(f.snapshot().is_empty());
+    assert!(support::snapshot(f.dir.path()).is_empty());
 }
 
 #[test]
