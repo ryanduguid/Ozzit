@@ -530,20 +530,70 @@ ScheduleRatesByItemsλ = LAMBDA(
                             IF( ISNUMBER( EffectiveList), EffectiveList, DATEVALUE( EffectiveList))
                         ),
     //  Procedure - one row per item, each the latest rate in force at every period end.
-    //  An item with no rows in the schedule keeps a placeholder date no period can reach,
-    //  so it scores nought rather than #CALC!.
+    //  Map items and effective dates to exact integer ids/ranks so composite keys avoid
+    //  floating-point loss across wide, negative or fractional date spans. Fall back to
+    //  the original FILTER path on blank or error cells in ItemFilter/ItemList so blank
+    //  vs 0 / "" and error propagation match Excel's = semantics identically.
         Items,          TOCOL( ItemFilter),
-        Result,         DROP( 
-                            REDUCE( 0, SEQUENCE( ROWS( Items)),
-                                LAMBDA( Acc, Row,
-                                    LET(Item,       INDEX( Items, Row),
-                                        ItemDates,  FILTER( CvtEffDates, ItemList = Item, -1), 
-                                        ItemRates,  FILTER( RateList, ItemList = Item, 0), 
-                                        VSTACK( Acc, XLOOKUP( CvtPrdEnds, ItemDates, ItemRates, 0, -1, -1))
+        Result,         IF( Help?, 0,
+                            IF( SUM( --ISBLANK( ItemFilter)) + SUM( --ISBLANK( ItemList))
+                                    + SUM( --ISERROR( ItemFilter)) + SUM( --ISERROR( ItemList)) > 0,
+                                DROP(
+                                    REDUCE( 0, SEQUENCE( ROWS( Items)),
+                                        LAMBDA( Acc, Row,
+                                            LET(Item,       INDEX( Items, Row),
+                                                ItemDates,  FILTER( CvtEffDates, ItemList = Item, -1),
+                                                ItemRates,  FILTER( RateList, ItemList = Item, 0),
+                                                VSTACK( Acc, XLOOKUP( CvtPrdEnds, ItemDates, ItemRates, 0, -1, -1))
+                                            )
+                                        )
+                                    ),
+                                    1
+                                ),
+                                LET(
+                                    ItemFlat,   TOCOL( ItemList),
+                                    EffFlat,    TOCOL( CvtEffDates),
+                                    RateFlat,   TOCOL( RateList),
+                                    PrdRow,     TOROW( CvtPrdEnds),
+                                    ItemUniq,   UNIQUE( Items),
+                                    RowIds,     XMATCH( Items, ItemUniq, 0),
+                                    ItemIds,    XMATCH( ItemFlat, ItemUniq, 0),
+                                    KeepRows,   ISNUMBER( ItemIds),
+                                    IF( OR( KeepRows) = FALSE,
+                                        EXPAND( 0, ROWS( Items), COLUMNS( PrdRow), 0) + 0 * PrdRow,
+                                        LET(
+                                            VIds,       FILTER( ItemIds, KeepRows),
+                                            VEff,       FILTER( EffFlat, KeepRows),
+                                            VRate,      FILTER( RateFlat, KeepRows),
+                                            EffUniq,    SORT( UNIQUE( VEff)),
+                                            EffRanks,   XMATCH( VEff, EffUniq, 0, 2),
+                                            Stride,     ROWS( EffUniq) + 1,
+                                            Ord,        SORT(
+                                                            HSTACK( VIds * Stride + EffRanks, VIds, VRate, SEQUENCE( ROWS( VIds))),
+                                                            {1, 4},
+                                                            {1, 1}
+                                                        ),
+                                            KeysRaw,    INDEX( Ord, , 1),
+                                            KCount,     ROWS( KeysRaw),
+                                            IsLast,     IF( KCount = 1,
+                                                            TRUE,
+                                                            VSTACK( DROP( KeysRaw, 1) <> DROP( KeysRaw, -1), TRUE)
+                                                        ),
+                                            Dedup,      FILTER( Ord, IsLast),
+                                            Keys,       INDEX( Dedup, , 1),
+                                            KeyIds,     INDEX( Dedup, , 2),
+                                            KeyRates,   INDEX( Dedup, , 3),
+                                            PrdRanks,   IFNA( XMATCH( PrdRow, EffUniq, -1, 2), 0),
+                                            QKeys,      RowIds * Stride + PrdRanks,
+                                            Pos,        IFNA( XMATCH( QKeys, Keys, -1, 2), 0),
+                                            SafePos,    IF( Pos = 0, 1, Pos),
+                                            MIds,       INDEX( KeyIds, SafePos),
+                                            MRates,     INDEX( KeyRates, SafePos),
+                                            IF( (Pos > 0) * (MIds = RowIds), MRates, 0)
+                                        )
                                     )
                                 )
-                            ),
-                            1
+                            )
                         ),
     //  Return Result
         CHOOSE( Help? + 1, Result, Help)
@@ -3734,7 +3784,11 @@ Amortiseλ = LAMBDA(
     //  Determine timeline's interval (length of periods) and orientation (horizontal or vertical)
     //  A one-date timeline (a one-month loan) has no second date to measure, so it is monthly.
         FirstPeriod,        INDEX( Timeline, 1),
-        Single?,            COUNTA( Timeline) < 2,
+        TCount,             COUNTA( Timeline),
+        TRow,               TOROW( Timeline),
+        PSeq,               SEQUENCE( 1, TCount),
+        Gap,                EXPAND( {" "}, 1, TCount, " "),
+        Single?,            TCount < 2,
         SecondPeriod,       IF( Single?, EDATE( FirstPeriod, 1), INDEX( Timeline, 2)),
     //  A supplied timeline has to advance. The approximate MATCH below buckets a repeated
     //  or out-of-order date as one period, which moves money into a period the dates do not
@@ -3742,8 +3796,7 @@ Amortiseλ = LAMBDA(
     //  5,772.61 of principal where the same span without the repeat returns 4,937.63. A
     //  one-date timeline has no pair to measure. The default timeline always advances.
         BadTimeline?,       IF( Single?, FALSE,
-                                LET( Dates, TOROW( Timeline),
-                                     MIN( DROP( Dates, , 1) - DROP( Dates, , -1)) < 1)),
+                                MIN( DROP( TRow, , 1) - DROP( TRow, , -1)) < 1),
         TimelineMessage,    "Timeline must be period start dates where each date is at least a day "
                             & "after the one before it. A repeated or out-of-order date puts one period's "
                             & "money in another period.",
@@ -3765,7 +3818,7 @@ Amortiseλ = LAMBDA(
                             & "date in it. It is the day after the final period ends.",
         SubMonthly?,        DpP < 28,
         LastDate,           MAX( Timeline),
-        PriorDate,          IF( Single?, FirstPeriod, INDEX( Timeline, COUNTA( Timeline) - 1)),
+        PriorDate,          IF( Single?, FirstPeriod, INDEX( Timeline, TCount - 1)),
         LastGap,            IF( Single?, DpP, LastDate - PriorDate),
         LastMonths,         MAX( ROUND( LastGap / ADpM, 0), 1),
     //  Preserve the calendar anchor when February clips it: Jan 30, Feb 28
@@ -3812,9 +3865,9 @@ Amortiseλ = LAMBDA(
                                             PortionArray),
                 //  Allocate monthly values to actual period dates, excluding the final end.
                     MonthStarts,        EDATE( StartDate, SEQUENCE( , Term, 0)),
-                    Buckets,            IFERROR( MATCH( MonthStarts, TOROW( Timeline), 1), 0)
+                    Buckets,            IFERROR( MATCH( MonthStarts, TRow, 1), 0)
                                         * ( MonthStarts < BucketEnd),
-                    InPeriod,           ( TOCOL( Buckets) = SEQUENCE( 1, COUNTA( Timeline))) * 1,
+                    InPeriod,           ( TOCOL( Buckets) = PSeq) * 1,
                 //  Rows 2 and 5 are balances rather than flows. A period can hold several
                 //  months, as the last one does when FinalPeriodEnd extends it, or a longer
                 //  period after shorter ones: the flows of its months add up, but it opens on
@@ -3834,16 +3887,13 @@ Amortiseλ = LAMBDA(
                     ByDate
                 )   
             ),    
-    //  Every loan in turn, a blank row between one block and the next
-        Result,     REDUCE( 0, SEQUENCE( ROWS( Principals)),
-                        LAMBDA( Acc, Asset,
-                            LET(NewBlock,   Schedule( Asset),
-                                IF( Asset = 1, 
-                                    NewBlock,
-                                    VSTACK( Acc, EXPAND({" "}, 1, COUNTA(Timeline), " "), NewBlock))
-                            )
-                        )
-                    ),
+    //  Every loan in turn, a blank row between one block and the next (balanced tree avoids O(N^2*P) stacking)
+        Stk,        LAMBDA( S, L, H,
+                        IF( L = H,
+                            Schedule( L),
+                            LET( M, QUOTIENT( L + H, 2),
+                                 VSTACK( S( S, L, M), Gap, S( S, M + 1, H))))),
+        Result,     Stk( Stk, 1, ROWS( Principals)),
     //  Return Result, Help, or the message
         Return,     IF( Help?, 2, IF( BadTimeline?, 3, IF( BadFinalEnd?, 4, 1))),
         CHOOSE( Return, Result, Help, TimelineMessage, FinalEndMessage)
@@ -4080,10 +4130,11 @@ Depreciateλ = LAMBDA(
                             IF( DAY( LastDate + 1) = 1,
                                 EOMONTH( LastDate, MpP),
                                 EDATE( LastDate, MpP))) - 1,
-        EndDates,       HSTACK( MAP(  SEQUENCE(, Cols - 1), LAMBDA( n, INDEX( Timeline, n + 1) - 1)), LastEnd),
-    //  Process each asset
-        Result,         REDUCE( 0, SEQUENCE( ROWS( InitialValues)), 
-                            LAMBDA(Block, Asset, 
+        EndDates,       HSTACK( DROP( Timeline, , 1) - 1, LastEnd),
+        PS,             SEQUENCE( 1, Cols),
+        Gap,            EXPAND( "", 1, Cols, ""),
+    //  Process each asset (balanced binary-tree VSTACK avoids O(N^2*P) stacking)
+        One,            LAMBDA( Asset, 
                                 LET( 
                                 //  Create individual values from arguments
                                     Method,         @INDEX( Methods, Asset),
@@ -4131,7 +4182,7 @@ Depreciateλ = LAMBDA(
                                 //  a month after the last period ends belongs to no period. One matrix product
                                 //  then aggregates the months into the model's periods.
                                     Buckets,        IFERROR( MATCH( Dates, Timeline, 1), 0) * ( Dates <= LastEnd),
-                                    InPeriod,       ( TOCOL( Buckets) = SEQUENCE( 1, Cols)) * 1,
+                                    InPeriod,       ( TOCOL( Buckets) = PS) * 1,
                                     Dep,            MMULT( Allocate, InPeriod),
                                     CAPEX,          Cost * (Timeline <= Start) * (EndDates >= Start), 
                                 //  The opening balance a period shows is the one its first asset month carries
@@ -4143,19 +4194,15 @@ Depreciateλ = LAMBDA(
                                     DispExp,        DCost * (Timeline <= Disp) * (EndDates >= Disp), 
                                 //  Assemble this assets rows into a block
                                     NewBlock,       VSTACK( CAPEX, OpenAmt, Dep, BookValue, Sale, DispExp),
-                                //  Add this block to prior blocks (if any)
-                                    Result,         IF( Asset = 1, 
-                                                        NewBlock, 
-                                                        VSTACK(
-                                                            Block,
-                                                            EXPAND("", 1, Cols, ""),
-                                                            NewBlock
-                                                            )
-                                                    ),
-                                    Result
+                                    NewBlock
                                 )
-                            )
                         ),
+        Stk,            LAMBDA( S, L, H,
+                            IF( L = H,
+                                One( L),
+                                LET( M, QUOTIENT( L + H, 2),
+                                     VSTACK( S( S, L, M), Gap, S( S, M + 1, H))))),
+        Result,         Stk( Stk, 1, ROWS( InitialValues)),
     //  Return Result, Help, or the message
         Return,         IF( Help?, 2, IF( BadLife?, 3, IF( BadSalv?, 4, 1))),
         CHOOSE( Return, Result, Help, LifeMsg, SalvMsg)
@@ -7910,7 +7957,7 @@ CGTParcelsλ = LAMBDA(
     //  Check inputs - Omitted required arguments
         Help?,          OR( ISOMITTED( Parcels), ISOMITTED( Sales)),
     //  Each table is 3 columns of numbers, with at most 1,000,000 pairs of a parcel and a
-    //  sale so TOCOL's column holds them: whole-day dates; units in whole millionths, at least one, under 1E9 in
+    //  sale: whole-day dates; units in whole millionths, at least one, under 1E9 in
     //  all, so spans in millionths stay exact integers; and amounts in whole cents under
     //  1E10, a parcel's cost base not below 0. A sale's net proceeds may be below 0.
         ok,             LAMBDA( tb, fl, IFERROR( LET(
@@ -7943,20 +7990,23 @@ CGTParcelsλ = LAMBDA(
         pf,             pt - pu,
         st,             SCAN( 0, su, LAMBDA( a, u, a + u)),
         sf,             st - su,
-    //  So a sale may only take units acquired by its date
-        hd,             MMULT( --( TRANSPOSE( aq) <= sd), pu),
+    //  So a sale may only take units acquired by its date. Deduplicate aq keeping the
+    //  last cumulative total so binary search stays exact on same-day parcels.
+        lk,             IF( pn = 1, TRUE, VSTACK( DROP( aq, 1) <> DROP( aq, -1), TRUE)),
+        aqd,            FILTER( aq, lk),
+        ptd,            FILTER( pt, lk),
+        hd,             XLOOKUP( sd, aqd, ptd, 0, -1, 2),
         cv,             AND( st <= hd),
         mc,             "CGTParcelsλ refuses a sale of more units than the parcels acquired by its date.",
         lt,             OR( sd >= DATE( 2027, 7, 1)),
         ml,             "CGTParcelsλ works sales before 1 July 2027: the Treasury Laws Amendment (Tax Reform No. 1) Act 2026 changes CGT from that day.",
-    //  The spans each parcel shares with each sale, read sale by sale
-        lo,             IF( pf > TRANSPOSE( sf), pf, TRANSPOSE( sf)),
-        hi,             IF( pt < TRANSPOSE( st), pt, TRANSPOSE( st)),
-        tk,             TOCOL( hi > lo, , TRUE),
-        pa,             FILTER( TOCOL( SEQUENCE( pn) + 0 * SEQUENCE( 1, sn), , TRUE), tk),
-        sa,             FILTER( TOCOL( SEQUENCE( 1, sn) + 0 * SEQUENCE( pn), , TRUE), tk),
-        fr,             FILTER( TOCOL( lo, , TRUE), tk),
-        to,             FILTER( TOCOL( hi, , TRUE), tk),
+    //  The spans each parcel shares with each sale, merged from the two cumulative unit
+    //  series without materialising a pn × sn matrix, read sale by sale.
+        tot,            TAKE( st, -1),
+        to,             UNIQUE( SORT( VSTACK( FILTER( pt, pt < tot, tot), st))),
+        fr,             IF( ROWS( to) = 1, 0, VSTACK( 0, DROP( to, -1))),
+        pa,             XMATCH( to, pt, 1, 2),
+        sa,             XMATCH( to, st, 1, 2),
     //  A span's share of an amount is the difference of the rounded shares to its ends,
     //  so the shares of a parcel or a sale are each whole cents and add up to the whole.
         sh,             LAMBDA( ct, bs, un,
