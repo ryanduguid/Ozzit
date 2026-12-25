@@ -311,7 +311,7 @@ fn whitespace_inside_literals_changes_the_definition() {
         formula::tight(
             &archive::read_book(&archive::read_parts(&fixture.workbook).unwrap()).unwrap()
         )
-        .contains("_xlfn.EXPAND({\"  \"},1,COUNTA(_xlpm.Timeline),\"  \")")
+        .contains("_xlfn.EXPAND({\"  \"},1,_xlpm.TCount,\"  \")")
     );
 }
 #[test]
