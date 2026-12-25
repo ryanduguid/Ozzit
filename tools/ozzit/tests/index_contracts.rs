@@ -123,37 +123,7 @@ impl Fixture {
         bom: bool,
         quoted: bool,
     ) {
-        let csv = Csv::read(&root().join("functions.csv")).unwrap();
-        let encode = |row: Vec<String>| {
-            if quoted {
-                row.iter()
-                    .map(|s| format!("\"{}\"", s.replace('"', "\"\"")))
-                    .collect::<Vec<_>>()
-                    .join(",")
-                    + "\n"
-            } else {
-                csv_row(&row)
-            }
-        };
-        let mut text = if bom {
-            "\u{feff}".to_owned()
-        } else {
-            String::new()
-        };
-        text += &encode(columns.iter().map(|s| (*s).to_owned()).collect());
-        if !empty {
-            for row in &csv.rows {
-                let mut values = columns
-                    .iter()
-                    .map(|field| csv.get(row, field).unwrap_or("extra,\nvalue").to_owned())
-                    .collect::<Vec<_>>();
-                for &(position, value) in overrides {
-                    values[position] = value.to_owned();
-                }
-                text += &encode(values);
-            }
-        }
-        std::fs::write(&self.index, text).unwrap();
+        support::write_columns_csv(&self.index, columns, overrides, empty, bom, quoted);
     }
 }
 
