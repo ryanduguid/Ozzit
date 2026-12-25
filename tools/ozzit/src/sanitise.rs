@@ -229,11 +229,9 @@ fn next_cell_span(text: &str, from: usize) -> Option<(usize, usize)> {
         if let Some(end) = find_cell_close(bytes, body) {
             return Some((start, end));
         }
-        if let Some(gt_rel) = bytes[body..].iter().position(|&b| b == b'>') {
-            let gt = body + gt_rel;
-            if gt > body && bytes[gt - 1] == b'/' {
-                return Some((start, gt + 1));
-            }
+        let gt = body + bytes[body..].iter().position(|&b| b == b'>')?;
+        if gt > body && bytes[gt - 1] == b'/' {
+            return Some((start, gt + 1));
         }
         search = body;
     }
@@ -248,7 +246,7 @@ fn clear_calc_flags(parts: &mut Parts, sheets: &[String], log: &mut Vec<String>)
         if !text.contains(r#"ca="1""#) && !text.contains(r#"aca="1""#) {
             continue;
         }
-        let mut out = String::with_capacity(text.len());
+        let mut out = String::new();
         let mut last = 0;
         let mut hits = 0;
         let mut pos = 0;
@@ -257,6 +255,9 @@ fn clear_calc_flags(parts: &mut Parts, sheets: &[String], log: &mut Vec<String>)
             if !cell.contains("CELL(")
                 && (cell.contains(r#"ca="1""#) || cell.contains(r#"aca="1""#))
             {
+                if hits == 0 {
+                    out.reserve(text.len());
+                }
                 hits += 1;
                 out.push_str(&text[last..start]);
                 out.push_str(&cell.replace(r#" aca="1""#, "").replace(r#" ca="1""#, ""));
@@ -434,6 +435,7 @@ mod tests {
         assert_eq!(next_cell_span(text, second), Some((second, third)));
         assert_eq!(next_cell_span(text, third), None);
         assert_eq!(next_cell_span("<c", 0), None);
+        assert_eq!(next_cell_span("<a", 0), None);
         assert_eq!(next_cell_span("<c r=\"A1\" ca=\"1\"><x>", 0), None);
     }
 

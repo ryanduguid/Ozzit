@@ -184,9 +184,22 @@ fn format_element(item: &Compiled) -> String {
     )
 }
 
-fn existing_name_positions(book: &str) -> (Vec<(&str, String)>, HashMap<&str, usize>) {
-    let mut first_end = HashMap::new();
-    let mut existing = Vec::new();
+#[derive(Clone, Copy)]
+struct NodeRef {
+    end: usize,
+    id: usize,
+}
+
+type InsertionBuckets = BTreeMap<usize, Vec<(String, Option<usize>)>>;
+
+struct BookNames<'a> {
+    by_lower: BTreeMap<String, &'a str>,
+    first_node: HashMap<String, NodeRef>,
+}
+
+fn existing_name_positions(book: &str) -> BookNames<'_> {
+    let mut by_lower = BTreeMap::new();
+    let mut first_node = HashMap::new();
     let mut pos = 0;
     while let Some(rel) = book[pos..].find(DEFINED_NAME_OPEN) {
         let start = pos + rel;
@@ -198,78 +211,79 @@ fn existing_name_positions(book: &str) -> (Vec<(&str, String)>, HashMap<&str, us
         if name_end > name_start + 3 {
             let name = &book[name_start..name_end];
             if let Some(close_rel) = book[start..].find(DEFINED_NAME_CLOSE) {
-                first_end
-                    .entry(name)
-                    .or_insert(start + close_rel + DEFINED_NAME_CLOSE.len());
+                first_node.entry(name.to_owned()).or_insert(NodeRef {
+                    end: start + close_rel + DEFINED_NAME_CLOSE.len(),
+                    id: 0,
+                });
             }
-            existing.push((name, name.to_lowercase()));
+            by_lower.insert(name.to_lowercase(), name);
         }
         pos = name_end + 1;
     }
-    existing.sort_by(|a, b| a.1.cmp(&b.1));
-    (existing, first_end)
+    BookNames {
+        by_lower,
+        first_node,
+    }
 }
 
-type InsertionBuckets = BTreeMap<usize, Vec<(String, Option<usize>)>>;
-
-fn plan_insertions(
-    existing: &[(&str, String)],
-    first_end: &HashMap<&str, usize>,
-    items: &[(&Compiled, String)],
+fn plan_insertions<'a>(
+    mut names: BookNames<'a>,
+    items: &[(&'a Compiled, String)],
 ) -> Result<(InsertionBuckets, usize)> {
     let mut buckets: InsertionBuckets = BTreeMap::new();
     let mut extra = 0usize;
-    let mut existing_idx = 0usize;
-    let mut last_bucket_end = None;
-    let mut prev_lower: Option<&str> = None;
-    let mut anchor = 0usize;
-    let mut prev_last_id = 0usize;
     for (item, lower) in items {
-        while existing_idx < existing.len() && existing[existing_idx].1.as_str() < lower.as_str() {
-            existing_idx += 1;
-        }
-        let Some(&(prior, _)) = existing_idx.checked_sub(1).and_then(|j| existing.get(j)) else {
+        let prior_range = (
+            std::ops::Bound::Unbounded,
+            std::ops::Bound::Excluded(lower.as_str()),
+        );
+        let Some((_, &prior)) = names.by_lower.range::<str, _>(prior_range).next_back() else {
             return Err(format!(
                 "{} sorts before every shipped name, which is not expected",
                 item.name
             ));
         };
-        let end = first_end
-            .get(escape(prior).as_str())
-            .copied()
-            .ok_or("substring not found")?;
-        if last_bucket_end != Some(end) {
-            anchor = 0;
-            prev_last_id = 0;
-            last_bucket_end = Some(end);
-            prev_lower = None;
-        }
-        if prev_lower != Some(lower.as_str()) {
-            anchor = prev_last_id;
-            prev_lower = Some(lower.as_str());
-        }
+        let escaped_prior = escape(prior);
+        let Some(&target) = names.first_node.get(escaped_prior.as_str()) else {
+            return Err("substring not found".into());
+        };
         let xml = format_element(item);
         extra += xml.len();
         let bucket = buckets
-            .entry(end)
+            .entry(target.end)
             .or_insert_with(|| vec![(String::new(), None)]);
         let new_id = bucket.len();
-        let next = bucket[anchor].1;
-        bucket.push((xml, next));
-        bucket[anchor].1 = Some(new_id);
-        prev_last_id = new_id;
+        let old_next = bucket[target.id].1;
+        bucket.push((xml, old_next));
+        bucket[target.id].1 = Some(new_id);
+        let escaped_name = escape(&item.name);
+        // Same-name inserts share `target` and splice ahead of earlier ones.
+        let becomes_first = match names.first_node.get(escaped_name.as_str()) {
+            None => true,
+            Some(prev) => prev.id != 0 || target.end < prev.end,
+        };
+        if becomes_first {
+            names.first_node.insert(
+                escaped_name,
+                NodeRef {
+                    end: target.end,
+                    id: new_id,
+                },
+            );
+        }
+        names.by_lower.insert(lower.clone(), item.name.as_str());
     }
     Ok((buckets, extra))
 }
 
 pub fn insert_names(book: &str, compiled: &[Compiled]) -> Result<String> {
-    let (existing, first_end) = existing_name_positions(book);
+    let names = existing_name_positions(book);
     let mut items = compiled
         .iter()
         .map(|item| (item, item.name.to_lowercase()))
         .collect::<Vec<_>>();
     items.sort_by(|a, b| a.1.cmp(&b.1));
-    let (buckets, extra) = plan_insertions(&existing, &first_end, &items)?;
+    let (buckets, extra) = plan_insertions(names, &items)?;
     let mut out = String::with_capacity(book.len() + extra);
     let mut last = 0;
     for (end, bucket) in buckets {
@@ -605,6 +619,110 @@ mod tests {
             strip_comment_attrs(" comment=\"unclosed"),
             " comment=\"unclosed"
         );
+    }
+
+    fn insert_names_reference(book: &str, compiled: &[Compiled]) -> Result<String> {
+        let mut book = book.to_string();
+        let mut existing = captures(r#"<definedName name="(oz\.[^"]+)""#, &book)
+            .into_iter()
+            .map(|m| m[1].clone())
+            .collect::<Vec<_>>();
+        existing.sort_by_key(|s| s.to_lowercase());
+        let mut items = compiled.iter().collect::<Vec<_>>();
+        items.sort_by_key(|s| s.name.to_lowercase());
+        for item in items {
+            let needle = item.name.to_lowercase();
+            let Some(prior) = existing.iter().rfind(|n| n.to_lowercase() < needle) else {
+                return Err(format!(
+                    "{} sorts before every shipped name, which is not expected",
+                    item.name
+                ));
+            };
+            let marker = format!("<definedName name=\"{}\"", escape(prior));
+            let start = book.find(&marker).ok_or("substring not found")?;
+            let end = start
+                + book[start..]
+                    .find("</definedName>")
+                    .ok_or("substring not found")?
+                + 14;
+            book.insert_str(end, &format_element(item));
+            existing.push(item.name.clone());
+            existing.sort_by_key(|s| s.to_lowercase());
+        }
+        Ok(book)
+    }
+
+    #[test]
+    fn insert_names_matches_reference_on_case_collisions_and_duplicates() {
+        let cases = [
+            (
+                "<definedNames><definedName name=\"oz.Alpha\">1</definedName><definedName name=\"oz.beta\">2</definedName></definedNames>",
+                vec![item("oz.Beta", "3", "B"), item("oz.Gamma", "4", "G")],
+            ),
+            (
+                "<definedNames><definedName name=\"oz.0\">0</definedName><definedName name=\"oz.c\">1</definedName><definedName name=\"oz.A\">2</definedName></definedNames>",
+                vec![item("oz.c", "3", "c2"), item("oz.cb", "4", "cb")],
+            ),
+            (
+                "<definedNames><definedName name=\"oz.A\">0</definedName><definedName name=\"oz.c\">1</definedName></definedNames>",
+                vec![
+                    item("oz.c", "2", "c1"),
+                    item("oz.C", "3", "C"),
+                    item("oz.c", "4", "c2"),
+                    item("oz.cb", "5", "cb"),
+                ],
+            ),
+        ];
+        for (book, items) in cases {
+            assert_eq!(
+                insert_names(book, &items),
+                insert_names_reference(book, &items)
+            );
+        }
+        assert_eq!(
+            insert_names_reference(
+                "<definedNames><definedName name=\"oz.Z\">1</definedName></definedNames>",
+                &[item("oz.A", "0", "")]
+            )
+            .unwrap_err(),
+            "oz.A sorts before every shipped name, which is not expected"
+        );
+    }
+
+    #[test]
+    fn insert_names_matches_reference_across_500_seeded_trials() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 33) as usize
+        };
+        let pool = [
+            "oz.a", "oz.A", "oz.b", "oz.B", "oz.c", "oz.C", "oz.cb", "oz.d", "oz.e",
+        ];
+        for trial in 0..500 {
+            let mut book = String::from("<definedNames><definedName name=\"oz.0\">0</definedName>");
+            let base = 1 + (next() % 6);
+            for i in 0..base {
+                let name = pool[next() % pool.len()];
+                let _ = write!(book, "<definedName name=\"{name}\">b{i}</definedName>");
+            }
+            book.push_str("</definedNames>");
+            let count = next() % 8;
+            let items = (0..count)
+                .map(|i| {
+                    item(
+                        pool[next() % pool.len()],
+                        &format!("{i}"),
+                        &format!("t{trial}"),
+                    )
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(
+                insert_names(&book, &items),
+                insert_names_reference(&book, &items),
+                "trial {trial}"
+            );
+        }
     }
 
     #[test]
