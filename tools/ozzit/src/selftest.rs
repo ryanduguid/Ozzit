@@ -32,29 +32,7 @@ fn constant(word: &str) -> bool {
 
 /// Every double-quoted literal in order, `""` unescaped.
 pub fn read_literals(body: &str) -> String {
-    let chars = body.chars().collect::<Vec<_>>();
-    let (mut out, mut i, n) = (String::new(), 0, chars.len());
-    while i < n {
-        if chars[i] != '"' {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        while i < n {
-            if chars[i] == '"' {
-                if i + 1 < n && chars[i + 1] == '"' {
-                    out.push('"');
-                    i += 2;
-                    continue;
-                }
-                i += 1;
-                break;
-            }
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
-    out
+    crate::help::literals(body)
 }
 
 pub fn help_rows(body: &str) -> Vec<(String, String)> {
