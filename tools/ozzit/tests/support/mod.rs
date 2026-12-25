@@ -7,7 +7,9 @@
 )]
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub const STRAPLINES: [(&str, &str); 8] = [
     (
@@ -40,6 +42,29 @@ pub const STRAPLINES: [(&str, &str); 8] = [
     ),
     ("oz.FinancialRatios", "Three dozen financial ratios"),
 ];
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+pub fn newline() -> &'static str {
+    if cfg!(windows) { "\r\n" } else { "\n" }
+}
+
+pub fn run_cli<S: AsRef<OsStr>>(
+    subcommand: &str,
+    args: &[S],
+    cwd: &Path,
+    env: &[(&str, &str)],
+) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_ozzit"))
+        .arg(subcommand)
+        .args(args)
+        .envs(env.iter().copied())
+        .current_dir(cwd)
+        .output()
+        .expect("failed to run ozzit subprocess")
+}
 
 pub fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
     fn visit(root: &Path, path: &Path, result: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {

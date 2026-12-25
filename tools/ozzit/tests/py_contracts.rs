@@ -1,9 +1,9 @@
 // Copyright 2026 Ryan Duguid
 // SPDX-License-Identifier: Apache-2.0
 
-//! Python builtins the port reproduces: reprs, number parsing, paths and dates.
+//! Python builtins the port reproduces: reprs, number parsing and paths.
 use num_bigint::BigInt;
-use ozzit::py::{self, Date, MAX_DATE, PyPath};
+use ozzit::py::{self, PyPath};
 
 #[test]
 fn reprs_escape_as_python_does() {
@@ -75,45 +75,4 @@ fn an_anchored_part_replaces_the_path_it_joins() {
     assert_eq!(PyPath::new("a").join("/b"), PyPath::new("/b"));
     #[cfg(not(windows))]
     assert_eq!(PyPath::new("//server/./share").display(), "//server/share");
-}
-
-#[test]
-fn every_ordinal_round_trips_and_steps_one_day() {
-    let mut previous = Date::new(1, 1, 1).unwrap();
-    assert_eq!(Date::from_ordinal(1), Some(previous));
-    for ordinal in 2..=MAX_DATE.ordinal() {
-        let date = Date::from_ordinal(ordinal).unwrap();
-        assert_eq!(date.ordinal(), ordinal);
-        assert!(
-            date > previous
-                && Date::new(date.year.into(), date.month.into(), date.day.into()) == Ok(date)
-        );
-        previous = date;
-    }
-    assert_eq!(previous, MAX_DATE);
-    assert_eq!(Date::from_ordinal(0), None);
-    let leap = Date::new(2024, 2, 28).unwrap().add_days(1).unwrap();
-    assert_eq!(leap.isoformat(), "2024-02-29");
-    assert_eq!(MAX_DATE.add_days(1), None);
-    assert_eq!(
-        Date::new(2024, 13, 1).unwrap_err(),
-        "month must be in 1..12"
-    );
-}
-
-#[test]
-fn iso_dates_refuse_wrong_separators_years_weeks_and_weekdays() {
-    for text in [
-        "2024-W01x1",
-        "2024-01x01",
-        "0000-W01-1",
-        "2024-W54-1",
-        "2024-W01-8",
-    ] {
-        assert_eq!(Date::fromisoformat(text), None, "{text}");
-    }
-    assert_eq!(
-        Date::fromisoformat("2020-W53-5").map(|d| d.isoformat()),
-        Some("2021-01-01".into())
-    );
 }

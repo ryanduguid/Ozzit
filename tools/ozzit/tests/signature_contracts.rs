@@ -5,18 +5,7 @@
 mod support;
 
 use ozzit::{common::*, cover, formula, help};
-use std::{
-    collections::BTreeMap,
-    path::{Path, PathBuf},
-    process::Command,
-};
-
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-fn newline() -> &'static str {
-    if cfg!(windows) { "\r\n" } else { "\n" }
-}
+use std::path::PathBuf;
 
 struct Fixture {
     dir: tempfile::TempDir,
@@ -29,17 +18,14 @@ impl Fixture {
         std::fs::create_dir(&src).unwrap();
         for module in formula::MODULES {
             let name = format!("{module}.txt");
-            std::fs::copy(root().join("src").join(&name), src.join(name)).unwrap();
+            std::fs::copy(support::root().join("src").join(&name), src.join(name)).unwrap();
         }
         Self { dir, src }
     }
-    fn snapshot(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        support::snapshot(self.dir.path())
-    }
     fn preserved<T>(&self, operation: impl FnOnce() -> T) -> T {
-        let before = self.snapshot();
+        let before = support::snapshot(self.dir.path());
         let result = operation();
-        assert_eq!(self.snapshot(), before);
+        assert_eq!(support::snapshot(self.dir.path()), before);
         result
     }
     fn run(&self) -> Output {
@@ -47,13 +33,12 @@ impl Fixture {
     }
     fn cli(&self, args: &[String], encoding: &str) -> std::process::Output {
         self.preserved(|| {
-            Command::new(env!("CARGO_BIN_EXE_ozzit"))
-                .arg("verify_signatures")
-                .args(args)
-                .env("PYTHONIOENCODING", encoding)
-                .current_dir(self.dir.path())
-                .output()
-                .unwrap()
+            support::run_cli(
+                "verify_signatures",
+                args,
+                self.dir.path(),
+                &[("PYTHONIOENCODING", encoding)],
+            )
         })
     }
     fn edit(&self, module: &str, before: &str, after: &str, matches: usize) {
@@ -77,7 +62,7 @@ impl Fixture {
 /// help tables are not LAMBDAs, and a function whose signature takes no
 /// arguments has no FUNCTION line or parameter table.
 fn published_output() -> Vec<String> {
-    let csv = Csv::read(&root().join("functions.csv")).unwrap();
+    let csv = Csv::read(&support::root().join("functions.csv")).unwrap();
     let (mut tables, mut bare) = (Vec::new(), Vec::new());
     for row in &csv.rows {
         let function = csv.get(row, "function").unwrap();
@@ -203,7 +188,12 @@ fn physical_defaults_and_explicit_arguments_force_utf8_and_preserve_inputs() {
         std::fs::copy(f.src.join(&name), unicode.join(name)).unwrap();
     }
     f.src = unicode;
-    let expected = format!("{}{}", published_output().join(newline()), newline()).into_bytes();
+    let expected = format!(
+        "{}{}",
+        published_output().join(support::newline()),
+        support::newline()
+    )
+    .into_bytes();
     for encoding in ["cp1252", "utf-8"] {
         for args in [vec![], vec![display(&f.src)]] {
             let result = f.cli(&args, encoding);
@@ -228,7 +218,7 @@ fn physical_surplus_arguments_fail_before_reading_or_writing() {
         result.stderr,
         format!(
             "FAIL: usage: ozzit verify_signatures [src dir]{}",
-            newline()
+            support::newline()
         )
         .into_bytes()
     );
