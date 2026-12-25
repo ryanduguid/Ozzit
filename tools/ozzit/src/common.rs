@@ -160,6 +160,9 @@ static ENTITIES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("data/html5.json")).expect("HTML entity table")
 });
 pub fn unescape(text: &str) -> Result<String> {
+    if !text.contains('&') {
+        return Ok(text.to_owned());
+    }
     // html.unescape reads a decimal reference with int(), which refuses more
     // than 4,300 digits, leading zeros included.
     if let Some(m) = captures(r"&#([0-9]{4301,})", text).first() {

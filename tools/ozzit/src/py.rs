@@ -33,6 +33,11 @@ pub fn is_space(c: char) -> bool {
     in_table(c as u32, tables::SPACE)
 }
 
+/// `str.isalnum` or `_` for one character, matching Python's `\w`.
+pub fn is_word(c: char) -> bool {
+    in_table(c as u32, tables::WORD)
+}
+
 /// `str.isprintable` for one character.
 pub fn is_printable(c: char) -> bool {
     !in_table(c as u32, tables::NOT_PRINTABLE)
