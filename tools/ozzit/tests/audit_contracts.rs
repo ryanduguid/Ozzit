@@ -338,6 +338,80 @@ fn mac_volume_paths_are_checked_as_mac_paths() {
 }
 
 #[test]
+fn a_link_to_another_computer_is_reported_without_opening_it() {
+    // 192.0.2.1 is reserved for documentation: opening it waits for a timeout.
+    let dir = tempfile::tempdir().unwrap();
+    Book::new()
+        .sheet("Model", "", CLEAN_ROW)
+        .link(LINK_PATH, "file://192.0.2.1/share/Book.xlsx")
+        .link(LINK_PATH, r"\\192.0.2.1\share\Book.xlsx")
+        .link(LINK_PATH, "file:///%5C%5C192.0.2.1%5Cshare%5CBook.xlsx")
+        .link(LINK_PATH, "Disk::192.0.2.1:share:Book.xlsx")
+        .link(LINK_PATH, r"\??\UNC\192.0.2.1\share\Book.xlsx")
+        .write(dir.path());
+    let (code, text) = audit(&["book.xlsx"], dir.path());
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        [
+            "external link: xl/externalLinks/externalLink1.xml targets file://192.0.2.1/share/Book.xlsx, a network file not checked",
+            r"external link: xl/externalLinks/externalLink2.xml targets \\192.0.2.1\share\Book.xlsx, a network file not checked",
+            "external link: xl/externalLinks/externalLink3.xml targets file:///%5C%5C192.0.2.1%5Cshare%5CBook.xlsx, a network file not checked",
+            "external link: xl/externalLinks/externalLink4.xml targets Disk::192.0.2.1:share:Book.xlsx, which does not exist",
+            r"external link: xl/externalLinks/externalLink5.xml targets \??\UNC\192.0.2.1\share\Book.xlsx, a network file not checked",
+        ]
+    );
+}
+
+#[test]
+fn a_position_past_the_sheet_follows_the_cell_before_it() {
+    let error = |at: &str| format!(r#"<c r="{at}" t="e"><v>#REF!</v></c>"#);
+    let cells = [
+        "A1",
+        "AAAAAAAAAAAAAAAAAAAAAA1",
+        "XFE1",
+        "D1048577",
+        "E18446744073709551615",
+    ]
+    .map(error)
+    .concat();
+    let shared = concat!(
+        r#"<c r="A2"><f t="shared" ref="A2:B2" si="0">C2</f><v>1</v></c>"#,
+        r#"<c r="A9223372036854775808"><f t="shared" si="0"/><v>1</v></c>"#,
+    );
+    let last = error("");
+    let (code, text) = Book::new()
+        .sheet(
+            "Model",
+            "",
+            &format!(
+                r#"<row r="1">{cells}</row><row r="18446744073709551615">{shared}</row><row>{last}</row>"#
+            ),
+        )
+        .audited();
+    assert_eq!(code, 1, "{text}");
+    assert_eq!(
+        findings(&text),
+        ["A1", "B1", "C1", "D1", "E1", "A3"]
+            .map(|at| format!("cached error: Model!{at} holds #REF!"))
+    );
+}
+
+#[test]
+fn a_formula_longer_than_excel_allows_is_refused() {
+    let long = |n: usize| formula("A1", &format!("'{}'!A1", "a".repeat(n)));
+    let audit = |rows: &str| audit_parts(&Book::new().sheet("Model", "", rows).parts());
+    let row = |cell: String| format!(r#"<row r="1">{cell}</row>"#);
+    assert_eq!(
+        audit(&row(long(1_500_000))),
+        Err("xl/worksheets/sheet1.xml holds a formula longer than Excel allows".into())
+    );
+    // 5 more characters make up `''!A1`.
+    assert_eq!(audit(&row(long((1 << 17) - 5))), Ok(vec![]));
+    assert!(audit(&row(long((1 << 17) - 4))).is_err());
+}
+
+#[test]
 fn hidden_names_and_sheets_are_reported() {
     let names = concat!(
         r#"<definedName name="Shown">Model!$A$1</definedName>"#,
@@ -382,6 +456,12 @@ fn usage_and_unreadable_input_fail() {
         audit(&["a", "b"], dir.path()),
         (1, "FAIL: usage: ozzit audit [workbook]\n".into())
     );
+    for flag in ["--help", "-h"] {
+        assert_eq!(
+            audit(&[flag], dir.path()),
+            (0, "usage: ozzit audit [workbook]\n".into())
+        );
+    }
     let (code, text) = audit(&["missing.xlsx"], dir.path());
     assert_eq!(code, 1);
     assert!(
