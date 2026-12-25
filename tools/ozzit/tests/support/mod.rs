@@ -60,3 +60,45 @@ pub fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
     visit(root, root, &mut result);
     result
 }
+
+pub fn write_columns_csv(
+    dest: &Path,
+    columns: &[&str],
+    overrides: &[(usize, &str)],
+    empty: bool,
+    bom: bool,
+    quoted: bool,
+) {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../functions.csv");
+    let csv = ozzit::common::Csv::read(&source).unwrap();
+    let encode = |row: Vec<String>| {
+        if quoted {
+            row.iter()
+                .map(|s| format!("\"{}\"", s.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(",")
+                + "\n"
+        } else {
+            ozzit::common::csv_row(&row)
+        }
+    };
+    let mut text = if bom {
+        "\u{feff}".to_owned()
+    } else {
+        String::new()
+    };
+    text += &encode(columns.iter().map(|s| (*s).to_owned()).collect());
+    if !empty {
+        for row in &csv.rows {
+            let mut values = columns
+                .iter()
+                .map(|field| csv.get(row, field).unwrap_or("extra,\nvalue").to_owned())
+                .collect::<Vec<_>>();
+            for &(position, value) in overrides {
+                values[position] = value.to_owned();
+            }
+            text += &encode(values);
+        }
+    }
+    std::fs::write(dest, text).unwrap();
+}
