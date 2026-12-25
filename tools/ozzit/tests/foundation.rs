@@ -296,8 +296,8 @@ fn whitespace_inside_literals_changes_the_definition() {
     let fixture = Fixture::new();
     fixture.edit(
         "Financial",
-        "EXPAND({\" \"}, 1, COUNTA(Timeline), \" \")",
-        "EXPAND({\"  \"}, 1, COUNTA(Timeline), \"  \")",
+        "EXPAND( {\" \"}, 1, TCount, \" \")",
+        "EXPAND( {\"  \"}, 1, TCount, \"  \")",
     );
     assert_eq!(
         compiler::run(&fixture.workbook, &fixture.src, true, None).unwrap(),
