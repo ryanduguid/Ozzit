@@ -98,7 +98,7 @@ pub fn dispatch(args: &[String]) -> Output {
             .collect::<Vec<_>>()
             .join(", ")
     );
-    if command == Some("--help") {
+    if matches!(command, Some("--help" | "-h")) {
         Output::ok(vec![usage])
     } else {
         Output {
@@ -112,8 +112,18 @@ pub fn run() -> std::process::ExitCode {
     use std::io::Write;
     // The arguments only select a command and its operands; the program
     // name (argument 0) is skipped and never trusted.
-    // nosemgrep: rust.lang.security.args.args
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    // nosemgrep: rust.lang.security.args-os.args-os
+    let args = std::env::args_os()
+        .skip(1)
+        .map(std::ffi::OsString::into_string)
+        .collect::<std::result::Result<Vec<_>, _>>();
+    let args = match args {
+        Ok(args) => args,
+        Err(arg) => {
+            eprintln!("FAIL: an argument is not valid Unicode: {}", arg.display());
+            return 2.into();
+        }
+    };
     let encoding = if matches!(
         args.first().map(String::as_str),
         Some("verify_afe" | "sync_afe_store")
