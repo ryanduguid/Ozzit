@@ -76,9 +76,123 @@ fn error_text(code: &BigInt) -> Option<&'static str> {
 }
 
 fn column(letters: &str) -> BigInt {
-    letters.bytes().fold(BigInt::zero(), |n, c| {
-        n * 26 + BigInt::from(i32::from(c) - 64)
-    })
+    if letters.len() <= 12 {
+        let n = letters
+            .bytes()
+            .fold(0u64, |acc, c| acc * 26 + u64::from(c) - 64);
+        BigInt::from(n)
+    } else {
+        letters.bytes().fold(BigInt::zero(), |n, c| {
+            n * 26 + BigInt::from(i32::from(c) - 64)
+        })
+    }
+}
+
+fn unescape_if_needed(raw: &str) -> Result<String> {
+    if raw.contains('&') {
+        unescape(raw)
+    } else {
+        Ok(raw.to_owned())
+    }
+}
+
+fn parse_row(digits: &str) -> Result<BigInt> {
+    if digits.len() <= 19
+        && digits.bytes().all(|b| b.is_ascii_digit())
+        && let Ok(n) = digits.parse::<u64>()
+    {
+        return Ok(BigInt::from(n));
+    }
+    py::parse_int(digits, 10)
+}
+
+fn is_decimal_char(c: char) -> bool {
+    c.is_ascii_digit() || (!c.is_ascii() && py::decimal_value(c).is_some())
+}
+
+/// Strip `<...>` tags without newlines inside, matching `re.sub(r"<.*?>", "", s)`.
+fn strip_tags(raw: &str) -> String {
+    if !raw.contains('<') {
+        return raw.to_owned();
+    }
+    let mut out = String::with_capacity(raw.len());
+    let mut pos = 0;
+    while let Some(rel) = raw[pos..].find('<') {
+        let lt = pos + rel;
+        out.push_str(&raw[pos..lt]);
+        let after = &raw[lt + 1..];
+        let gt = after.find('>');
+        let nl = after.find('\n');
+        match (gt, nl) {
+            (Some(g), Some(n)) if n < g => {
+                out.push_str(&raw[lt..=lt + 1 + n]);
+                pos = lt + 1 + n + 1;
+            }
+            (Some(g), _) => {
+                pos = lt + 1 + g + 1;
+            }
+            (None, _) => {
+                out.push_str(&raw[lt..]);
+                return out;
+            }
+        }
+    }
+    out.push_str(&raw[pos..]);
+    out
+}
+
+fn parse_shared_strings(xml: &str) -> Result<Vec<String>> {
+    let mut shared = Vec::new();
+    let mut pos = 0;
+    while let Some(rel) = xml[pos..].find("<si>") {
+        let start = pos + rel + 4;
+        let Some(end_rel) = xml[start..].find("</si>") else {
+            break;
+        };
+        let stripped = strip_tags(&xml[start..start + end_rel]);
+        shared.push(unescape_if_needed(&stripped)?);
+        pos = start + end_rel + 5;
+    }
+    Ok(shared)
+}
+
+fn attr_value<'a>(attrs: &'a str, key: &str) -> Option<&'a str> {
+    let start = attrs.find(key)? + key.len();
+    let end = attrs[start..].find('"')?;
+    Some(&attrs[start..start + end])
+}
+
+fn first_v_raw(inner: &str) -> Option<&str> {
+    let start = inner.find("<v>")? + 3;
+    let end = inner[start..].find("</v>")?;
+    Some(&inner[start..start + end])
+}
+
+fn first_t_raw(inner: &str) -> Option<&str> {
+    let lt = inner.find("<t")?;
+    let gt = inner[lt + 2..].find('>')?;
+    let body_start = lt + 2 + gt + 1;
+    let body_len = inner[body_start..].find("</t>")?;
+    Some(&inner[body_start..body_start + body_len])
+}
+
+/// Find the earliest `</c>` or competing `<c `/` <c/` starting at `from`,
+/// matching `((?:(?!<c[ /]).)*?)</c>`.
+fn next_cell_boundary(text: &str, from: usize) -> Option<(usize, bool)> {
+    let bytes = text.as_bytes();
+    let mut pos = from;
+    while let Some(rel) = bytes[pos..].iter().position(|&b| b == b'<') {
+        let at = pos + rel;
+        let tail = &bytes[at..];
+        if tail.starts_with(b"</c>") {
+            return Some((at, true));
+        }
+        if tail.starts_with(b"<c ") || tail.starts_with(b"<c/") {
+            return Some((at, false));
+        }
+        pos = at + 1;
+    }
+    None
 }
 
 /// Every cached value in the workbook, keyed by (tab position, row, column).
@@ -88,16 +202,11 @@ fn column(letters: &str) -> BigInt {
 pub fn cached_values(path: &Path) -> std::result::Result<Cached, CachedError> {
     let zip = open_zip(path)?;
     let order = sheet_order(&zip)?;
-    let mut shared = Vec::new();
-    let has_shared = zip.names().contains(&"xl/sharedStrings.xml");
-    if has_shared {
-        for si in captures(
-            r"(?s)<si>(.*?)</si>",
-            &member_text(&zip, "xl/sharedStrings.xml")?,
-        ) {
-            shared.push(unescape(&sub(r"<.*?>", &si[1], ""))?);
-        }
-    }
+    let shared = if zip.names().contains(&"xl/sharedStrings.xml") {
+        parse_shared_strings(&member_text(&zip, "xl/sharedStrings.xml")?)?
+    } else {
+        Vec::new()
+    };
 
     // Excel's Worksheets collection skips chart sheets while workbook.xml lists them, so
     // a chart sheet would shift every position after it and compare 2 different sheets
@@ -143,6 +252,33 @@ fn sheet_order(zip: &ZipReader) -> std::result::Result<Vec<(String, String)>, Ca
     Ok(order)
 }
 
+fn parse_cell_ref(text: &str, ref_start: usize) -> std::result::Result<(&str, &str, usize), usize> {
+    let col_len = text[ref_start..]
+        .bytes()
+        .position(|b| !b.is_ascii_uppercase())
+        .unwrap_or(text.len() - ref_start);
+    if col_len == 0 {
+        return Err(ref_start);
+    }
+    let row_start = ref_start + col_len;
+    let row_len = text[row_start..]
+        .char_indices()
+        .find(|&(_, c)| !is_decimal_char(c))
+        .map_or(text.len() - row_start, |(i, _)| i);
+    if row_len == 0 {
+        return Err(row_start);
+    }
+    let after_row = row_start + row_len;
+    if !text[after_row..].starts_with('"') {
+        return Err(after_row);
+    }
+    Ok((
+        &text[ref_start..row_start],
+        &text[row_start..after_row],
+        after_row + 1,
+    ))
+}
+
 /// The cached values of the sheet at tab position `pos`, added to `out`.
 fn sheet_values(
     text: &str,
@@ -150,25 +286,40 @@ fn sheet_values(
     shared: &[String],
     out: &mut BTreeMap<Key, CellValue>,
 ) -> Result<()> {
-    for m in captures(
-        r#"(?s)<c r="([A-Z]+)(\d+)"([^>]*)>((?:(?!<c[ /]).)*?)</c>"#,
-        text,
-    ) {
-        let (attrs, inner) = (&m[3], &m[4]);
-        let kind = captures(r#"t="([^"]+)""#, attrs)
-            .first()
-            .map_or_else(|| "n".to_string(), |k| k[1].clone());
+    let pos_big = BigInt::from(pos);
+    let mut cursor = 0;
+    while let Some(rel) = text[cursor..].find(r#"<c r=""#) {
+        let (col_str, row_str, attr_start) =
+            match parse_cell_ref(text, cursor + rel + r#"<c r=""#.len()) {
+                Ok(parsed) => parsed,
+                Err(next) => {
+                    cursor = next;
+                    continue;
+                }
+            };
+        let Some(gt_rel) = text[attr_start..].find('>') else {
+            break;
+        };
+        let attrs = &text[attr_start..attr_start + gt_rel];
+        let inner_start = attr_start + gt_rel + 1;
+        let Some((boundary, is_close)) = next_cell_boundary(text, inner_start) else {
+            break;
+        };
+        if !is_close {
+            cursor = boundary;
+            continue;
+        }
+        let inner = &text[inner_start..boundary];
+        cursor = boundary + 4;
+        let kind = attr_value(attrs, r#"t=""#).unwrap_or("n");
         let value = if kind == "inlineStr" {
-            captures(r"(?s)<t[^>]*>(.*?)</t>", inner)
-                .first()
-                .map(|t| unescape(&t[1]))
-                .transpose()?
+            first_t_raw(inner).map(unescape_if_needed).transpose()?
         } else {
-            let Some(got) = captures(r"(?s)<v>(.*?)</v>", inner).into_iter().next() else {
+            let Some(raw_v) = first_v_raw(inner) else {
                 continue;
             };
-            let raw = unescape(&got[1])?;
-            Some(match kind.as_str() {
+            let raw = unescape_if_needed(raw_v)?;
+            Some(match kind {
                 "s" => shared_string(shared, &raw)?,
                 "b" => if raw == "1" { "True" } else { "False" }.into(),
                 _ => raw,
@@ -176,7 +327,7 @@ fn sheet_values(
         };
         if let Some(text) = value {
             out.insert(
-                (BigInt::from(pos), py::parse_int(&m[2], 10)?, column(&m[1])),
+                (pos_big.clone(), parse_row(row_str)?, column(col_str)),
                 CellValue {
                     text,
                     is_error: kind == "e",
