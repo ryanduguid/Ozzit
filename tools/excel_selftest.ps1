@@ -271,7 +271,7 @@ Near 'PAYGWithholding: quarterly'                "$pw(13000, $($pwScale[2]), `"Q
 # A column of payments gives a column, and a blank payment stays blank.
 Same 'PAYGWithholding: a column of payments'     "TEXTJOIN(`",`",FALSE,$pw({116;1333.45;3653}, $($pwScale[2])))" '0,245,1062'
 Same 'PAYGWithholding: a blank payment is blank' "$pw(Z1, $($pwScale[2]))" ''
-$pwOne = "IF(AND(ROWS(x) = 1, COLUMNS(x) = 1), x, `"array`")"
+$one = "IF(AND(ROWS(x) = 1, COLUMNS(x) = 1), x, `"array`")"
 $pwTable = 'Coefficients must be 3 columns of numbers: weekly earnings less than, a and b, with the earnings rising and only the last row repeating the bound above it.'
 $pwPaid = "PAYGWithholding$L needs each payment to be a number from 0 to under 10,000,000,000 in whole cents, or blank."
 # A bound repeated above the last row would skip the row below it, and a fraction of a cent
@@ -300,7 +300,7 @@ foreach ($r in @(@("1000, $($pwScale[2]), `"X`"", 'Period must be W, F, M or Q.'
                  @("{1000;9E307}, $($pwScale[2])", $pwPaid),
                  @("REDUCE(5000000000, SEQUENCE(50, 1, 0.01, 0), LAMBDA(a, v, a + v)) - 5000000000, $($pwScale[2])", $pwPaid),
                  @("1000, {362,0,0;#N/A,0.15,54.3462}", $pwTable))) {
-    Same "PAYGWithholding refuses ($($r[0]))" "LET(x, $pw($($r[0])), $pwOne)" $r[1]
+    Same "PAYGWithholding refuses ($($r[0]))" "LET(x, $pw($($r[0])), $one)" $r[1]
 }
 # Only the last row may repeat the bound above it: a 2-row table whose rows share a bound is
 # accepted, as is a 1-row table. A payment within a thousandth of a cent of a whole cent is that
@@ -373,7 +373,6 @@ $cpTable = "Parcels and Sales must each be 3 columns of numbers, with at most 1,
 $cpCover = "CGTParcels$L refuses a sale of more units than the parcels acquired by its date."
 $cpLate = "CGTParcels$L works sales before 1 July 2027: the Treasury Laws Amendment (Tax Reform No. 1) Act 2026 changes CGT from that day."
 $cpOld = "CGTParcels$L refuses a sale taking units from a parcel acquired on or before 21 September 1999: indexation or the pre-CGT rules can apply."
-$one = "IF(AND(ROWS(x) = 1, COLUMNS(x) = 1), x, `"array`")"
 foreach ($r in @(@('{45870,10}, {45901,1,10}', $cpTable),
                  @('{45870,10,100}, {45901,1}', $cpTable),
                  @('{45870,0,100}, {45901,1,10}', $cpTable),

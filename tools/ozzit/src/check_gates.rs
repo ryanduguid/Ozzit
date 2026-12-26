@@ -57,13 +57,9 @@ fn from_char(text: &str, n: usize) -> &str {
     text.char_indices().nth(n).map_or("", |(i, _)| &text[i..])
 }
 
-fn lstrip(text: &str) -> &str {
-    text.trim_start_matches(py::is_space)
-}
-
 /// A blank line or a comment, which never ends a block.
 fn is_filler(line: &str) -> bool {
-    py::strip(line).is_empty() || lstrip(line).starts_with('#')
+    py::strip(line).is_empty() || line.trim_start_matches(py::is_space).starts_with('#')
 }
 
 /// Drop a trailing comment (a # after whitespace) in one linear pass, then strip.
