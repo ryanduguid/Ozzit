@@ -182,7 +182,7 @@ oz.RollingSumλ,1,2,1,2
 oz.SLNλ,1,2,3,0
 oz.SYDλ,1,2,0,0
 oz.SalaryPackageλ,1,1,17,0
-oz.ScheduleRatesByItemsλ,1,0,1,2
+oz.ScheduleRatesByItemsλ,1,0,3,2
 oz.ScheduleRatesλ,1,1,2,4
 oz.ScheduleValuesByItemsλ,1,0,0,3
 oz.ScheduleValuesλ,1,1,1,7

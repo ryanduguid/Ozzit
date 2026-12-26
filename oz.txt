@@ -496,7 +496,7 @@ ScheduleRatesByItemsλ = LAMBDA(
                         "NOTE!          →If 2 rates are scheduled within the same period for the same item, .¶" & 
                                        "→only the last rate will be selected.¶" & 
                         "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/function-guide.md¶" & 
-                        "VERSION:       →25 Dec 2026¶" &
+                        "VERSION:       →26 Dec 2026¶" &
                         "PARAMETERS:    →¶" & 
                         "PeriodEnds     →(Required) A row of period end dates (timeline).¶" & 
                         "ItemFilter     →(Required) A column of 1 or more items to filter a rate schedule by. ¶" &
@@ -532,12 +532,13 @@ ScheduleRatesByItemsλ = LAMBDA(
     //  Procedure - one row per item, each the latest rate in force at every period end.
     //  Map items and effective dates to exact integer ids/ranks so composite keys avoid
     //  floating-point loss across wide, negative or fractional date spans. Fall back to
-    //  the original FILTER path on blank or error cells in ItemFilter/ItemList so blank
-    //  vs 0 / "" and error propagation match Excel's = semantics identically.
+    //  the original FILTER path for blank items and errors. A missing date must
+    //  propagate to the lookup instead of becoming the rank for an absent rate.
         Items,          TOCOL( ItemFilter),
         Result,         IF( Help?, 0,
                             IF( SUM( --ISBLANK( ItemFilter)) + SUM( --ISBLANK( ItemList))
-                                    + SUM( --ISERROR( ItemFilter)) + SUM( --ISERROR( ItemList)) > 0,
+                                    + SUM( --ISERROR( ItemFilter)) + SUM( --ISERROR( ItemList))
+                                    + SUM( --ISERROR( CvtPrdEnds)) + SUM( --ISERROR( CvtEffDates)) > 0,
                                 DROP(
                                     REDUCE( 0, SEQUENCE( ROWS( Items)),
                                         LAMBDA( Acc, Row,

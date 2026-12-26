@@ -2191,6 +2191,8 @@ Same 'FY help with no args'    "INDEX($fy(),1,1)" 'FUNCTION:'
 # Duplicate effective dates use the last matching rate, including item schedules.
 Near 'ScheduleRates: last duplicate wins' "INDEX(oz.ScheduleRates${L}({2,3},{1;1},{10;20}),1,1)" '20'
 Near 'ScheduleRatesByItems: last duplicate wins' "INDEX(oz.ScheduleRatesByItems${L}({2,3},`"item`",{`"item`";`"item`"},{1;1},{10;20}),1,1)" '20'
+Near 'ScheduleRatesByItems: missing period remains an error' "MAX(--ISNA(oz.ScheduleRatesByItems${L}(HSTACK(3,NA()),`"A`",`"A`",1,42)))" '1'
+Near 'ScheduleRatesByItems: missing effective date retains the lookup error' "ERROR.TYPE(INDEX(oz.ScheduleRatesByItems${L}({2,3},`"A`",{`"A`";`"B`"},VSTACK(1,NA()),{42;18}),1,1))" '7'
 
 # --- the Australian tax worksheet, as the reader actually sees it
 $au = "'Australian tax'!"
