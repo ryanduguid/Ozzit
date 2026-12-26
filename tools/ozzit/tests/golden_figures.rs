@@ -1,33 +1,36 @@
 // Copyright 2026 Ryan Duguid
 // SPDX-License-Identifier: Apache-2.0
 
-//! Golden-figure gate: every number in the snapshotted fixture files must
-//! match `tests/data/golden-figures.json`, keyed by fixture path and JSON
-//! pointer. A deliberate figure change updates the snapshot in the same change.
+//! Golden-figure gate: every number in the snapshotted fixture files must match
+//! its SHA-256 digest in `tests/data/golden-figures.snap`, keyed by fixture path
+//! and JSON pointer. A deliberate figure change updates the snapshot line for
+//! that fixture in the same change.
 
 use ozzit::common;
 use ozzit::pyjson::{self, Json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const SNAPSHOT: &str = "tools/ozzit/tests/data/golden-figures.json";
+const SNAPSHOT: &str = "tools/ozzit/tests/data/golden-figures.snap";
 const FIXTURE_DIRS: [&str; 3] = [
     "docs",
     "tools/tests/fixtures",
     "tools/tests/postbuild/fixtures",
 ];
-
-type Figures = Vec<(String, Json)>;
+const EXTRA_FIXTURES: [&str; 1] = ["tools/compatibility-cases.json"];
 
 fn read_json(root: &Path, rel: &str) -> Json {
     let text = common::read_sig(&root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
     pyjson::loads_unique(&text).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
-fn collect_figures(value: &Json, pointer: &str, out: &mut Figures) {
+fn collect_figures(value: &Json, pointer: &str, out: &mut BTreeMap<String, String>) {
     match value {
-        Json::Int(_) | Json::Float(_) => out.push((pointer.to_owned(), value.clone())),
+        Json::Int(_) | Json::Float(_) => {
+            out.insert(pointer.to_owned(), pyjson::dumps_compact(value));
+        }
         Json::Array(items) => {
             for (index, item) in items.iter().enumerate() {
                 collect_figures(item, &format!("{pointer}/{index}"), out);
@@ -43,6 +46,24 @@ fn collect_figures(value: &Json, pointer: &str, out: &mut Figures) {
     }
 }
 
+fn snapshot_line(path: &str, value: &Json) -> String {
+    let mut figures = BTreeMap::new();
+    collect_figures(value, "", &mut figures);
+    let mut hasher = Sha256::new();
+    for (pointer, compact) in &figures {
+        hasher.update(pointer.as_bytes());
+        hasher.update(b"=");
+        hasher.update(compact.as_bytes());
+        hasher.update(b"\n");
+    }
+    let hex: String = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("{} {hex}  {path}", figures.len())
+}
+
 fn fixture_files(root: &Path, dir: &str, out: &mut BTreeSet<String>) {
     let entries = fs::read_dir(root.join(dir)).unwrap_or_else(|e| panic!("{dir}: {e}"));
     for entry in entries.map(Result::unwrap) {
@@ -55,67 +76,37 @@ fn fixture_files(root: &Path, dir: &str, out: &mut BTreeSet<String>) {
     }
 }
 
-fn figure_lines(files: &BTreeMap<String, Figures>) -> BTreeSet<String> {
-    files
-        .iter()
-        .flat_map(|(path, figures)| {
-            figures.iter().map(move |(pointer, value)| {
-                format!("{path}:{pointer} = {}", pyjson::dumps_compact(value))
-            })
-        })
-        .collect()
-}
-
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn snapshot_figures(root: &Path) -> BTreeMap<String, Figures> {
-    let Json::Object(files) = read_json(root, SNAPSHOT) else {
-        panic!("{SNAPSHOT}: root must be a JSON object");
-    };
-    files
-        .into_iter()
-        .map(|(path, figures)| match figures {
-            Json::Object(pairs) => (path, pairs),
-            _ => panic!("{SNAPSHOT}: {path} must map to a JSON object"),
-        })
-        .collect()
-}
-
-/// Figures of the snapshot's files that still exist and of every discovered fixture.
-fn current_figures(root: &Path, declared: &BTreeMap<String, Figures>) -> BTreeMap<String, Figures> {
-    let mut paths: BTreeSet<String> = declared
-        .keys()
-        .filter(|path| root.join(path).is_file())
-        .cloned()
-        .collect();
+fn current_lines(root: &Path) -> BTreeSet<String> {
+    let mut paths: BTreeSet<String> = EXTRA_FIXTURES.iter().map(|p| (*p).to_owned()).collect();
     for dir in FIXTURE_DIRS {
         fixture_files(root, dir, &mut paths);
     }
     paths
         .into_iter()
-        .map(|path| {
-            let mut figures = Figures::new();
-            collect_figures(&read_json(root, &path), "", &mut figures);
-            (path, figures)
-        })
+        .map(|path| snapshot_line(&path, &read_json(root, &path)))
         .collect()
 }
 
 #[test]
 fn fixture_figures_match_golden_snapshot() {
     let root = root();
-    let expected = snapshot_figures(&root);
-    let actual = current_figures(&root, &expected);
-    let (want, got) = (figure_lines(&expected), figure_lines(&actual));
-    let mut drift: Vec<String> = want
-        .difference(&got)
+    let text = common::read_sig(&root.join(SNAPSHOT)).unwrap_or_else(|e| panic!("{SNAPSHOT}: {e}"));
+    let expected: BTreeSet<String> = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_owned)
+        .collect();
+    let actual = current_lines(&root);
+    let mut drift: Vec<String> = expected
+        .difference(&actual)
         .map(|line| format!("- {line}"))
         .collect();
-    drift.extend(got.difference(&want).map(|line| format!("+ {line}")));
-    let undeclared = actual.keys().filter(|path| !expected.contains_key(*path));
-    drift.extend(undeclared.map(|path| format!("+ {path}: undeclared fixture file")));
+    drift.extend(actual.difference(&expected).map(|line| format!("+ {line}")));
     assert!(
         drift.is_empty(),
         "fixture figures differ from {SNAPSHOT}; declare each change there in the same \
@@ -125,13 +116,26 @@ fn fixture_figures_match_golden_snapshot() {
 }
 
 #[test]
-#[ignore = "writes tools/ozzit/tests/data/golden-figures.json"]
+fn only_figures_change_a_snapshot_line() {
+    let parse = |s: &str| pyjson::loads_unique(s).unwrap();
+    let base = snapshot_line("a.json", &parse(r#"{"label":"old","vals":[1,2.5]}"#));
+    let relabelled = snapshot_line("a.json", &parse(r#"{"label":"new","vals":[1,2.5]}"#));
+    let altered = snapshot_line("a.json", &parse(r#"{"label":"old","vals":[1,2.6]}"#));
+    assert_eq!(base, relabelled);
+    assert_ne!(base, altered);
+    assert!(base.starts_with("2 "));
+}
+
+#[test]
+#[ignore = "writes tools/ozzit/tests/data/golden-figures.snap"]
 fn write_the_golden_figures() {
     let root = root();
-    let files = current_figures(&root, &snapshot_figures(&root))
-        .into_iter()
-        .map(|(path, figures)| (path, Json::Object(figures)))
-        .collect();
-    let text = pyjson::dumps(&Json::Object(files), true) + "\n";
+    let mut lines: Vec<String> = current_lines(&root).into_iter().collect();
+    lines.sort_by(|a, b| {
+        a.split_once("  ")
+            .map(|x| x.1)
+            .cmp(&b.split_once("  ").map(|x| x.1))
+    });
+    let text = lines.join("\n") + "\n";
     common::write_bytes(&root.join(SNAPSHOT), text.as_bytes()).unwrap_or_else(|e| panic!("{e}"));
 }

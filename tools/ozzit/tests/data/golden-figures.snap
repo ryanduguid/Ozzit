@@ -1,0 +1,13 @@
+16 41c0a5edece783d657cae98928974246a582b4b8bc0d95463f8a12c0edff646c  docs/compatibility-windows-2026-11-23.json
+65 bd694df2b715eb77f334b53e87eb37e6a3c5669008c9b4d98bbb0b858a23da02  docs/install-v3.4.2.json
+3 9ca78e4208d5c6eabf3be024dc2b7dc4b6ec4d4139c7df9a1f941a1514a2b482  docs/practice-native-evidence.json
+34 8eea8ae1f8361e51c6cd05577454ac855ffa90809d7dae15ea3432193f6f0f10  docs/pyxirr-comparison.json
+34 8eea8ae1f8361e51c6cd05577454ac855ffa90809d7dae15ea3432193f6f0f10  docs/pyxirr-release-v3.4.2.json
+24 d4cb84adefdee04e8db1be76986c19aacf9752a2508b499073fa29ccadc478bc  docs/reference-examples-v3.4.2.json
+16 3eeaadf070fa17342aaca1ec3bd022c3837bf0fd965ce6193ee1f00ac6db4488  tools/compatibility-cases.json
+1880 c66dddd8f1d7a9dbf3110d90d7581960b6d25714bb4729f5451dc5e4f7a3b7e2  tools/tests/fixtures/cross-checks-cases.json
+1880 0bcb7cbb3c176f2357f8a65d9aaf2e75cef89fd71f08399649c6005dbddd5c67  tools/tests/fixtures/cross-checks-results.json
+316 8012a934f9ee75352a501d17a99fb9098edb12ea0a3a47f1c3c2f60c8a2db856  tools/tests/postbuild/fixtures/native-day-count-cases.json
+361 0ee8f0b4af992f8bdda28c712afcd30b8118637119a746ae88ff3e5eb8a74bbe  tools/tests/postbuild/fixtures/native-day-count-results.json
+0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  tools/tests/postbuild/fixtures/quantlib-day-count-formulas.json
+155 1376d0be4be8e509552dd670800c7c360617c417ff263c791af70622173f0c0d  tools/tests/postbuild/fixtures/quantlib-day-counts.json
