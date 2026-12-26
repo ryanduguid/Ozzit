@@ -491,7 +491,7 @@ ScheduleRatesByItemsλ = LAMBDA(
                         "NOTE!          →If 2 rates are scheduled within the same period for the same item, .¶" & 
                                        "→only the last rate will be selected.¶" & 
                         "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/function-guide.md¶" & 
-                        "VERSION:       →24 Oct 2026¶" &
+                        "VERSION:       →25 Dec 2026¶" &
                         "PARAMETERS:    →¶" & 
                         "PeriodEnds     →(Required) A row of period end dates (timeline).¶" & 
                         "ItemFilter     →(Required) A column of 1 or more items to filter a rate schedule by. ¶" &
@@ -798,10 +798,10 @@ FinancialYearλ = LAMBDA(
                             "FUNCTION:      →FinancialYearλ(Dates, [StartMonth])¶" &
                             "DESCRIPTION:   →Labels dates with their Australian financial year, which starts on 1 July.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →29 Sep 2026¶" &
+                            "VERSION:       →26 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Dates          →(Required) One or more dates, numeric or text. A blank cell returns a blank.¶" &
-                            "StartMonth     →(Optional: Default = 7) Month the financial year starts. Blank cells and empty text use 7.¶" &
+                            "StartMonth     →(Optional: Default = 7) Whole month 1 to 12. Blank cells and empty text use 7.¶               →0 keeps the calendar year. Other values return #VALUE! for that entry.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FinancialYearλ(DATE(2026,8,15))¶" &
@@ -818,8 +818,9 @@ FinancialYearλ = LAMBDA(
                             FALSE,
                             IF( ISNUMBER( Dates), Dates, IF( Dates = "", 0, DATEVALUE( Dates)))
                         ),
+        ValidMonth,     IF(ISNUMBER(FYStart), (FYStart >= 0) * (FYStart <= 12) * (FYStart = INT(FYStart)), FYStart = ""),
     //  Multiply rather than AND, which would collapse a range of dates to one answer
-        Result,         IF(CvtDates = 0, "", "FY" & TEXT(YEAR(CvtDates) + (FYStart>1) * (MONTH(CvtDates) >= FYStart), "0000")),
+        Result,         IF(ValidMonth, IF(CvtDates = 0, "", "FY" & TEXT(YEAR(CvtDates) + (FYStart>1) * (MONTH(CvtDates) >= FYStart), "0000")), #VALUE!),
     //  Return Result or Help
         CHOOSE( Help? + 1, Result, Help)
     )

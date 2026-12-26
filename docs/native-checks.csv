@@ -93,7 +93,7 @@ oz.FilterContainsλ,1,1,0,0
 oz.FinanceCompareλ,1,1,15,0
 oz.FinancialMonthλ,1,1,11,0
 oz.FinancialQuarterλ,1,1,8,0
-oz.FinancialYearλ,1,1,20,1
+oz.FinancialYearλ,1,1,22,1
 oz.GSTAddλ,1,1,10,1
 oz.GSTExtractλ,1,1,13,1
 oz.GrossMarginλ,1,1,0,1
@@ -103,7 +103,7 @@ oz.IRRλ,1,1,0,2
 oz.IncomeTaxλ,1,2,19,0
 oz.IncomeTestλ,1,1,35,0
 oz.IndexFactorλ,1,2,7,0
-oz.IndividualTaxTotalλ,1,2,30,0
+oz.IndividualTaxTotalλ,1,2,31,0
 oz.IntOnIntλ,1,1,0,4
 oz.InterestCoverageRatioλ,1,1,0,1
 oz.InterestLRVλ,1,1,5,0
@@ -138,7 +138,7 @@ oz.Movementλ,1,2,3,2
 oz.NetCapitalGainλ,1,1,4,0
 oz.NetProfitMarginλ,1,1,0,1
 oz.NominalRateλ,1,1,5,0
-oz.NovatedLeaseλ,1,1,13,0
+oz.NovatedLeaseλ,1,1,14,0
 oz.OperatingCashFlowRatioλ,1,1,0,1
 oz.OperatingMarginλ,1,1,0,1
 oz.OperatingRatioλ,1,1,0,1
@@ -181,7 +181,7 @@ oz.RollingMinλ,1,2,0,0
 oz.RollingSumλ,1,2,1,2
 oz.SLNλ,1,2,3,0
 oz.SYDλ,1,2,0,0
-oz.SalaryPackageλ,1,1,16,0
+oz.SalaryPackageλ,1,1,17,0
 oz.ScheduleRatesByItemsλ,1,0,1,2
 oz.ScheduleRatesλ,1,1,2,4
 oz.ScheduleValuesByItemsλ,1,0,0,3

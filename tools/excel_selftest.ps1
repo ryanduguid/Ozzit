@@ -1465,9 +1465,10 @@ Same 'BonusPool refuses zero-sum effective weights' "LET(x, $bp(100, {1;2}, {0;0
 
 # --- Individual tax total (IncomeTax + 2% Medicare levy + MLS QC49961 + HELP QC16176, 2024-25 to 2027-28).
 $itt = "oz.IndividualTaxTotal$L"
+Same 'IndividualTaxTotal qualifies the subtotal' "INDEX($itt(30000,2026),6,1)" 'Subtotal before offsets and levy reductions'
 Same 'IndividualTaxTotal: 2026-27 default flags on $90,000' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), -5, -1))" '17520,1800,0,0,19320'
 Same 'IndividualTaxTotal: 2026-27 ATO Tom MLS example ($90,000 taxable, $117,000 MLS)' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027, TRUE, FALSE, FALSE, 117000, 117000), -5, -1))" '17520,1800,1170,0,20490'
-Same 'IndividualTaxTotal: 2026-27 component labels' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), , 1))" 'Component,Income tax,Medicare levy,Medicare levy surcharge,Study and training loan,Total'
+Same 'IndividualTaxTotal: 2026-27 component labels' "TEXTJOIN(`",`",FALSE,TAKE($itt(90000, 2027), , 1))" 'Component,Income tax,Medicare levy,Medicare levy surcharge,Study and training loan,Subtotal before offsets and levy reductions'
 Near 'IndividualTaxTotal: 2026-27 MLS single base boundary $105,000 is 0' "INDEX($itt(105000, 2027, TRUE, FALSE), 4, 2)" '0'
 Near 'IndividualTaxTotal: 2026-27 MLS single Tier 1 $105,001 is 1%' "INDEX($itt(105001, 2027, TRUE, FALSE), 4, 2)" '1050.01'
 Near 'IndividualTaxTotal: 2026-27 MLS single Tier 2 $123,001 is 1.25%' "INDEX($itt(123001, 2027, TRUE, FALSE), 4, 2)" '1537.5125'
@@ -1635,6 +1636,7 @@ Near 'FBTDebtWaiver refuses negative WaivedAmount with #NUM!' "ERROR.TYPE($fd(-1
 Near 'FBTDebtWaiver refuses non-logical CommercialBadDebt with #VALUE!' "ERROR.TYPE($fd(1000, 1))" '3'
 
 $sp = "oz.SalaryPackage$L"
+Same 'SalaryPackage qualifies the estimate' "INDEX($sp(100000,15900),11,1)" 'Estimated net annual gain before offsets and levy reductions'
 Near 'SalaryPackage: s 57A charity at exact $30,000 cap ($15,900 Type 2) saves $5,088 on $100k in 2026-27' "INDEX($sp(100000, 15900), 11, 2)" '5088'
 Near 'SalaryPackage: s 57A charity at exact cap has 0 FBT and $30,000 RFBA' "INDEX($sp(100000, 15900), 6, 2) + ABS(INDEX($sp(100000, 15900), 7, 2) - 30000)" '0'
 Near 'SalaryPackage: s 57A hospital cap ($17,000) plus $5,000 meal allowance ($9,010 + $2,650) has 0 FBT and 0 CapRoom' "INDEX($sp(100000, 9010, 0, 2650, `"hospital`"), 6, 2) + INDEX($sp(100000, 9010, 0, 2650, `"hospital`"), 4, 2)" '0'
@@ -1653,6 +1655,7 @@ Near 'SalaryPackage refuses unknown EmployerType with #VALUE!' "ERROR.TYPE($sp(1
 Near 'SalaryPackage refuses unsupported IncomeYear 2028 with #NUM!' "ERROR.TYPE($sp(100000, 5000, 0, 0, `"charity`", 2028))" '6'
 
 $nl = "oz.NovatedLease$L"
+Same 'NovatedLease qualifies the estimate' "INDEX($nl(120000,55000,16500,1000,TRUE,2027),10,1)" 'Estimated annual saving before offsets and levy reductions'
 Near 'NovatedLease: s 8A exempt EV ($120k salary, $55k car, $16.5k GST + $1k other) saves $6,620 in 2026-27' "INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027), 10, 2)" '6620'
 Near 'NovatedLease: s 8A exempt EV RFBA is INT(11000 * 100 / 53) = 20754' "INDEX($nl(120000, 55000, 16500, 1000, TRUE, 2027), 7, 2)" '20754'
 Near 'NovatedLease: s 8A exempt EV with statutory value <= $2,000 ($10k car) has 0 RFBA' "INDEX($nl(120000, 10000, 5500, 0, TRUE, 2027), 7, 2)" '0'
@@ -2181,6 +2184,8 @@ Same 'FY empty start month'    "$fy(DATE(2026,8,15),`"`")" 'FY2027'
 Same 'FY zero start unchanged' "$fy(DATE(2026,8,15),0)" 'FY2026'
 Same 'FY per-row start month'  "TEXTJOIN(`"|`",FALSE,$fy(DATE(2026,8,15),{`"`";1;7}))" 'FY2027|FY2026|FY2027'
 Same 'FY blank month boundary' "TEXTJOIN(`"|`",FALSE,$fy(DATE(2026,6,30)+{0;1},Z1))" 'FY2026|FY2027'
+Same 'FY checks each start month independently' "TEXTJOIN(`"|`",FALSE,IFERROR($fy(DATE(2026,7,1),{7;13;1.5;0;1;-1;12}),`"invalid`"))" 'FY2027|invalid|invalid|FY2026|FY2026|invalid|FY2026'
+Same 'FY rejects text and logical months' "TEXTJOIN(`"|`",FALSE,ERROR.TYPE($fy(DATE(2026,7,1),{`"7`";`"July`";TRUE})))" '3|3|3'
 Same 'FY help with no args'    "INDEX($fy(),1,1)" 'FUNCTION:'
 
 # Duplicate effective dates use the last matching rate, including item schedules.

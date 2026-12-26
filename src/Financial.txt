@@ -606,9 +606,9 @@ SalaryPackageλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →SalaryPackageλ(Salary, Type2Benefits, [Type1Benefits], [MealEntertainment], [EmployerType], [IncomeYear], [MealsType1], [HasHELP], [PrivateCover], [Resident])¶" &
-                            "DESCRIPTION:   →Salary packaging FBT cap, RFBA, tax saving and net gain for s 57A and s 65J employers.¶NOTES!         →Grosses up Type 1 (57000/27401) and Type 2 (100/53) benefits (s 5B(1F)-(1G)),¶               →applies the employer cap ($30,000 for charity/rebatable; $17,000 for hospital)¶               →and up to $5,000 of salary-packaged meal entertainment (s 5B(1E) / s 65J(2B)),¶               →then composes IndividualTaxTotalλ before and after packaging (including RFBA on¶               →MLS and HELP when packaged benefits exceed $2,000, s 135P/135Q). After-packaging¶               →income plus RFBA must be under 10^13. Net annual gain is TaxSaved - FBT.¶               →Arithmetic only; ignores low-income offsets and super SG.¶" &
+                            "DESCRIPTION:   →Salary packaging FBT cap, RFBA, tax saving and net gain for s 57A and s 65J employers.¶NOTES!         →Grosses up Type 1 (57000/27401) and Type 2 (100/53) benefits (s 5B(1F)-(1G)),¶               →applies the employer cap ($30,000 for charity/rebatable; $17,000 for hospital)¶               →and up to $5,000 of salary-packaged meal entertainment (s 5B(1E) / s 65J(2B)),¶               →then composes IndividualTaxTotalλ before and after packaging (including RFBA on¶               →MLS and HELP when packaged benefits exceed $2,000, s 135P/135Q). After-packaging¶               →income plus RFBA must be under 10^13. Net annual gain is tax saved less FBT.¶               →Estimates exclude offsets, Medicare levy reductions and super guarantee.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →18 Dec 2026¶" &
+                            "VERSION:       →26 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Salary         →(Required) Gross annual salary before packaging (0 to under 10^13).¶" &
                             "Type2Benefits  →(Required) Type 2 (no GST credit) packaged benefits (0 to Salary).¶" &
@@ -669,7 +669,7 @@ SalaryPackageλ = LAMBDA(
         TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
         TaxSaved,       TaxBefore - TaxAfter,
         NetGain,        TaxSaved - FBT,
-        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Packaged benefits", Packaged), HSTACK( "Grossed-up total", GrossTotal), HSTACK( "Cap room", CapRoom), HSTACK( "Excess over caps", Excess), HSTACK( "FBT payable", FBT), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax before packaging", TaxBefore), HSTACK( "Tax after packaging", TaxAfter), HSTACK( "Tax saved", TaxSaved), HSTACK( "Net annual gain", NetGain)),
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Packaged benefits", Packaged), HSTACK( "Grossed-up total", GrossTotal), HSTACK( "Cap room", CapRoom), HSTACK( "Excess over caps", Excess), HSTACK( "FBT payable", FBT), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax subtotal before packaging", TaxBefore), HSTACK( "Tax subtotal after packaging", TaxAfter), HSTACK( "Estimated tax saved before offsets and levy reductions", TaxSaved), HSTACK( "Estimated net annual gain before offsets and levy reductions", NetGain)),
         Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
         CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
@@ -702,9 +702,9 @@ NovatedLeaseλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →NovatedLeaseλ(Salary, CarPrice, GSTCosts, OtherCosts, [ElectricExempt], [IncomeYear], [DaysAvailable], [FBTYear], [ReducedBase], [HasHELP], [PrivateCover], [Resident])¶" &
-                            "DESCRIPTION:   →Annual novated car lease saving under FBTAA s 8A EV exemption or s 9 ECM.¶NOTES!         →Composes FBTCarStatutoryλ (20% statutory value, or 2/3 base after 4 full FBT years)¶               →and IndividualTaxTotalλ against paying GSTCosts + OtherCosts post-tax. Employer claims¶               →1/11 GST credit on GSTCosts. When ElectricExempt is TRUE (s 8A), all net costs are¶               →pre-tax and statutory value over $2,000 is reportable (s 135P(3)). When FALSE (ECM),¶               →the employee contributes the statutory value post-tax (eliminating FBT and RFBA) and¶               →10/11 of that contribution offsets net costs; fails #NUM! if 10/11 exceeds net costs.¶               →After-lease income plus RFBA must be under 10^13. Arithmetic only: caller confirms¶               →s 8A EV/LCT eligibility and lease terms.¶" &
+                            "DESCRIPTION:   →Annual novated car lease saving under FBTAA s 8A EV exemption or s 9 ECM.¶NOTES!         →Composes FBTCarStatutoryλ (20% statutory value, or 2/3 base after 4 full FBT years)¶               →and IndividualTaxTotalλ against paying GSTCosts + OtherCosts post-tax. Employer claims¶               →1/11 GST credit on GSTCosts. When ElectricExempt is TRUE (s 8A), all net costs are¶               →pre-tax and statutory value over $2,000 is reportable (s 135P(3)). When FALSE (ECM),¶               →the employee contributes the statutory value post-tax (eliminating FBT and RFBA) and¶               →10/11 of that contribution offsets net costs; fails #NUM! if 10/11 exceeds net costs.¶               →After-lease income plus RFBA must be under 10^13. Confirm s 8A EV/LCT eligibility¶               →and lease terms. Estimates exclude offsets and Medicare levy reductions.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →18 Dec 2026¶" &
+                            "VERSION:       →26 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Salary         →(Required) Gross annual salary before novated lease (0 to under 10^13).¶" &
                             "CarPrice       →(Required) Car FBT base cost price before any 4-year reduction (above 0 to under 10^13).¶" &
@@ -762,7 +762,7 @@ NovatedLeaseλ = LAMBDA(
         TaxBefore,      IF( Ok?, INDEX( IndividualTaxTotalλ( Salary, Yr, Res, Cover, HelpFlag), 6, 2), 0),
         TaxAfter,       IF( Ok?, INDEX( IndividualTaxTotalλ( AfterInc, Yr, Res, Cover, HelpFlag, SurchAfter, SurchAfter, FALSE, 0, SurchAfter), 6, 2), 0),
         NetSaving,      IF( Ok?, ( TaxBefore - TaxAfter) + TotalCosts - PreTax - PostTax, 0),
-        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Statutory taxable value", IF( Ok?, StatVal, 0)), HSTACK( "Total car costs", IF( Ok?, TotalCosts, 0)), HSTACK( "Net costs after GST credit", IF( Ok?, NetCosts, 0)), HSTACK( "Pre-tax salary sacrifice", PreTax), HSTACK( "Post-tax contribution", PostTax), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax before lease", TaxBefore), HSTACK( "Tax after lease", TaxAfter), HSTACK( "Net annual saving", NetSaving)),
+        Result,         VSTACK( {"Item", "Amount"}, HSTACK( "Statutory taxable value", IF( Ok?, StatVal, 0)), HSTACK( "Total car costs", IF( Ok?, TotalCosts, 0)), HSTACK( "Net costs after GST credit", IF( Ok?, NetCosts, 0)), HSTACK( "Pre-tax salary sacrifice", PreTax), HSTACK( "Post-tax contribution", PostTax), HSTACK( "Reportable fringe benefit", RFBA), HSTACK( "Tax subtotal before lease", TaxBefore), HSTACK( "Tax subtotal after lease", TaxAfter), HSTACK( "Estimated annual saving before offsets and levy reductions", NetSaving)),
         Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidTypes?), 4, IF( NOT( ValidRange?), 5, 1)))),
         CHOOSE( Return, Result, Help, FirstError, #VALUE!, #NUM!)
     )
@@ -1372,15 +1372,15 @@ IndividualTaxTotalλ = LAMBDA(
     //  Help
         Help,           TRIM(TEXTSPLIT(
                             "FUNCTION:      →IndividualTaxTotalλ(TaxableIncome, IncomeYear, [Resident], [PrivateCover], [HasHELP], [SurchargeIncome], [MLSBase], [Family], [Dependants], [RepaymentIncome])¶" &
-                            "DESCRIPTION:   →Income tax and 2% Medicare levy, 2024-25 to 2027-28; MLS and HELP to 2026-27.¶NOTES!         →Wraps IncomeTaxλ with the 2% Medicare levy (Medicare Levy Act s 6),¶               →MLS (ATO QC49961) and HELP repayment (ATO QC16176: 2024-25 whole-of-¶               →income; 2025-26 and 2026-27 marginal). Returns named components plus¶               →Total, unrounded. Foreign residents pay 0 Medicare levy and 0 MLS.¶               →Excludes low-income reductions, exemptions, part-year rules, offsets¶               →(such as the working Australians tax offset), capital gains minimum¶               →tax and HELP balance caps. No 2027-28 MLS or HELP (unpublished).¶" &
+                            "DESCRIPTION:   →Income tax and 2% Medicare levy, 2024-25 to 2027-28; MLS and HELP to 2026-27.¶NOTES!         →Combines IncomeTaxλ, the levy (Medicare Levy Act s 6),¶               →MLS (ATO QC49961) and HELP (ATO QC16176). HELP uses whole income in¶               →2024-25 and marginal rates in 2025-26 and 2026-27. Components and¶               →subtotal are unrounded. Foreign residents pay no levy or MLS.¶               →Excludes low-income reductions, exemptions, part-year rules, offsets¶               →(such as the working Australians tax offset), capital gains minimum¶               →tax and HELP balance caps. No 2027-28 MLS or HELP (unpublished).¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →20 Dec 2026¶" &
+                            "VERSION:       →26 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "TaxableIncome  →(Required) Taxable income, 0 to under 10,000,000,000,000.¶" &
+                            "TaxableIncome  →(Required) 0 to under 10^13.¶" &
                             "IncomeYear     →(Required) Year ending 30 June: 2025 to 2028.¶" &
                             "Resident       →(Optional: Default = TRUE) TRUE/1 resident, FALSE/0 foreign resident.¶" &
-                            "PrivateCover   →(Optional: Default = TRUE) TRUE if full-year hospital cover held; FALSE tests MLS.¶" &
-                            "HasHELP        →(Optional: Default = FALSE) TRUE if liable for study and training loan repayment.¶" &
+                            "PrivateCover   →(Optional: Default = TRUE) Full-year hospital cover. FALSE tests MLS.¶" &
+                            "HasHELP        →(Optional: Default = FALSE) Liable for a study or training loan repayment.¶" &
                             "SurchargeIncome→(Optional: Default = TaxableIncome) Income for MLS purposes (family combined if Family = TRUE).¶" &
                             "MLSBase        →(Optional: Default = TaxableIncome) Taxable income plus reportable fringe benefits and FTDT amount.¶" &
                             "Family         →(Optional: Default = FALSE) TRUE for family MLS thresholds, FALSE for single.¶" &
@@ -1438,7 +1438,7 @@ IndividualTaxTotalλ = LAMBDA(
         Help26,         IF( RepayInc <= 67000, 0, IF( RepayInc <= 125000, ( RepayInc - 67000) * 0.15, IF( RepayInc <= 179285, 8700 + ( RepayInc - 125000) * 0.17, RepayInc * 0.1))),
         Help27,         IF( RepayInc <= 69528, 0, IF( RepayInc <= 129717, ( RepayInc - 69528) * 0.15, IF( RepayInc <= 186050, 9028 + ( RepayInc - 129717) * 0.17, RepayInc * 0.1))),
         HelpRepay,      IF( AND( Ok?, HelpFlag), CHOOSE( YrIdx, Help25, Help26, Help27), 0),
-        Result,         IF( OR( ISERROR( Tax), ISTEXT( Tax)), Tax, VSTACK( {"Component", "Amount"}, HSTACK( "Income tax", Tax), HSTACK( "Medicare levy", Levy), HSTACK( "Medicare levy surcharge", Surcharge), HSTACK( "Study and training loan", HelpRepay), HSTACK( "Total", Tax + Levy + Surcharge + HelpRepay))),
+        Result,         IF( OR( ISERROR( Tax), ISTEXT( Tax)), Tax, VSTACK( {"Component", "Amount"}, HSTACK( "Income tax", Tax), HSTACK( "Medicare levy", Levy), HSTACK( "Medicare levy surcharge", Surcharge), HSTACK( "Study and training loan", HelpRepay), HSTACK( "Subtotal before offsets and levy reductions", Tax + Levy + Surcharge + HelpRepay))),
         Return,         IF( Help?, 2, IF( Error?, 3, IF( NOT( ValidIncome?), 4, IF( NOT( ValidYear?), 5, IF( NOT( ValidRes?), 6,
                             IF( NOT( ValidFlags?), 7, IF( NOT( ValidExtra?), 8, IF( NOT( ValidDeps?), 9, IF( NOT( Published?), 10, 1))))))))),
         CHOOSE( Return, Result, Help, FirstError,
@@ -2108,7 +2108,7 @@ Amortiseλ = LAMBDA(
                                        "→Use LabelAmortiseλ() to apply labels to this function's results:¶" & 
                                        "→Use SumAmortiseλ() to apply totals to this function's results:¶" & 
                         "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/function-guide.md¶" &
-                        "VERSION:       →29 Sep 2026¶" &
+                        "VERSION:       →25 Dec 2026¶" &
                         "PARAMETERS:→¶" & 
                         "Principals     →(Required) Loan/debt amounts.¶" & 
                         "APRs           →(Required) Annual Percentage Rates for interest.¶" & 
@@ -2401,7 +2401,7 @@ Depreciateλ = LAMBDA(
                                            "→[SalvageValues], [DisposalDates], [DisposalCosts], [Methods], [Factors])¶" &
                             "DESCRIPTION:→Creates an array of CAPEX, depreciation, and book values for a model's timeline¶" &
                             "WEBPAGE:→https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:→27 Nov 2026¶" &
+                            "VERSION:→25 Dec 2026¶" &
                             "NOTES:→DB and DDB differ from Excel's in the final year; see the DBλ and DDBλ help.¶" &
                                            "→Revenue from Sale is salvage value, not sale proceeds; 0 for DV and PC.¶" &
                             "PARAMETERS:→¶" &
@@ -6310,7 +6310,7 @@ CGTParcelsλ = LAMBDA(
                             "FUNCTION:      →CGTParcelsλ(Parcels, Sales)¶" &
                             "DESCRIPTION:   →Capital gain or loss on each parcel a sale takes, first in, first out.¶NOTES!         →Returns a header row and one row for each parcel a sale takes units from:¶               →the sale and acquisition dates, the units, their share of the sale's¶               →proceeds and of the parcel's cost base, the capital gain or loss, and TRUE¶               →under 12 months when the parcel was acquired at least 12 months before the¶               →sale, counting neither day (ITAA 1997 s 115-25(1)). Sales take the earliest¶               →parcels first, which TD 33 accepts for identical shares; parcels and sales¶               →on the same day keep the order given. Each share is rounded to the cent so¶               →that the shares add up to the whole. Pass one class of shares or units in¶               →one company or fund, dated by contract, with parcels times sales at most¶               →1,000,000, units in millionths under 1,000,000,000 in all and amounts in¶               →whole cents. The loss uses the cost base too, so leave the third element,¶               →costs of owning, out of a parcel's cost base. Refused: a sale from 1 July¶               →2027, when the Treasury Laws Amendment (Tax Reform No. 1) Act 2026 changes¶               →CGT; a sale taking units from a parcel acquired on or before 21 September¶               →1999, which indexation or the pre-CGT rules can reach; and a sale of more¶               →units than are held by its date. Arithmetic only: it does not decide¶               →whether the entity can use the discount, adjust cost bases for returns of¶               →capital, bonus shares or rollovers, or select parcels. NetCapitalGainλ()¶               →takes its Gain, Loss and 12 months columns.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →22 Dec 2026¶" &
+                            "VERSION:       →25 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Parcels        →(Required) One row a parcel: the date acquired, the units and the cost base in cents, without costs of owning.¶" &
                             "Sales          →(Required) One row a sale: the contract date, the units and the capital proceeds less selling costs, in cents.¶" &
