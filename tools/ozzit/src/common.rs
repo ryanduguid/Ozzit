@@ -116,9 +116,7 @@ pub fn txt_files(src: &Path) -> Result<Vec<PathBuf>> {
     paths.sort();
     Ok(paths)
 }
-pub fn prefix(text: &str, n: usize) -> &str {
-    py::prefix_chars(text, n)
-}
+pub use crate::py::prefix_chars as prefix;
 pub fn char_slice(text: &str, start: usize, end: usize) -> String {
     text.chars()
         .skip(start)

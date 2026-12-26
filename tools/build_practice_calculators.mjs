@@ -89,7 +89,7 @@ for (const name of names) sheet(name, name === 'Read me' ? 'Ozzit practice calcu
   cell(s, 'B5', 'Twenty-one standalone modelling workflows using ordinary Excel formulas.');
   cell(s, 'B7', 'Open a tab and replace its fabricated inputs. No Ozzit LAMBDA import is needed.');
   cell(s, 'B9', 'Tax treatment, rates, eligibility and legal deadlines must be supplied by the reviewer.');
-  cell(s, 'B10', 'This workbook does not reproduce the purchased BTS workbooks or their hidden rules.');
+  cell(s, 'B10', 'This workbook does not reproduce purchased workbooks or their hidden rules.');
   header(s, 13, ['Calculator', 'What it calculates'], 2);
   s.getRange('C13:C34').format.columnWidth = 100;
   const rows = [

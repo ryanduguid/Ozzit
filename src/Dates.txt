@@ -491,7 +491,7 @@ ScheduleRatesByItemsλ = LAMBDA(
                         "NOTE!          →If 2 rates are scheduled within the same period for the same item, .¶" & 
                                        "→only the last rate will be selected.¶" & 
                         "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/function-guide.md¶" & 
-                        "VERSION:       →24 Oct 2026¶" &
+                        "VERSION:       →26 Dec 2026¶" &
                         "PARAMETERS:    →¶" & 
                         "PeriodEnds     →(Required) A row of period end dates (timeline).¶" & 
                         "ItemFilter     →(Required) A column of 1 or more items to filter a rate schedule by. ¶" &
@@ -525,20 +525,71 @@ ScheduleRatesByItemsλ = LAMBDA(
                             IF( ISNUMBER( EffectiveList), EffectiveList, DATEVALUE( EffectiveList))
                         ),
     //  Procedure - one row per item, each the latest rate in force at every period end.
-    //  An item with no rows in the schedule keeps a placeholder date no period can reach,
-    //  so it scores nought rather than #CALC!.
+    //  Map items and effective dates to exact integer ids/ranks so composite keys avoid
+    //  floating-point loss across wide, negative or fractional date spans. Fall back to
+    //  the original FILTER path for blank items and errors. A missing date must
+    //  propagate to the lookup instead of becoming the rank for an absent rate.
         Items,          TOCOL( ItemFilter),
-        Result,         DROP( 
-                            REDUCE( 0, SEQUENCE( ROWS( Items)),
-                                LAMBDA( Acc, Row,
-                                    LET(Item,       INDEX( Items, Row),
-                                        ItemDates,  FILTER( CvtEffDates, ItemList = Item, -1), 
-                                        ItemRates,  FILTER( RateList, ItemList = Item, 0), 
-                                        VSTACK( Acc, XLOOKUP( CvtPrdEnds, ItemDates, ItemRates, 0, -1, -1))
+        Result,         IF( Help?, 0,
+                            IF( SUM( --ISBLANK( ItemFilter)) + SUM( --ISBLANK( ItemList))
+                                    + SUM( --ISERROR( ItemFilter)) + SUM( --ISERROR( ItemList))
+                                    + SUM( --ISERROR( CvtPrdEnds)) + SUM( --ISERROR( CvtEffDates)) > 0,
+                                DROP(
+                                    REDUCE( 0, SEQUENCE( ROWS( Items)),
+                                        LAMBDA( Acc, Row,
+                                            LET(Item,       INDEX( Items, Row),
+                                                ItemDates,  FILTER( CvtEffDates, ItemList = Item, -1),
+                                                ItemRates,  FILTER( RateList, ItemList = Item, 0),
+                                                VSTACK( Acc, XLOOKUP( CvtPrdEnds, ItemDates, ItemRates, 0, -1, -1))
+                                            )
+                                        )
+                                    ),
+                                    1
+                                ),
+                                LET(
+                                    ItemFlat,   TOCOL( ItemList),
+                                    EffFlat,    TOCOL( CvtEffDates),
+                                    RateFlat,   TOCOL( RateList),
+                                    PrdRow,     TOROW( CvtPrdEnds),
+                                    ItemUniq,   UNIQUE( Items),
+                                    RowIds,     XMATCH( Items, ItemUniq, 0),
+                                    ItemIds,    XMATCH( ItemFlat, ItemUniq, 0),
+                                    KeepRows,   ISNUMBER( ItemIds),
+                                    IF( OR( KeepRows) = FALSE,
+                                        EXPAND( 0, ROWS( Items), COLUMNS( PrdRow), 0) + 0 * PrdRow,
+                                        LET(
+                                            VIds,       FILTER( ItemIds, KeepRows),
+                                            VEff,       FILTER( EffFlat, KeepRows),
+                                            VRate,      FILTER( RateFlat, KeepRows),
+                                            EffUniq,    SORT( UNIQUE( VEff)),
+                                            EffRanks,   XMATCH( VEff, EffUniq, 0, 2),
+                                            Stride,     ROWS( EffUniq) + 1,
+                                            Ord,        SORT(
+                                                            HSTACK( VIds * Stride + EffRanks, VIds, VRate, SEQUENCE( ROWS( VIds))),
+                                                            {1, 4},
+                                                            {1, 1}
+                                                        ),
+                                            KeysRaw,    INDEX( Ord, , 1),
+                                            KCount,     ROWS( KeysRaw),
+                                            IsLast,     IF( KCount = 1,
+                                                            TRUE,
+                                                            VSTACK( DROP( KeysRaw, 1) <> DROP( KeysRaw, -1), TRUE)
+                                                        ),
+                                            Dedup,      FILTER( Ord, IsLast),
+                                            Keys,       INDEX( Dedup, , 1),
+                                            KeyIds,     INDEX( Dedup, , 2),
+                                            KeyRates,   INDEX( Dedup, , 3),
+                                            PrdRanks,   IFNA( XMATCH( PrdRow, EffUniq, -1, 2), 0),
+                                            QKeys,      RowIds * Stride + PrdRanks,
+                                            Pos,        IFNA( XMATCH( QKeys, Keys, -1, 2), 0),
+                                            SafePos,    IF( Pos = 0, 1, Pos),
+                                            MIds,       INDEX( KeyIds, SafePos),
+                                            MRates,     INDEX( KeyRates, SafePos),
+                                            IF( (Pos > 0) * (MIds = RowIds), MRates, 0)
+                                        )
                                     )
                                 )
-                            ),
-                            1
+                            )
                         ),
     //  Return Result
         CHOOSE( Help? + 1, Result, Help)
@@ -748,10 +799,10 @@ FinancialYearλ = LAMBDA(
                             "FUNCTION:      →FinancialYearλ(Dates, [StartMonth])¶" &
                             "DESCRIPTION:   →Labels dates with their Australian financial year, which starts on 1 July.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
-                            "VERSION:       →29 Sep 2026¶" &
+                            "VERSION:       →26 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
                             "Dates          →(Required) One or more dates, numeric or text. A blank cell returns a blank.¶" &
-                            "StartMonth     →(Optional: Default = 7) Month the financial year starts. Blank cells and empty text use 7.¶" &
+                            "StartMonth     →(Optional: Default = 7) Whole month 1 to 12. Blank cells and empty text use 7.¶               →0 keeps the calendar year. Other values return #VALUE! for that entry.¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name)¶" &
                             "→=oz.FinancialYearλ(DATE(2026,8,15))¶" &
@@ -768,8 +819,9 @@ FinancialYearλ = LAMBDA(
                             FALSE,
                             IF( ISNUMBER( Dates), Dates, IF( Dates = "", 0, DATEVALUE( Dates)))
                         ),
+        ValidMonth,     IF(ISNUMBER(FYStart), (FYStart >= 0) * (FYStart <= 12) * (FYStart = INT(FYStart)), FYStart = ""),
     //  Multiply rather than AND, which would collapse a range of dates to one answer
-        Result,         IF(CvtDates = 0, "", "FY" & TEXT(YEAR(CvtDates) + (FYStart>1) * (MONTH(CvtDates) >= FYStart), "0000")),
+        Result,         IF(ValidMonth, IF(CvtDates = 0, "", "FY" & TEXT(YEAR(CvtDates) + (FYStart>1) * (MONTH(CvtDates) >= FYStart), "0000")), #VALUE!),
     //  Return Result or Help
         CHOOSE( Help? + 1, Result, Help)
     )

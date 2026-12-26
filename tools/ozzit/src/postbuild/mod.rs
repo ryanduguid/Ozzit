@@ -52,10 +52,7 @@ pub fn part_text(parts: &Parts, name: &str) -> Result<String> {
     decode(part(parts, name)?)
 }
 
-/// `str.count`.
-pub fn count(text: &str, needle: &str) -> usize {
-    text.matches(needle).count()
-}
+pub use crate::common::count;
 
 /// `repr(text[:n])` and `repr(text[-n:])`, as the passes quote anchors.
 pub fn head_repr(text: &str, n: usize) -> String {

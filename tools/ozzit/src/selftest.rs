@@ -154,23 +154,13 @@ pub fn examples_of(body: &str) -> (Vec<Example>, Vec<(String, String)>) {
 pub fn library_names(src: &Path) -> Result<BTreeSet<String>> {
     let mut names = BTreeSet::new();
     for module in MODULES {
-        for statement in formula::statements(&module_text(src, module)?) {
+        for statement in formula::statements(&read_text(&src.join(format!("{module}.txt")))?) {
             if let Some(m) = captures(formula::NAME, &statement).first() {
                 names.insert(m[1].clone());
             }
         }
     }
     Ok(names)
-}
-
-fn module_text(src: &Path, module: &str) -> Result<String> {
-    let path = src.join(format!("{module}.txt"));
-    py::read_text(&path).map_err(|e| match e {
-        py::ReadError::Os(e) => {
-            py::oserror_str(&e, &path.display().to_string(), py::OsStyle::Errno)
-        }
-        py::ReadError::Decode(e) => e.to_string(),
-    })
 }
 
 fn is_ident_char(c: char) -> bool {
@@ -522,7 +512,7 @@ pub fn generate(src: &Path) -> Result<String> {
     let mut example_lines = Vec::new();
     let mut counted = 0;
     for module in MODULES {
-        for statement in formula::statements(&module_text(src, module)?) {
+        for statement in formula::statements(&read_text(&src.join(format!("{module}.txt")))?) {
             let Some(m) = captures(formula::NAME, &statement).into_iter().next() else {
                 continue;
             };

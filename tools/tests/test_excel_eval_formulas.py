@@ -29,11 +29,6 @@ PREPARER = Path(__file__).resolve().parents[1] / "prepare_practice_template.ps1"
 WINDOWS = sys.platform == "win32" and shutil.which("powershell.exe")
 
 
-def filter_source(text: str) -> str:  # pragma: no cover - Windows only; the coverage job runs on Ubuntu
-    start = text.index("Add-Type -TypeDefinition @'\n") + len("Add-Type -TypeDefinition @'\n")
-    return text[start:text.index("\n'@", start)]
-
-
 def function(text: str, name: str) -> str:  # pragma: no cover - Windows only; the coverage job runs on Ubuntu
     """A top-level function's definition, from its first line to its closing brace."""
     found = re.search(rf"^function {name}\b.*?^\}}$", text, re.MULTILINE | re.DOTALL)
@@ -54,7 +49,10 @@ class MessageFilterTests(unittest.TestCase):
     def test_only_a_retry_later_rejection_is_retried_within_60_seconds(self):  # pragma: no cover - Windows only; the coverage job runs on Ubuntu
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "filter.cs"
-            source.write_text(filter_source(HELPER.read_text(encoding="utf-8")), encoding="utf-8")
+            text = HELPER.read_text(encoding="utf-8")
+            marker = "Add-Type -TypeDefinition @'\n"
+            start = text.index(marker) + len(marker)
+            source.write_text(text[start:text.index("\n'@", start)], encoding="utf-8")
             run = powershell(
                 f"Add-Type -TypeDefinition ([IO.File]::ReadAllText('{source}'));"
                 "[OzzitMessageFilter]::Revoke();"  # before Register: must leave the thread alone
