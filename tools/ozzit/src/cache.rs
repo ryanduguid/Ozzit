@@ -542,6 +542,9 @@ fn verify_with(
     floor: usize,
     launch: impl FnOnce(&str, &[String], Duration) -> Result<Dump>,
 ) -> Output {
+    if args.len() > 1 {
+        return Output::stderr("FAIL: usage: ozzit verify_cache [workbook]");
+    }
     let workbook = args.first().map_or("ozzit.xlsx", String::as_str);
     if !Path::new(workbook).exists() {
         return Output::failure(format!("FAIL: no such workbook: {workbook}"));

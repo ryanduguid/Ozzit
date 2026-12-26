@@ -215,9 +215,6 @@ fn end_record64(file: &Shared, size: u64, offset: u64, location: u64) -> Result<
     Ok((dir_size, dir_offset, at - extra))
 }
 
-/// Parses `size_cd` recorded bytes of directory as `_RealGetContents` does: a
-/// record's name, extra field and comment are cut short at the end of the data
-/// read, and the walk stops once the recorded lengths reach `size_cd`.
 /// `io.BytesIO.read`: up to `len` bytes from `at`, which always advances.
 fn take<'a>(data: &'a [u8], at: &mut usize, len: usize) -> &'a [u8] {
     let from = (*at).min(data.len());
@@ -225,6 +222,9 @@ fn take<'a>(data: &'a [u8], at: &mut usize, len: usize) -> &'a [u8] {
     &data[from..(*at).min(data.len())]
 }
 
+/// Parses `size_cd` recorded bytes of directory as `_RealGetContents` does: a
+/// record's name, extra field and comment are cut short at the end of the data
+/// read, and the walk stops once the recorded lengths reach `size_cd`.
 fn read_directory(directory: &[u8], size_cd: u64, concat: i128) -> Result<Vec<Member>> {
     let mut members = Vec::new();
     let (mut total, mut at) = (0u128, 0usize);

@@ -7,7 +7,9 @@
 //! time, through `INDIRECT` or `OFFSET`, cannot be followed, so a workbook whose
 //! cells use either is not checked for buried checks or unlinked rows.
 use crate::archive::Parts;
-use crate::audit::{MAX_COLUMN, MAX_ROW, Sheet, a1, attr, children, parse_a1, quoted, walk_cells};
+use crate::audit::{
+    MAX_COLUMN, MAX_ROW, Sheet, a1, attr, children, holds_formula, parse_a1, quoted, walk_cells,
+};
 use crate::common::{column_number, re, resolve_target, sub, sub_fn};
 use crate::workbook::xml_part;
 use roxmltree::{Document, Node};
@@ -488,8 +490,6 @@ fn add_data_table(grid: &mut Grid, f: Node<'_, '_>, sheet: usize, at: (usize, us
     };
     if body.top == 0
         || body.left == 0
-        || body.bottom > MAX_ROW
-        || body.right > MAX_COLUMN
         || body.top > body.bottom
         || body.left > body.right
         || !(body.top..=body.bottom).contains(&at.0)
@@ -992,10 +992,7 @@ fn collect_used_names(
             .position(|s| s.part.as_deref() == Some(part.as_str()));
         for node in doc.descendants().filter(|n| n.is_element()) {
             let name = node.tag_name().name();
-            if matches!(
-                name,
-                "f" | "formula" | "formula1" | "formula2" | "definedName"
-            ) {
+            if holds_formula(name) {
                 let context = if name == "definedName" {
                     defined_scope(node)
                 } else {
@@ -1679,13 +1676,7 @@ fn resolve_expr_areas(
 fn range_coercion_collision(book: &Book, areas: &[Area]) -> Option<(String, String)> {
     let mut seen: BTreeMap<u64, BTreeSet<(bool, String)>> = BTreeMap::new();
     for &area in areas {
-        if area.top == 0
-            || area.left == 0
-            || area.top > area.bottom
-            || area.left > area.right
-            || area.bottom > MAX_ROW
-            || area.right > MAX_COLUMN
-        {
+        if area.top == 0 || area.left == 0 || area.top > area.bottom || area.left > area.right {
             continue;
         }
         let g = &book.grids[area.sheet];

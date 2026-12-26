@@ -20,6 +20,10 @@ use std::path::Path;
 const REFERENCE: &str = r"(?<![A-Za-z0-9_.$\[\]])(?:(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7})(?:(\.:\.?|:\.)(\$?)([A-Z]{1,3})(\$?)([0-9]{1,7}))?|(\$?)([A-Z]{1,3})(\.?:\.?)(\$?)([A-Z]{1,3})|(\$?)([0-9]{1,7})(\.?:\.?)(\$?)([0-9]{1,7}))(?![A-Za-z0-9_.(\[])";
 pub(crate) const MAX_COLUMN: usize = 16_384;
 pub(crate) const MAX_ROW: usize = 1_048_576;
+/// More bytes than any formula Excel writes: it allows 8,192 characters, which the
+/// `_xlfn.` and `_xlpm.` prefixes in a file can multiply. The patterns here can run
+/// out of stack on a formula of a million characters.
+const MAX_FORMULA: usize = 1 << 17;
 
 enum Cell {
     /// A formula's references in relative R1C1 form, equal for cells that
@@ -47,17 +51,27 @@ pub(crate) fn children<'a, 'i>(
     node.children().filter(move |n| n.tag_name().name() == name)
 }
 
+/// Whether an element of this name holds formula text.
+pub(crate) fn holds_formula(name: &str) -> bool {
+    matches!(
+        name,
+        "f" | "formula" | "formula1" | "formula2" | "definedName"
+    )
+}
+
 pub(crate) fn a1((row, column): (usize, usize)) -> String {
     format!("{}{row}", crate::common::column_letters(column))
 }
 
+/// The (row, column) of an A1 address, or `None` past the sheet's last row or column.
 pub(crate) fn parse_a1(reference: &str) -> Option<(usize, usize)> {
     let split = reference.find(|c: char| c.is_ascii_digit())?;
     let (column, row) = reference.split_at(split);
-    if column.is_empty() || !column.bytes().all(|b| b.is_ascii_uppercase()) {
+    if !(1..=3).contains(&column.len()) || !column.bytes().all(|b| b.is_ascii_uppercase()) {
         return None;
     }
-    Some((row.parse().ok()?, column_number(column)))
+    let at = (row.parse().ok()?, column_number(column));
+    (at.0 <= MAX_ROW && at.1 <= MAX_COLUMN).then_some(at)
 }
 
 fn offset(absolute: bool, value: usize, host: usize, axis: char) -> String {
@@ -156,7 +170,8 @@ fn relative(formula: &str, host: (usize, usize)) -> String {
     out
 }
 
-/// Walk each worksheet `<row>` and `<c>` cell with its resolved `(row, column)`.
+/// Walk each worksheet `<row>` and `<c>` cell with its resolved `(row, column)`. One
+/// that gives no usable address follows the cell or row before it.
 pub(crate) fn walk_cells<'a, 'i>(
     doc: &'a Document<'i>,
     mut visit: impl FnMut(Node<'a, 'i>, (usize, usize)),
@@ -165,6 +180,7 @@ pub(crate) fn walk_cells<'a, 'i>(
     for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
         row = attr(row_node, "r")
             .and_then(|r| r.parse().ok())
+            .filter(|&r| r <= MAX_ROW)
             .unwrap_or(row + 1);
         let mut column = 0;
         for cell in children(row_node, "c") {
@@ -297,6 +313,8 @@ fn percent_decoded(text: &str) -> String {
         let hex = bytes
             .get(i + 1..i + 3)
             .and_then(|h| std::str::from_utf8(h).ok())
+            // `from_str_radix` would read `+5` as 5.
+            .filter(|h| !h.starts_with('+'))
             .and_then(|h| u8::from_str_radix(h, 16).ok());
         match (bytes[i], hex) {
             (b'%', Some(byte)) => {
@@ -339,7 +357,9 @@ fn mac_volume_paths(path: &str) -> Option<[String; 2]> {
     let path = path.strip_prefix('/').unwrap_or(path);
     let (volume, rest) = path.split_once(':')?;
     let plain = |s: &str| !s.is_empty() && !s.contains(['/', '\\']);
-    (volume.chars().count() > 1 && plain(volume) && plain(rest)).then(|| {
+    // An empty first folder would make `//rest`, which Windows reads as a server.
+    let named = volume.chars().count() > 1 && !rest.starts_with(':');
+    (named && plain(volume) && plain(rest)).then(|| {
         let rest = rest.replace(':', "/");
         [format!("/Volumes/{volume}/{rest}"), format!("/{rest}")]
     })
@@ -358,6 +378,11 @@ fn missing_target(kind: &str, target: &str, base: &Path) -> Option<String> {
     if let Some(paths) = mac_volume_paths(&path) {
         return (!paths.iter().any(|p| Path::new(p).exists()))
             .then(|| format!("targets {target}, a Mac volume path not found on this computer"));
+    }
+    // Windows signs in to the server such a path names, so a workbook could send
+    // the reader's credentials to a server of its choice. `\??\UNC\server` names one too.
+    if path.starts_with(['/', '\\']) && path[1..].starts_with(['/', '\\', '?']) {
+        return Some(format!("targets {target}, a network file not checked"));
     }
     (!base.join(path).exists()).then(|| format!("targets {target}, which does not exist"))
 }
@@ -581,6 +606,14 @@ pub fn audit(path: &Path) -> Result<Vec<String>> {
     let (parts, _) = read_selected_inventory(path, |name| {
         name.ends_with(".xml") || name.ends_with(".rels")
     })?;
+    for (name, bytes) in parts.iter().filter(|(_, b)| b.len() > MAX_FORMULA) {
+        let too_long = |n: Node<'_, '_>| {
+            holds_formula(n.tag_name().name()) && n.text().is_some_and(|t| t.len() > MAX_FORMULA)
+        };
+        if xml_part(name, bytes).is_ok_and(|doc| doc.descendants().any(too_long)) {
+            return Err(format!("{name} holds a formula longer than Excel allows"));
+        }
+    }
     let book = xml_part(
         BOOK,
         parts
@@ -608,6 +641,9 @@ pub fn audit(path: &Path) -> Result<Vec<String>> {
 
 /// `ozzit audit [workbook]`.
 pub fn command(args: &[String]) -> Output {
+    if matches!(args, [flag] if flag == "--help" || flag == "-h") {
+        return Output::ok(vec!["usage: ozzit audit [workbook]".into()]);
+    }
     if args.len() > 1 {
         return Output::stderr("FAIL: usage: ozzit audit [workbook]");
     }
@@ -684,6 +720,27 @@ mod tests {
     }
 
     #[test]
+    fn addresses_stop_at_the_last_row_and_column() {
+        assert_eq!(parse_a1("XFD1048576"), Some((MAX_ROW, MAX_COLUMN)));
+        for text in ["XFE1", "A1048577", "AAAA1", "a1", "1", "A"] {
+            assert_eq!(parse_a1(text), None, "{text}");
+        }
+        let xml = r#"<x><row r="1048576"><c/></row><row r="1048577"><c/><c/></row></x>"#;
+        let mut found = Vec::new();
+        walk_cells(&Document::parse(xml).unwrap(), |_, at| found.push(at));
+        let next = MAX_ROW + 1;
+        assert_eq!(found, [(MAX_ROW, 1), (next, 1), (next, 2)]);
+    }
+
+    #[test]
+    fn a_path_from_the_root_is_not_a_network_path() {
+        assert_eq!(
+            missing_target("", "/nobody-ozzit/Gone.xlsx", Path::new("")).unwrap(),
+            "targets /nobody-ozzit/Gone.xlsx, which does not exist"
+        );
+    }
+
+    #[test]
     fn file_urls_name_local_paths() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("a b.xlsx");
@@ -702,6 +759,7 @@ mod tests {
             None
         );
         assert_eq!(percent_decoded("%zz%4"), "%zz%4");
+        assert_eq!(percent_decoded("a%+5b%2B5"), "a%+5b+5");
         for (url, path) in [
             ("file:///C:/a.xlsx", "C:/a.xlsx"),
             (r"file:///C:\a.xlsx", r"C:\a.xlsx"),
@@ -739,6 +797,7 @@ mod tests {
             "Disk:",
             ":a.xlsx",
             "Disk:dir/a.xlsx",
+            "Disk::server:share:a.xlsx",
         ] {
             assert_eq!(mac_volume_paths(path), None, "{path}");
         }
