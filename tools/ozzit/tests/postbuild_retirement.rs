@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Contracts retained from the cover-label, sheet-name and revision-strip Python tests.
+mod support;
+
 use ozzit::{
     archive::{Parts, read_parts, write_deterministic},
     common::display,
@@ -9,7 +11,6 @@ use ozzit::{
     formula::MODULES,
     postbuild::{cover_label, sheet_names, strip_revision_history},
 };
-use std::{path::Path, process::Command};
 
 const STRINGS: &str = "xl/sharedStrings.xml";
 const OLD_LABELS: [&str; 43] = [
@@ -64,18 +65,11 @@ fn label(functions: usize) -> String {
 }
 /// The current cover label, counting the functions `functions.csv` publishes.
 fn current() -> String {
-    label(cover::published_functions(&root().join("functions.csv")).unwrap())
+    label(cover::published_functions(&support::root().join("functions.csv")).unwrap())
 }
 const OLD_CREATOR: &str = "<dc:creator>Ryan Duguid; Ozzit project</dc:creator>";
 const CREATOR: &str = "<dc:creator>Ozzit project</dc:creator>";
 
-fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-}
 fn strings(label: &str) -> Parts {
     [(
         STRINGS.into(),
@@ -111,12 +105,7 @@ impl Fixture {
         write_deterministic(&self.book(), parts).unwrap();
     }
     fn run(&self, pass: &str, args: &[String]) -> (i32, String, String) {
-        let result = Command::new(env!("CARGO_BIN_EXE_ozzit"))
-            .arg(pass)
-            .args(args)
-            .current_dir(self.directory.path())
-            .output()
-            .unwrap();
+        let result = support::run_cli(pass, args, self.directory.path(), &[]);
         (
             result.status.code().unwrap(),
             String::from_utf8(result.stdout)
@@ -128,7 +117,7 @@ impl Fixture {
         )
     }
     fn copy_revision_stores(&self, creator: &str) -> std::path::PathBuf {
-        std::fs::copy(root().join("ozzit.xlsx"), self.book()).unwrap();
+        std::fs::copy(support::root().join("ozzit.xlsx"), self.book()).unwrap();
         let mut parts = read_parts(&self.book()).unwrap();
         let core = String::from_utf8(parts["docProps/core.xml"].clone()).unwrap();
         assert_eq!(core.matches(CREATOR).count(), 1);
@@ -141,7 +130,7 @@ impl Fixture {
         std::fs::create_dir(&src).unwrap();
         for module in MODULES {
             std::fs::copy(
-                root().join(format!("src/{module}.txt")),
+                support::root().join(format!("src/{module}.txt")),
                 src.join(format!("{module}.txt")),
             )
             .unwrap();
@@ -359,7 +348,7 @@ fn revision_strip_cli_rewrites_the_old_creator_and_reports_the_size() {
     );
     assert_eq!(
         read_parts(&f.book()).unwrap()["docProps/core.xml"],
-        read_parts(&root().join("ozzit.xlsx")).unwrap()["docProps/core.xml"]
+        read_parts(&support::root().join("ozzit.xlsx")).unwrap()["docProps/core.xml"]
     );
 }
 

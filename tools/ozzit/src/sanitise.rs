@@ -18,7 +18,6 @@ const FIXED_STAMP: &str = "2026-01-01T00:00:00Z";
 const FIXED_WINDOW: &str = r#"xWindow="0" yWindow="0" windowWidth="28800" windowHeight="16000""#;
 /// Excel's own split of a string literal over 255 characters.
 const LONGTEXT: &str = r#"_xlfn\._LONGTEXT\(("(?:[^"]|"")*"(?:,"(?:[^"]|"")*")+)\)"#;
-const CELL_RE: &str = r"(?s)<c\b(?:(?!</c>|<c\b).)*?</c>|<c\b[^>]*/>";
 
 /// `parts[name].decode("utf-8")`; a missing part fails as Python's `KeyError`.
 fn part(parts: &Parts, name: &str) -> Result<String> {
@@ -46,20 +45,25 @@ pub fn fold_longtext(text: &str) -> (String, usize) {
 fn empty_relationships(bytes: &[u8]) -> bool {
     const OPEN: &[u8] = b"<Relationships";
     const CLOSE: &[u8] = b"</Relationships>";
-    (0..bytes.len()).any(|i| {
-        if !bytes[i..].starts_with(OPEN) {
-            return false;
+    let mut pos = 0;
+    while let Some(rel) = bytes[pos..].iter().position(|&b| b == b'<') {
+        let i = pos + rel;
+        if bytes[i..].starts_with(OPEN) {
+            let Some(end) = bytes[i + OPEN.len()..].iter().position(|&b| b == b'>') else {
+                return false;
+            };
+            let rest = &bytes[i + OPEN.len() + end + 1..];
+            let body = rest
+                .iter()
+                .position(|b| !b" \t\n\r\x0b\x0c".contains(b))
+                .unwrap_or(rest.len());
+            if rest[body..].starts_with(CLOSE) {
+                return true;
+            }
         }
-        let Some(end) = bytes[i + OPEN.len()..].iter().position(|&b| b == b'>') else {
-            return false;
-        };
-        let rest = &bytes[i + OPEN.len() + end + 1..];
-        let body = rest
-            .iter()
-            .position(|b| !b" \t\n\r\x0b\x0c".contains(b))
-            .unwrap_or(rest.len());
-        rest[body..].starts_with(CLOSE)
-    })
+        pos = i + 1;
+    }
+    false
 }
 
 fn drop_printers(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
@@ -173,27 +177,97 @@ fn fold_book_longtext(parts: &mut Parts, log: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+fn is_word_after(bytes: &[u8], pos: usize) -> bool {
+    let Some(&b) = bytes.get(pos) else {
+        return false;
+    };
+    if b.is_ascii() {
+        b.is_ascii_alphanumeric() || b == b'_'
+    } else {
+        std::str::from_utf8(&bytes[pos..])
+            .ok()
+            .and_then(|s| s.chars().next())
+            .is_some_and(py::is_word)
+    }
+}
+
+fn find_cell_open(bytes: &[u8], from: usize) -> Option<usize> {
+    let mut pos = from;
+    while pos + 2 <= bytes.len() {
+        let rel = bytes[pos..].iter().position(|&b| b == b'<')?;
+        let at = pos + rel;
+        if bytes.get(at + 1) == Some(&b'c') && !is_word_after(bytes, at + 2) {
+            return Some(at);
+        }
+        pos = at + 1;
+    }
+    None
+}
+
+/// From `body`, return the end offset of `</c>` if it precedes any later `<c\b`.
+fn find_cell_close(bytes: &[u8], body: usize) -> Option<usize> {
+    let mut pos = body;
+    while let Some(rel) = bytes[pos..].iter().position(|&b| b == b'<') {
+        let at = pos + rel;
+        if bytes[at..].starts_with(b"</c>") {
+            return Some(at + 4);
+        }
+        if bytes.get(at + 1) == Some(&b'c') && !is_word_after(bytes, at + 2) {
+            return None;
+        }
+        pos = at + 1;
+    }
+    None
+}
+
+/// Next match span of `(?s)<c\b(?:(?!</c>|<c\b).)*?</c>|<c\b[^>]*/>` from `from`.
+fn next_cell_span(text: &str, from: usize) -> Option<(usize, usize)> {
+    let bytes = text.as_bytes();
+    let mut search = from;
+    while let Some(start) = find_cell_open(bytes, search) {
+        let body = start + 2;
+        if let Some(end) = find_cell_close(bytes, body) {
+            return Some((start, end));
+        }
+        let gt = body + bytes[body..].iter().position(|&b| b == b'>')?;
+        if gt > body && bytes[gt - 1] == b'/' {
+            return Some((start, gt + 1));
+        }
+        search = body;
+    }
+    None
+}
+
 fn clear_calc_flags(parts: &mut Parts, sheets: &[String], log: &mut Vec<String>) -> Result<()> {
     // Always-calculate flags belong on CELL() formulas and nowhere else.
-    let cell = bounded(CELL_RE);
     let mut flags = 0;
     for name in sheets {
         let text = part(parts, name)?;
         if !text.contains(r#"ca="1""#) && !text.contains(r#"aca="1""#) {
             continue;
         }
+        let mut out = String::new();
+        let mut last = 0;
         let mut hits = 0;
-        let new = sub_fn(&cell, &text, |m| {
-            let cell = &m[0];
-            if cell.contains("CELL(") || !cell.contains(r#"ca="1""#) && !cell.contains(r#"aca="1""#)
+        let mut pos = 0;
+        while let Some((start, end)) = next_cell_span(&text, pos) {
+            let cell = &text[start..end];
+            if !cell.contains("CELL(")
+                && (cell.contains(r#"ca="1""#) || cell.contains(r#"aca="1""#))
             {
-                return cell.to_string();
+                if hits == 0 {
+                    out.reserve(text.len());
+                }
+                hits += 1;
+                out.push_str(&text[last..start]);
+                out.push_str(&cell.replace(r#" aca="1""#, "").replace(r#" ca="1""#, ""));
+                last = end;
             }
-            hits += 1;
-            cell.replace(r#" aca="1""#, "").replace(r#" ca="1""#, "")
-        });
+            pos = end;
+        }
         if hits > 0 {
-            parts.insert(name.clone(), new.into_bytes());
+            out.push_str(&text[last..]);
+            parts.insert(name.clone(), out.into_bytes());
             flags += hits;
         }
     }
@@ -344,10 +418,47 @@ mod tests {
             "<c ca=\"1\" r=\"A31\" s=\"121\" t=\"str\">",
             "<f t=\"shared\" si=\"0\"/><v>Town Hall</v></c>"
         );
-        assert_eq!(
-            re(&bounded(CELL_RE)).find(cell).unwrap().unwrap().as_str(),
-            cell
+        assert_eq!(next_cell_span(cell, 0), Some((0, cell.len())));
+    }
+
+    #[test]
+    fn cell_match_respects_boundaries_self_closing_and_unicode() {
+        let text = concat!(
+            "<col min=\"1\"/><cell ca=\"1\"/><cλ ca=\"1\"/>",
+            "<c r=\"A1\" ca=\"1\"/><c r=\"A2\" ca=\"1\"><v>2</v></c>",
+            "<c r=\"A3\" ca=\"1\""
         );
+        let first = text.find("<c r=\"A1\"").unwrap();
+        let second = text.find("<c r=\"A2\"").unwrap();
+        let third = text.find("<c r=\"A3\"").unwrap();
+        assert_eq!(next_cell_span(text, 0), Some((first, second)));
+        assert_eq!(next_cell_span(text, second), Some((second, third)));
+        assert_eq!(next_cell_span(text, third), None);
+        assert_eq!(next_cell_span("<c", 0), None);
+        assert_eq!(next_cell_span("<a", 0), None);
+        assert_eq!(next_cell_span("<c r=\"A1\" ca=\"1\"><x>", 0), None);
+    }
+
+    #[test]
+    fn clear_calc_flags_skips_col_cell_and_unicode_and_keeps_cell_fn() {
+        let sheet = concat!(
+            "<worksheet>",
+            "<col ca=\"1\"/><cell ca=\"1\"/><cλ ca=\"1\"/>",
+            "<c r=\"A1\" ca=\"1\" aca=\"1\"><f>1+1</f></c>",
+            "<c r=\"A2\" ca=\"1\"><f>CELL(\"filename\")</f></c>",
+            "<c r=\"A3\" ca=\"1\"/>",
+            "</worksheet>"
+        );
+        let mut parts = Parts::new();
+        parts.insert("xl/worksheets/sheet1.xml".into(), sheet.as_bytes().to_vec());
+        let mut log = Vec::new();
+        clear_calc_flags(&mut parts, &["xl/worksheets/sheet1.xml".into()], &mut log).unwrap();
+        let out = std::str::from_utf8(&parts["xl/worksheets/sheet1.xml"]).unwrap();
+        assert_eq!(log, ["cleared always-calculate flags on 2 cells"]);
+        assert!(out.contains("<col ca=\"1\"/><cell ca=\"1\"/><cλ ca=\"1\"/>"));
+        assert!(out.contains("<c r=\"A1\"><f>1+1</f></c>"));
+        assert!(out.contains("<c r=\"A2\" ca=\"1\"><f>CELL(\"filename\")</f></c>"));
+        assert!(out.contains("<c r=\"A3\"/>"));
     }
 
     #[test]
@@ -355,6 +466,9 @@ mod tests {
         assert!(!empty_relationships(b"<Relationships"));
         assert!(empty_relationships(
             b"<Relationships x=\"1\"> </Relationships>"
+        ));
+        assert!(!empty_relationships(
+            b"<Relationships><Relationship Id=\"rId1\"/></Relationships>"
         ));
     }
 

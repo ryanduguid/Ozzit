@@ -74,29 +74,6 @@ pub(crate) fn parse_a1(reference: &str) -> Option<(usize, usize)> {
     (at.0 <= MAX_ROW && at.1 <= MAX_COLUMN).then_some(at)
 }
 
-/// Calls `each` with every cell and its (row, column). One that gives no usable
-/// address follows the cell or row before it.
-pub(crate) fn each_cell<'a, 'i>(
-    doc: &'a Document<'i>,
-    mut each: impl FnMut((usize, usize), Node<'a, 'i>),
-) {
-    let mut row = 0;
-    for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
-        row = attr(row_node, "r")
-            .and_then(|r| r.parse().ok())
-            .filter(|&r| r <= MAX_ROW)
-            .unwrap_or(row + 1);
-        let mut column = 0;
-        for cell in children(row_node, "c") {
-            let at = attr(cell, "r")
-                .and_then(parse_a1)
-                .unwrap_or((row, column + 1));
-            column = at.1;
-            each(at, cell);
-        }
-    }
-}
-
 fn offset(absolute: bool, value: usize, host: usize, axis: char) -> String {
     if absolute {
         format!("{axis}{value}")
@@ -193,12 +170,35 @@ fn relative(formula: &str, host: (usize, usize)) -> String {
     out
 }
 
+/// Walk each worksheet `<row>` and `<c>` cell with its resolved `(row, column)`. One
+/// that gives no usable address follows the cell or row before it.
+pub(crate) fn walk_cells<'a, 'i>(
+    doc: &'a Document<'i>,
+    mut visit: impl FnMut(Node<'a, 'i>, (usize, usize)),
+) {
+    let mut row = 0;
+    for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
+        row = attr(row_node, "r")
+            .and_then(|r| r.parse().ok())
+            .filter(|&r| r <= MAX_ROW)
+            .unwrap_or(row + 1);
+        let mut column = 0;
+        for cell in children(row_node, "c") {
+            let at = attr(cell, "r")
+                .and_then(parse_a1)
+                .unwrap_or((row, column + 1));
+            column = at.1;
+            visit(cell, at);
+        }
+    }
+}
+
 /// Each formula and plain number cell by (row, column). A shared formula's
 /// dependants take its anchor's pattern, which relative form keeps unchanged.
 fn cells(doc: &Document<'_>) -> BTreeMap<(usize, usize), Cell> {
     let mut out = BTreeMap::new();
     let mut shared = HashMap::new();
-    each_cell(doc, |at, cell| {
+    walk_cells(doc, |cell, at| {
         if let Some(found) = classify(cell, at, &mut shared) {
             out.insert(at, found);
         }
@@ -572,7 +572,7 @@ fn cached_errors(
     rich_kinds: &HashMap<usize, RichValueKind>,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    each_cell(doc, |at, cell| {
+    walk_cells(doc, |cell, at| {
         if attr(cell, "t") != Some("e") {
             return;
         }
@@ -727,7 +727,7 @@ mod tests {
         }
         let xml = r#"<x><row r="1048576"><c/></row><row r="1048577"><c/><c/></row></x>"#;
         let mut found = Vec::new();
-        each_cell(&Document::parse(xml).unwrap(), |at, _| found.push(at));
+        walk_cells(&Document::parse(xml).unwrap(), |_, at| found.push(at));
         let next = MAX_ROW + 1;
         assert_eq!(found, [(MAX_ROW, 1), (next, 1), (next, 2)]);
     }

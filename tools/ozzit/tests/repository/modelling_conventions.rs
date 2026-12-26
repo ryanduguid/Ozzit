@@ -30,35 +30,11 @@ fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|&n| n.to_owned()).collect()
 }
 
-/// Each definition's start and name, in the module's order.
-fn definitions(text: &str) -> Vec<(usize, String)> {
-    common::re(DEFINITION)
-        .captures_iter(text)
-        .map(|m| {
-            let m = m.expect("regular expression execution");
-            (m.get(0).unwrap().start(), m[1].to_owned())
-        })
-        .collect()
-}
-
-/// Each definition's text, from its assignment to the next one.
-fn blocks(text: &str) -> Vec<(String, &str)> {
-    let starts = definitions(text);
-    starts
-        .iter()
-        .enumerate()
-        .map(|(i, (start, name))| {
-            let end = starts.get(i + 1).map_or(text.len(), |(next, _)| *next);
-            (name.clone(), &text[*start..end])
-        })
-        .collect()
-}
-
 /// Each function's source lines, without its help text.
 fn function_bodies() -> IndexMap<String, Vec<String>> {
     let mut bodies = IndexMap::new();
     for (_, text) in modules() {
-        for (name, block) in blocks(&text) {
+        for (name, block) in super::blocks(DEFINITION, &text) {
             let lines = ozzit::py::splitlines(block)
                 .into_iter()
                 .filter(|line| {
@@ -203,7 +179,7 @@ fn help_tables_and_the_closing_choose() {
     );
     // Every parameter of a function with a help table has a Required or Optional row.
     for (_, text) in modules() {
-        for (name, block) in blocks(&text) {
+        for (name, block) in super::blocks(DEFINITION, &text) {
             if validators.contains(&name) {
                 continue;
             }

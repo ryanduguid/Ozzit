@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Assertion-level replacements for the retired Python module-builder tests.
+mod support;
+
 use ozzit::{common::*, compiler, formula, module};
 use std::{
     collections::BTreeSet,
@@ -81,28 +83,7 @@ impl Fixture {
         }
     }
     fn columns(&self, columns: &[&str], overrides: &[(usize, &str)], header_only: bool, bom: bool) {
-        let original = Csv::read(&root().join("functions.csv")).unwrap();
-        let mut text = if bom {
-            "\u{feff}".to_owned()
-        } else {
-            String::new()
-        };
-        text.push_str(&csv_row(
-            &columns.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-        ));
-        if !header_only {
-            for row in &original.rows {
-                let mut values = columns
-                    .iter()
-                    .map(|c| original.get(row, c).unwrap_or("extra,\nvalue").to_owned())
-                    .collect::<Vec<_>>();
-                for &(position, value) in overrides {
-                    values[position] = value.to_owned();
-                }
-                text.push_str(&csv_row(&values));
-            }
-        }
-        std::fs::write(&self.index, text).unwrap();
+        support::write_columns_csv(&self.index, columns, overrides, header_only, bom, false);
     }
 }
 
