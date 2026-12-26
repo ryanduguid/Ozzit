@@ -600,6 +600,57 @@ fn test_verify_cache_reads_an_absolute_target() {
 }
 
 #[test]
+fn test_scanner_handles_long_refs_tags_and_malformed_cells() {
+    assert_eq!(
+        column("ZZZZZZZZZZZZZ"),
+        BigInt::from(26u64) * (BigInt::from(26u64).pow(13) - 1) / 25
+    );
+    assert_eq!(
+        parse_row("123456789012345678901").unwrap(),
+        py::parse_int("123456789012345678901", 10).unwrap()
+    );
+    assert_eq!(strip_tags("plain"), "plain");
+    assert_eq!(strip_tags("<r><t>hi</t></r>"), "hi");
+    assert_eq!(strip_tags("<a\nb>c"), "<a\nb>c");
+    assert_eq!(strip_tags("x<unclosed"), "x<unclosed");
+    assert_eq!(
+        parse_shared_strings("<si><t>ok &amp; 1</t></si><si>unclosed").unwrap(),
+        vec!["ok & 1".to_string()]
+    );
+    let mut out = BTreeMap::new();
+    let shared = vec!["s0".to_string()];
+    let sheet = concat!(
+        r#"<c r="12"><v>1</v></c>"#,
+        r#"<c r="A"><v>1</v></c>"#,
+        r#"<c r="A1x"><v>1</v></c>"#,
+        r#"<c r="A1" s="1"/>"#,
+        r#"<c r="B1" t="inlineStr"><is><t xml:space="preserve">x &lt; y</t></is></c>"#,
+        r#"<c r="C1" t="s"><v>0</v></c>"#,
+        r#"<c r="D1" t="b"><v>1</v></c>"#,
+        r#"<c r="E1" t="e"><v>#REF!</v></c>"#,
+        r#"<c r="F1"><f>1+1</f></c>"#,
+        r#"<c r="G1" s="2"#,
+    );
+    sheet_values(sheet, 1, &shared, &mut out).unwrap();
+    assert_eq!(out[&key(1, 1, 2)], value("x < y"));
+    assert_eq!(out[&key(1, 1, 3)], value("s0"));
+    assert_eq!(out[&key(1, 1, 4)], value("True"));
+    assert_eq!(
+        out[&key(1, 1, 5)],
+        CellValue {
+            text: "#REF!".into(),
+            is_error: true,
+        }
+    );
+    assert!(!out.contains_key(&key(1, 1, 1)));
+    assert!(!out.contains_key(&key(1, 1, 6)));
+
+    let mut eof_out = BTreeMap::new();
+    sheet_values(r#"<c r="A1"><v>unclosed"#, 1, &[], &mut eof_out).unwrap();
+    assert!(eof_out.is_empty());
+}
+
+#[test]
 fn a_runner_error_and_an_invalid_workbook_still_clean_the_dump() {
     let fixture = Fixture::numbers(1, "1");
     let output = gate(

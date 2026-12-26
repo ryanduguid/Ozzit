@@ -8,10 +8,13 @@
 //! cells use either is not checked for buried checks or unlinked rows.
 use crate::archive::Parts;
 use crate::audit::{MAX_COLUMN, MAX_ROW, Sheet, a1, attr, children, parse_a1, quoted, walk_cells};
-use crate::common::{column_number, re, resolve_target, sub, sub_fn};
+use crate::common::{re, resolve_target};
 use crate::workbook::xml_part;
+use fancy_regex::{NoExpand, Regex};
 use roxmltree::{Document, Node};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::{Arc, LazyLock};
 
 /// An optional sheet or sheet-range prefix, then a cell, a cell range, whole
 /// columns or whole rows, then an optional spill `#`. A reference inside a name
@@ -41,6 +44,112 @@ const EXTERNAL: &str = r"(?:'(?:[^']|'')*\[(?:[^']|'')*'|\[[^\]]*\][\p{L}\p{N}_.
 /// reference's column.
 const THIS_BOOK: &str =
     r"(?<![\p{L}\p{N}_.\\?\]])\[0\](?=(?:[\p{L}\p{N}_.]+(?::[\p{L}\p{N}_.]+)?)?!)";
+const SUM_RANGE: &str = r"^\$?[A-Z]{1,3}\$?[0-9]{1,7}\.?:\.?\$?[A-Z]{1,3}\$?[0-9]{1,7}$";
+const QUOTED_SHEET: &str = r"'(?:[^']|'')*'";
+
+static RE_REFERENCE: LazyLock<Arc<Regex>> = LazyLock::new(|| re(REFERENCE));
+static RE_POSITION_ONLY: LazyLock<Arc<Regex>> = LazyLock::new(|| re(POSITION_ONLY));
+static RE_DYNAMIC: LazyLock<Arc<Regex>> = LazyLock::new(|| re(DYNAMIC));
+static RE_CALL: LazyLock<Arc<Regex>> = LazyLock::new(|| re(CALL));
+static RE_NAME_TOKEN: LazyLock<Arc<Regex>> = LazyLock::new(|| re(NAME_TOKEN));
+static RE_CHECK_LABEL: LazyLock<Arc<Regex>> = LazyLock::new(|| re(CHECK_LABEL));
+static RE_EXTERNAL: LazyLock<Arc<Regex>> = LazyLock::new(|| re(EXTERNAL));
+static RE_THIS_BOOK: LazyLock<Arc<Regex>> = LazyLock::new(|| re(THIS_BOOK));
+static RE_THIS_BOOK_BANG: LazyLock<Arc<Regex>> = LazyLock::new(|| re(&format!("{THIS_BOOK}(?=!)")));
+static RE_SUM_RANGE: LazyLock<Arc<Regex>> = LazyLock::new(|| re(SUM_RANGE));
+static RE_QUOTED_SHEET: LazyLock<Arc<Regex>> = LazyLock::new(|| re(QUOTED_SHEET));
+static RE_DEFINED_NAME_ERROR: LazyLock<Arc<Regex>> = LazyLock::new(|| re(DEFINED_NAME_ERROR));
+
+/// Reads spanning more rows than this live in `wide` rather than per-row buckets.
+const MAX_ROW_BUCKET_SPAN: usize = 32;
+
+/// Spatial index over `Area` items on one sheet for fast intersection queries.
+#[derive(Default)]
+struct AreaIndex {
+    items: Vec<(Area, usize)>,
+    by_row: HashMap<usize, Vec<usize>>,
+    wide: Vec<usize>,
+}
+
+impl AreaIndex {
+    fn from_areas(areas: impl IntoIterator<Item = (Area, usize)>) -> Self {
+        let mut items: Vec<(Area, usize)> = areas.into_iter().collect();
+        items.sort_unstable_by_key(|(a, _)| a.top);
+        let mut by_row: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut wide = Vec::new();
+        for (i, (area, _)) in items.iter().enumerate() {
+            if area.bottom.saturating_sub(area.top) <= MAX_ROW_BUCKET_SPAN {
+                for r in area.top..=area.bottom {
+                    by_row.entry(r).or_default().push(i);
+                }
+            } else {
+                wide.push(i);
+            }
+        }
+        Self {
+            items,
+            by_row,
+            wide,
+        }
+    }
+
+    fn any_meeting(&self, query: &Area, mut pred: impl FnMut(usize) -> bool) -> bool {
+        if query.bottom.saturating_sub(query.top) <= MAX_ROW_BUCKET_SPAN {
+            for r in query.top..=query.bottom {
+                if let Some(indices) = self.by_row.get(&r) {
+                    for &i in indices {
+                        let (area, payload) = self.items[i];
+                        if area.meets(query) && pred(payload) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            for &i in &self.wide {
+                let (area, payload) = self.items[i];
+                if area.meets(query) && pred(payload) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        let end = self.items.partition_point(|(a, _)| a.top <= query.bottom);
+        for &(area, payload) in &self.items[..end] {
+            if area.meets(query) && pred(payload) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn for_each_meeting(&self, query: &Area, mut visit: impl FnMut(usize)) {
+        if query.bottom.saturating_sub(query.top) <= MAX_ROW_BUCKET_SPAN {
+            for r in query.top..=query.bottom {
+                if let Some(indices) = self.by_row.get(&r) {
+                    for &i in indices {
+                        let (area, payload) = self.items[i];
+                        if area.meets(query) {
+                            visit(payload);
+                        }
+                    }
+                }
+            }
+            for &i in &self.wide {
+                let (area, payload) = self.items[i];
+                if area.meets(query) {
+                    visit(payload);
+                }
+            }
+            return;
+        }
+        let end = self.items.partition_point(|(a, _)| a.top <= query.bottom);
+        for &(area, payload) in &self.items[..end] {
+            if area.meets(query) {
+                visit(payload);
+            }
+        }
+    }
+}
 
 /// A name's sheet scope (`None` for the workbook) and its lower-case text.
 type Scoped = (Option<usize>, String);
@@ -121,6 +230,8 @@ struct Book {
     names: Vec<String>,
     grids: Vec<Grid>,
     reads: Vec<Read>,
+    read_indices: Vec<AreaIndex>,
+    spill_indices: Vec<AreaIndex>,
     /// (scope, lower-case name or table) → the areas it names, aliases
     /// followed; a workbook name or table has no scope.
     named: HashMap<Scoped, Vec<Area>>,
@@ -141,14 +252,40 @@ fn sheet_index(names: &[String], name: &str) -> Option<usize> {
 type End = (Option<(usize, bool)>, Option<(usize, bool)>);
 
 fn end(text: &str) -> Option<End> {
-    let text = text.to_ascii_uppercase();
-    let caps = re(r"^(\$?)([A-Z]*)(\$?)([0-9]*)$");
-    let m = caps.captures(&text).ok()??;
-    let group = |i: usize| m.get(i).map_or("", |g| g.as_str());
-    let column = (!group(2).is_empty()).then(|| (column_number(group(2)), !group(1).is_empty()));
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    let dollar1 = bytes.get(i) == Some(&b'$');
+    if dollar1 {
+        i += 1;
+    }
+    let col_start = i;
+    while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+        i += 1;
+    }
+    let col_bytes = &bytes[col_start..i];
+    let dollar2 = bytes.get(i) == Some(&b'$');
+    if dollar2 {
+        i += 1;
+    }
+    let row_start = i;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i != bytes.len() {
+        return None;
+    }
+    let row_bytes = &bytes[row_start..i];
+    let column = (!col_bytes.is_empty()).then(|| {
+        let number = col_bytes.iter().fold(0usize, |n, b| {
+            n * 26 + usize::from(b.to_ascii_uppercase()) - 64
+        });
+        (number, dollar1)
+    });
     // `$3` alone matches its dollar in the first group.
-    let absolute = !group(3).is_empty() || (column.is_none() && !group(1).is_empty());
-    let row = group(4).parse().ok().map(|r| (r, absolute));
+    let absolute = dollar2 || (column.is_none() && dollar1);
+    let row = (!row_bytes.is_empty())
+        .then(|| text[row_start..i].parse().ok().map(|r| (r, absolute)))
+        .flatten();
     (row.is_some() || column.is_some()).then_some((row, column))
 }
 
@@ -252,19 +389,25 @@ fn strip_quoted_this_book(code: &str) -> String {
     out
 }
 
-fn strip_this_book(code: &str) -> String {
+fn strip_this_book(code: &str) -> Cow<'_, str> {
+    if !code.contains("[0]") {
+        return Cow::Borrowed(code);
+    }
     let code = strip_quoted_this_book(code);
-    let code = sub(&format!("{THIS_BOOK}(?=!)"), &code, WORKBOOK);
-    sub(THIS_BOOK, &code, "")
+    let code = RE_THIS_BOOK_BANG.replace_all(&code, NoExpand(WORKBOOK));
+    Cow::Owned(RE_THIS_BOOK.replace_all(&code, NoExpand("")).into_owned())
 }
 
 /// Code with references to other workbooks and the bracketed parts of
 /// structured references blanked, so neither is read as a local reference,
 /// and whether a structured reference names no table. Inside brackets an
 /// apostrophe escapes the next character.
-fn scrub_parts(code: &str) -> (String, bool) {
+fn scrub_parts(code: &str) -> (Cow<'_, str>, bool) {
+    if !code.contains('[') {
+        return (Cow::Borrowed(code), false);
+    }
     let code = strip_this_book(code);
-    let code = sub(EXTERNAL, &code, " ");
+    let code = RE_EXTERNAL.replace_all(&code, NoExpand(" "));
     let (mut out, mut bare, mut depth, mut quoted) = (String::new(), false, 0usize, false);
     let mut chars = code.chars();
     while let Some(c) = chars.next() {
@@ -286,10 +429,10 @@ fn scrub_parts(code: &str) -> (String, bool) {
             _ => {}
         }
     }
-    (out, bare)
+    (Cow::Owned(out), bare)
 }
 
-fn scrub(code: &str) -> String {
+fn scrub(code: &str) -> Cow<'_, str> {
     scrub_parts(code).0
 }
 
@@ -315,22 +458,22 @@ fn split_range(text: &str) -> (&str, &str) {
     }
 }
 
-fn references(
-    formula: &str,
+fn references_in(
+    pieces: &[(bool, String)],
     origin: (usize, usize),
     at: (usize, usize),
     own: Option<usize>,
     sheets: &[String],
 ) -> Vec<Ref> {
     let by = (at.0 as i64 - origin.0 as i64, at.1 as i64 - origin.1 as i64);
-    let pattern = re(REFERENCE);
+    let pattern = &*RE_REFERENCE;
     let mut out = Vec::new();
-    for (literal, piece) in split(formula) {
-        if literal {
+    for (literal, piece) in pieces {
+        if *literal {
             continue;
         }
-        let piece = scrub(&piece);
-        for m in pattern.captures_iter(piece.as_str()).flatten() {
+        let piece = scrub(piece);
+        for m in pattern.captures_iter(piece.as_ref()).flatten() {
             let targets = match (m.get(1), m.get(2)) {
                 (Some(q), _) => prefix_sheets(&q.as_str().replace("''", "'"), sheets),
                 (None, Some(p)) => prefix_sheets(p.as_str(), sheets),
@@ -370,10 +513,23 @@ fn references(
     out
 }
 
+fn references(
+    formula: &str,
+    origin: (usize, usize),
+    at: (usize, usize),
+    own: Option<usize>,
+    sheets: &[String],
+) -> Vec<Ref> {
+    references_in(&split(formula), origin, at, own, sheets)
+}
+
 /// Blank A1, column or row references containing `$`, which cannot be defined
 /// names, whilst leaving bare identifiers like `XFE1` untouched.
-fn strip_dollar_refs(code: &str) -> String {
-    sub_fn(REFERENCE, code, |m| {
+fn strip_dollar_refs(code: &str) -> Cow<'_, str> {
+    if !code.contains('$') {
+        return Cow::Borrowed(code);
+    }
+    RE_REFERENCE.replace_all(code, |m: &fancy_regex::Captures<'_, str>| {
         if m[3].contains('$') {
             " ".into()
         } else {
@@ -384,14 +540,15 @@ fn strip_dollar_refs(code: &str) -> String {
 
 /// The names a formula may use, each with its sheet qualifier if it has one;
 /// a sheet or 3-D sheet-range qualifier is not itself a name.
-fn name_tokens(formula: &str) -> Vec<NameRef> {
+fn name_tokens_in(pieces: &[(bool, String)]) -> Vec<NameRef> {
     let mut out = Vec::new();
-    for (literal, piece) in split(formula) {
-        if literal {
+    for (literal, piece) in pieces {
+        if *literal {
             continue;
         }
-        let piece = strip_dollar_refs(&scrub(&piece));
-        for m in re(NAME_TOKEN).captures_iter(&piece).flatten() {
+        let scrubbed = scrub(piece);
+        let piece = strip_dollar_refs(&scrubbed);
+        for m in RE_NAME_TOKEN.captures_iter(piece.as_ref()).flatten() {
             let qualifier = m
                 .get(1)
                 .map(|q| q.as_str().replace("''", "'"))
@@ -402,6 +559,10 @@ fn name_tokens(formula: &str) -> Vec<NameRef> {
         }
     }
     out
+}
+
+fn name_tokens(formula: &str) -> Vec<NameRef> {
+    name_tokens_in(&split(formula))
 }
 
 fn text_of(node: Node<'_, '_>) -> String {
@@ -615,6 +776,8 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
         names: names.clone(),
         grids: Vec::new(),
         reads: Vec::new(),
+        read_indices: Vec::new(),
+        spill_indices: Vec::new(),
         named: HashMap::new(),
         plain_names: HashMap::new(),
         trim_names: BTreeSet::new(),
@@ -646,6 +809,7 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
     chart_reads(&mut out, parts);
     let reads = formula_reads(&out);
     out.reads.extend(reads);
+    out.build_indices();
     out
 }
 
@@ -686,14 +850,14 @@ fn plain_name_deps(
             return None;
         }
         let code = strip_this_book(&piece);
-        let rest = sub_fn(REFERENCE, &code, |m| {
+        let rest = RE_REFERENCE.replace_all(&code, |m: &fancy_regex::Captures<'_, str>| {
             if valid_ref_target(m, sheets) {
                 " ".into()
             } else {
                 m[0].to_owned()
             }
         });
-        let rest = sub_fn(NAME_TOKEN, &rest, |m| {
+        let rest = RE_NAME_TOKEN.replace_all(&rest, |m: &fancy_regex::Captures<'_, str>| {
             let qualifier = m
                 .get(1)
                 .map(|q| q.as_str().replace("''", "'"))
@@ -731,18 +895,31 @@ fn plain_keys(direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
         .filter(|(_, d)| d.deps.is_some())
         .map(|(k, _)| k.clone())
         .collect();
-    loop {
-        let snapshot = plain.clone();
-        plain.retain(|k| {
-            direct[k]
-                .deps
-                .as_ref()
-                .is_some_and(|list| list.iter().all(|d| snapshot.contains(d)))
-        });
-        if plain.len() == snapshot.len() {
-            return plain;
+    let mut rev: HashMap<&Scoped, Vec<&Scoped>> = HashMap::new();
+    let mut bad = Vec::new();
+    for (k, d) in direct {
+        if let Some(list) = &d.deps {
+            for dep in list {
+                if plain.contains(dep) {
+                    rev.entry(dep).or_default().push(k);
+                } else {
+                    bad.push(k);
+                    break;
+                }
+            }
         }
     }
+    while let Some(node) = bad.pop() {
+        plain.remove(node);
+        if let Some(parents) = rev.remove(node) {
+            for parent in parents {
+                if plain.remove(parent) {
+                    bad.push(parent);
+                }
+            }
+        }
+    }
+    plain
 }
 
 fn follow_aliases(
@@ -751,19 +928,22 @@ fn follow_aliases(
     sheets: &[String],
 ) -> Vec<Area> {
     let mut all = Vec::new();
-    let mut seen = BTreeSet::new();
-    let mut queue = vec![start.clone()];
+    let mut seen: HashSet<&Scoped> = HashSet::new();
+    let mut queue = vec![start];
     // Follow aliases, a name whose definition names another, once each.
     while let Some(k) = queue.pop() {
-        if !seen.insert(k.clone()) {
+        if !seen.insert(k) {
             continue;
         }
         // The start is a key of `direct`, and the queue takes only its keys.
-        let entry = &direct[&k];
+        let entry = &direct[k];
         all.extend(&entry.areas);
         for t in &entry.tokens {
-            let target = name_key(sheets, |x| direct.contains_key(x), k.0, t);
-            queue.extend(target.filter(|x| direct.contains_key(x)));
+            if let Some((target, _)) = name_key(sheets, |x| direct.contains_key(x), k.0, t)
+                .and_then(|key| direct.get_key_value(&key))
+            {
+                queue.push(target);
+            }
         }
     }
     all
@@ -811,27 +991,33 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
 }
 
 fn collect_trim_names(names: &[String], direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
-    let mut trim_names: BTreeSet<Scoped> = direct
-        .iter()
-        .filter(|(_, d)| d.has_trim)
-        .map(|(k, _)| k.clone())
-        .collect();
-    loop {
-        let before = trim_names.len();
-        for (key, d) in direct {
-            if !trim_names.contains(key)
-                && d.tokens.iter().any(|t| {
-                    name_key(names, |k| direct.contains_key(k), key.0, t)
-                        .is_some_and(|k| trim_names.contains(&k))
-                })
-            {
-                trim_names.insert(key.clone());
+    let mut rev: HashMap<Scoped, Vec<Scoped>> = HashMap::new();
+    let mut trim_names: BTreeSet<Scoped> = BTreeSet::new();
+    let mut queue: Vec<Scoped> = Vec::new();
+    for (key, d) in direct {
+        if d.has_trim {
+            trim_names.insert(key.clone());
+            queue.push(key.clone());
+        } else {
+            for t in &d.tokens {
+                if let Some(target) = name_key(names, |k| direct.contains_key(k), key.0, t)
+                    .filter(|k| direct.contains_key(k))
+                {
+                    rev.entry(target).or_default().push(key.clone());
+                }
             }
         }
-        if trim_names.len() == before {
-            return trim_names;
+    }
+    while let Some(node) = queue.pop() {
+        if let Some(parents) = rev.remove(&node) {
+            for parent in parents {
+                if trim_names.insert(parent.clone()) {
+                    queue.push(parent);
+                }
+            }
         }
     }
+    trim_names
 }
 
 /// The definition a name used on `sheet` (`None` in a name's own definition
@@ -882,11 +1068,12 @@ fn formula_reads(book: &Book) -> Vec<Read> {
     for (sheet, grid) in book.grids.iter().enumerate() {
         for (&at, f) in &grid.formulas {
             let reader = vec![book.formula_area(sheet, at)];
-            let mut areas = resolve_expr_areas(book, &f.text, f.origin, at, sheet, &book.named);
+            let pieces = split(&f.text);
+            let mut areas = resolve_pieces_areas(book, &pieces, f.origin, at, sheet, &book.named);
             // A structured reference without a table name reads its own table.
-            let bare = split(&f.text)
-                .into_iter()
-                .any(|(literal, piece)| !literal && scrub_parts(&piece).1);
+            let bare = pieces
+                .iter()
+                .any(|(literal, piece)| !literal && scrub_parts(piece).1);
             if bare {
                 areas.extend(book.tables.iter().filter(|t| t.holds(sheet, at)));
             }
@@ -900,12 +1087,33 @@ fn formula_reads(book: &Book) -> Vec<Read> {
 }
 
 fn has_dynamic(formula: &str) -> bool {
+    if !formula.contains('(') {
+        return false;
+    }
     split(formula)
         .into_iter()
-        .any(|(literal, piece)| !literal && re(DYNAMIC).is_match(&piece).unwrap_or(false))
+        .any(|(literal, piece)| !literal && RE_DYNAMIC.is_match(&piece).unwrap_or(false))
 }
 
 impl Book {
+    fn build_indices(&mut self) {
+        let n = self.grids.len();
+        let mut by_sheet_reads: Vec<Vec<(Area, usize)>> = vec![Vec::new(); n];
+        for (idx, read) in self.reads.iter().enumerate() {
+            by_sheet_reads[read.area.sheet].push((read.area, idx));
+        }
+        self.read_indices = by_sheet_reads
+            .into_iter()
+            .map(AreaIndex::from_areas)
+            .collect();
+        self.spill_indices = self
+            .grids
+            .iter()
+            .map(|g| {
+                AreaIndex::from_areas(g.spills.iter().copied().enumerate().map(|(i, a)| (a, i)))
+            })
+            .collect();
+    }
     fn formula_area(&self, sheet: usize, at: (usize, usize)) -> Area {
         let spill = self.grids[sheet].formulas.get(&at).and_then(|f| f.spill);
         let (bottom, right) = spill.unwrap_or(at);
@@ -928,9 +1136,9 @@ impl Book {
     }
     /// Whether anything outside `group` reads part of `area`.
     fn is_read(&self, area: &Area, group: &Area) -> bool {
-        self.reads
-            .iter()
-            .any(|read| read.area.meets(area) && !read.reader.iter().any(|r| r.meets(group)))
+        self.read_indices[area.sheet].any_meeting(area, |idx| {
+            !self.reads[idx].reader.iter().any(|r| r.meets(group))
+        })
     }
     /// The areas `map` gives a name or table used on `sheet`.
     fn name_areas<'a>(
@@ -1044,8 +1252,13 @@ fn unused_names(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Vec<Str
             || matches!(attr(name, "hidden"), Some("1" | "true"))
             || split(text).into_iter().any(|(literal, piece)| {
                 !literal
-                    && re(CALL)
-                        .is_match(&sub(r"'(?:[^']|'')*'", &scrub(&piece), " "))
+                    && piece.contains('(')
+                    && RE_CALL
+                        .is_match(
+                            RE_QUOTED_SHEET
+                                .replace_all(&scrub(&piece), NoExpand(" "))
+                                .as_ref(),
+                        )
                         .unwrap_or(false)
             });
         if skip || used_scoped.contains(&scoped) || used_unscoped.contains(&lower) {
@@ -1060,6 +1273,34 @@ fn unused_names(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Vec<Str
     out
 }
 
+fn check_rollups(book: &Book, checks: &[Area]) -> Vec<bool> {
+    let mut checks_by_sheet: Vec<Vec<(Area, usize)>> = vec![Vec::new(); book.grids.len()];
+    for (idx, &area) in checks.iter().enumerate() {
+        checks_by_sheet[area.sheet].push((area, idx));
+    }
+    let check_indices: Vec<AreaIndex> = checks_by_sheet
+        .into_iter()
+        .map(AreaIndex::from_areas)
+        .collect();
+    let mut rolls_up = vec![false; checks.len()];
+    for r in &book.reads {
+        let mut readers = Vec::new();
+        for reader in &r.reader {
+            check_indices[reader.sheet].for_each_meeting(reader, |ci| readers.push(ci));
+        }
+        if readers.is_empty() {
+            continue;
+        }
+        let target = &check_indices[r.area.sheet];
+        for ci in readers {
+            if !rolls_up[ci] && target.any_meeting(&r.area, |other| other != ci) {
+                rolls_up[ci] = true;
+            }
+        }
+    }
+    rolls_up
+}
+
 /// Rows labelled as a check whose formulas nothing outside the row reads, and
 /// which read no other check: a check that no roll-up or summary shows.
 fn buried_checks(book: &Book) -> Vec<String> {
@@ -1068,26 +1309,27 @@ fn buried_checks(book: &Book) -> Vec<String> {
         for &at in grid.formulas.keys() {
             if book
                 .label(sheet, at)
-                .is_some_and(|l| re(CHECK_LABEL).is_match(l).unwrap_or(false))
+                .is_some_and(|l| RE_CHECK_LABEL.is_match(l).unwrap_or(false))
             {
                 rows.entry((sheet, at.0)).or_default().push(at);
             }
         }
     }
+    if rows.is_empty() {
+        return Vec::new();
+    }
     let checks: Vec<Area> = rows
         .iter()
         .map(|(&(sheet, row), cells)| line(sheet, row, cells[0].1, row, cells[cells.len() - 1].1))
         .collect();
+    let rolls_up = check_rollups(book, &checks);
     let mut out = Vec::new();
-    for ((&(sheet, _), cells), group) in rows.iter().zip(&checks) {
-        let read = cells
-            .iter()
-            .any(|&at| book.is_read(&book.formula_area(sheet, at), group));
-        let rolls_up = book.reads.iter().any(|r| {
-            r.reader.iter().any(|x| x.meets(group))
-                && checks.iter().any(|c| c != group && r.area.meets(c))
-        });
-        if read || rolls_up {
+    for (((&(sheet, _), cells), group), is_rollup) in rows.iter().zip(&checks).zip(rolls_up) {
+        if is_rollup
+            || cells
+                .iter()
+                .any(|&at| book.is_read(&book.formula_area(sheet, at), group))
+        {
             continue;
         }
         let label = book.label(sheet, cells[0]).cloned().unwrap_or_default();
@@ -1104,10 +1346,7 @@ fn buried_checks(book: &Book) -> Vec<String> {
 fn summed(book: &Book, sheet: usize, at: (usize, usize), f: &Formula) -> Option<Area> {
     let text = f.text.trim_start_matches('=').trim();
     let inner = text.strip_prefix("SUM(")?.strip_suffix(')')?;
-    if !re(r"^\$?[A-Z]{1,3}\$?[0-9]{1,7}\.?:\.?\$?[A-Z]{1,3}\$?[0-9]{1,7}$")
-        .is_match(inner.trim())
-        .unwrap_or(false)
-    {
+    if !RE_SUM_RANGE.is_match(inner.trim()).unwrap_or(false) {
         return None;
     }
     let area = references(inner, f.origin, at, Some(sheet), &book.names)
@@ -1179,12 +1418,12 @@ fn gaps(book: &Book) -> Gaps {
                 let gap = if vertical { (step, at.1) } else { (at.0, step) };
                 // Reads from the gap's own row do not link it.
                 let own = line(sheet, gap.0, 1, gap.0, MAX_COLUMN);
-                let in_spill = grid
-                    .spills
-                    .iter()
-                    .any(|s| s.holds(sheet, gap) && (s.top, s.left) != gap);
-                let holds = grid.numbers.contains_key(&gap) || grid.formulas.contains_key(&gap);
                 let cell = line(sheet, gap.0, gap.1, gap.0, gap.1);
+                let in_spill = book.spill_indices[sheet].any_meeting(&cell, |si| {
+                    let s = grid.spills[si];
+                    (s.top, s.left) != gap
+                });
+                let holds = grid.numbers.contains_key(&gap) || grid.formulas.contains_key(&gap);
                 if holds && !in_spill && !book.is_read(&cell, &own) {
                     let along = if vertical { gap.1 } else { gap.0 };
                     found
@@ -1227,6 +1466,35 @@ fn strip_position_only(formula: &str) -> String {
     strip_position_only_with_trim(formula, &[], 0, &HashMap::new(), &BTreeSet::new())
 }
 
+fn could_start_position_only(tail: &str) -> bool {
+    let bytes = tail.as_bytes();
+    let Some((b0, b1, b2)) = bytes
+        .first()
+        .zip(bytes.get(1))
+        .zip(bytes.get(2))
+        .map(|((&a, &b), &c)| (a, b, c))
+    else {
+        return false;
+    };
+    if !(b0.is_ascii() && b1.is_ascii() && b2.is_ascii()) {
+        return true;
+    }
+    matches!(
+        [
+            b0.to_ascii_uppercase(),
+            b1.to_ascii_uppercase(),
+            b2.to_ascii_uppercase()
+        ],
+        [b'R', b'O', b'W']
+            | [b'C', b'O', b'L']
+            | [b'I', b'S', b'R']
+            | [b'I', b'S', b'F']
+            | [b'F', b'O', b'R']
+            | [b'_', b'X', b'L']
+            | [b'C', b'E', b'L']
+    )
+}
+
 fn strip_position_only_with_trim(
     formula: &str,
     names: &[String],
@@ -1234,8 +1502,11 @@ fn strip_position_only_with_trim(
     named: &HashMap<Scoped, Vec<Area>>,
     trim_names: &BTreeSet<Scoped>,
 ) -> String {
+    if !formula.contains('(') {
+        return formula.to_owned();
+    }
     let mut out = String::with_capacity(formula.len());
-    let pattern = re(POSITION_ONLY);
+    let pattern = &*RE_POSITION_ONLY;
     let (mut i, mut prev) = (0, None);
     while let Some(c) = formula[i..].chars().next() {
         if c == '[' {
@@ -1255,6 +1526,7 @@ fn strip_position_only_with_trim(
         }
         let word_prev = prev.is_some_and(|p| p.is_alphanumeric() || p == '_' || p == '.');
         if !word_prev
+            && could_start_position_only(&formula[i..])
             && let Some(m) = pattern.find(&formula[i..]).ok().flatten()
             && !m.as_str().contains(".:")
             && !m.as_str().contains(":.")
@@ -1305,9 +1577,10 @@ fn read_cells(book: &Book, area: Area, to: &mut BTreeSet<Place>) {
             to.insert((s, cell.0, cell.1));
         }
     }
-    for spill in g.spills.iter().filter(|x| x.meets(&area)) {
+    book.spill_indices[s].for_each_meeting(&area, |si| {
+        let spill = g.spills[si];
         to.insert((s, spill.top, spill.left));
-    }
+    });
 }
 
 fn circular(book: &Book) -> Vec<String> {
@@ -1656,6 +1929,24 @@ fn unquote_string_literal(expr: &str) -> Option<String> {
     Some(out)
 }
 
+fn resolve_pieces_areas(
+    book: &Book,
+    pieces: &[(bool, String)],
+    origin: (usize, usize),
+    at: (usize, usize),
+    sheet: usize,
+    names: &HashMap<Scoped, Vec<Area>>,
+) -> Vec<Area> {
+    let mut areas: Vec<Area> = references_in(pieces, origin, at, Some(sheet), &book.names)
+        .into_iter()
+        .map(|r| book.resolve(r))
+        .collect();
+    for token in name_tokens_in(pieces) {
+        areas.extend(book.name_areas(names, sheet, &token));
+    }
+    areas
+}
+
 fn resolve_expr_areas(
     book: &Book,
     expr: &str,
@@ -1664,14 +1955,7 @@ fn resolve_expr_areas(
     sheet: usize,
     names: &HashMap<Scoped, Vec<Area>>,
 ) -> Vec<Area> {
-    let mut areas: Vec<Area> = references(expr, origin, at, Some(sheet), &book.names)
-        .into_iter()
-        .map(|r| book.resolve(r))
-        .collect();
-    for token in name_tokens(expr) {
-        areas.extend(book.name_areas(names, sheet, &token));
-    }
-    areas
+    resolve_pieces_areas(book, &split(expr), origin, at, sheet, names)
 }
 
 /// Whether `areas` contains at least 2 distinct representations (with at least
@@ -1777,8 +2061,8 @@ struct CellCtx<'a> {
 fn is_full_reference(expr: &str) -> bool {
     let norm = strip_this_book(expr);
     !norm.is_empty()
-        && re(REFERENCE)
-            .find(&norm)
+        && RE_REFERENCE
+            .find(norm.as_ref())
             .ok()
             .flatten()
             .is_some_and(|m| m.start() == 0 && m.end() == norm.len())
@@ -1803,8 +2087,8 @@ fn resolve_direct_criteria_areas(
     }
     let norm = strip_this_book(trimmed);
     let full_name = !norm.is_empty()
-        && re(NAME_TOKEN)
-            .find(&norm)
+        && RE_NAME_TOKEN
+            .find(norm.as_ref())
             .ok()
             .flatten()
             .is_some_and(|m| m.start() == 0 && m.end() == norm.len());
@@ -2036,7 +2320,7 @@ const DEFINED_NAME_ERROR: &str = r"(?i)(?<![\p{L}\p{N}_.])#(?:REF!|NAME\?)";
 /// `"..."`, apostrophe-quoted sheet names `'...'` and intentional LAMBDA error
 /// returns such as `#VALUE!`, `#NUM!` or `#N/A`.
 fn broken_defined_names(book: &Document<'_>, sheets: &[Sheet]) -> Vec<String> {
-    let pat = re(DEFINED_NAME_ERROR);
+    let pat = &*RE_DEFINED_NAME_ERROR;
     let mut out = Vec::new();
     for node in book
         .descendants()
@@ -2235,11 +2519,11 @@ mod tests {
         // An external table operand ends at its own closing bracket.
         assert_eq!(
             scrub_parts("SUM([1]!Other[[#Data],[x']y]])+A1"),
-            ("SUM( )+A1".to_owned(), false)
+            (Cow::Borrowed("SUM( )+A1"), false)
         );
         assert_eq!(
             scrub_parts("SUM(Sales[[#Data],[x '[0]])+A1"),
-            ("SUM(Sales )+A1".to_owned(), false)
+            (Cow::Borrowed("SUM(Sales )+A1"), false)
         );
     }
 
@@ -2255,7 +2539,11 @@ mod tests {
             ("[0]Jan:Feb!B3", "Jan:Feb!B3"),
             ("ROWS([0]:Model!B2)", "ROWS( )"),
         ] {
-            assert_eq!(scrub_parts(input), (expected.to_owned(), false), "{input}");
+            assert_eq!(
+                scrub_parts(input),
+                (Cow::Borrowed(expected), false),
+                "{input}"
+            );
         }
     }
 
@@ -2278,16 +2566,20 @@ mod tests {
     }
 
     fn book(grids: Vec<Grid>) -> Book {
-        Book {
+        let mut b = Book {
             names: sheets(),
             grids,
             reads: Vec::new(),
+            read_indices: Vec::new(),
+            spill_indices: Vec::new(),
             named: HashMap::new(),
             plain_names: HashMap::new(),
             trim_names: BTreeSet::new(),
             tables: Vec::new(),
             dynamic: None,
-        }
+        };
+        b.build_indices();
+        b
     }
 
     #[test]
@@ -2487,6 +2779,8 @@ mod tests {
             trim_names: BTreeSet::new(),
             tables: Vec::new(),
             reads: Vec::new(),
+            read_indices: Vec::new(),
+            spill_indices: Vec::new(),
             dynamic: None,
         };
         assert_eq!(
@@ -2601,6 +2895,75 @@ mod tests {
         assert_eq!(
             r(r#"_xlfn.REGEXREPLACE(A2,"B2","C3")"#),
             vec![a(2, 1, 2, 1)]
+        );
+    }
+
+    #[test]
+    fn fast_paths_and_area_index_cover_wide_queries() {
+        assert_eq!(end("$A$1"), Some((Some((1, true)), Some((1, true)))));
+        assert_eq!(end("$3"), Some((Some((3, true)), None)));
+        assert_eq!(end("1A"), None);
+        assert_eq!(end(""), None);
+        assert!(could_start_position_only("ROW(A1)"));
+        assert!(could_start_position_only("État"));
+        assert!(!could_start_position_only("AB"));
+        assert!(!could_start_position_only("SUM(A1)"));
+        assert_eq!(strip_position_only("A1+B1"), "A1+B1");
+
+        let index = AreaIndex::from_areas([(line(0, 1, 1, 100, 1), 0), (line(0, 5, 1, 5, 1), 1)]);
+        assert!(index.any_meeting(&line(0, 50, 1, 50, 1), |i| i == 0));
+        assert!(!index.any_meeting(&line(0, 50, 1, 50, 1), |i| i == 99));
+        assert!(!index.any_meeting(&line(0, 50, 2, 50, 2), |_| true));
+        assert!(index.any_meeting(&line(0, 1, 1, 80, 1), |i| i == 1));
+        assert!(!index.any_meeting(&line(0, 200, 1, 250, 1), |_| true));
+        assert!(!index.any_meeting(&line(0, 1, 2, 80, 2), |_| true));
+        let mut hits = Vec::new();
+        index.for_each_meeting(&line(0, 1, 1, 80, 1), |i| hits.push(i));
+        hits.sort_unstable();
+        assert_eq!(hits, vec![0, 1]);
+        let mut miss_hits = Vec::new();
+        index.for_each_meeting(&line(0, 1, 2, 80, 2), |i| miss_hits.push(i));
+        assert!(miss_hits.is_empty());
+        let mut narrow_hits = Vec::new();
+        index.for_each_meeting(&line(0, 50, 1, 50, 1), |i| narrow_hits.push(i));
+        assert_eq!(narrow_hits, vec![0]);
+        let mut narrow_miss = Vec::new();
+        index.for_each_meeting(&line(0, 50, 2, 50, 2), |i| narrow_miss.push(i));
+        assert!(narrow_miss.is_empty());
+    }
+
+    #[test]
+    fn plain_keys_and_trim_names_propagate_through_chains() {
+        let def = |toks: &[&str], deps: Option<&[&str]>, has_trim| Defined {
+            areas: vec![],
+            tokens: toks.iter().map(|&t| (None, t.into())).collect(),
+            deps: deps.map(|ds| ds.iter().map(|&d| (None, d.into())).collect()),
+            has_trim,
+        };
+        let names = sheets();
+        let (t0, t1, t2, t3) = (
+            (None, "t0".into()),
+            (None, "t1".into()),
+            (None, "t2".into()),
+            (None, "t3".into()),
+        );
+        let direct = HashMap::from([
+            (
+                (None, "d".into()),
+                def(&["a", "b"], Some(&["a", "b"]), false),
+            ),
+            ((None, "a".into()), def(&["c"], Some(&["c"]), false)),
+            ((None, "b".into()), def(&["c"], Some(&["c"]), false)),
+            ((None, "c".into()), def(&[], None, false)),
+            (t0.clone(), def(&["t1", "t2"], None, false)),
+            (t1.clone(), def(&["t3"], None, false)),
+            (t2.clone(), def(&["t3"], None, false)),
+            (t3.clone(), def(&[], None, true)),
+        ]);
+        assert!(plain_keys(&direct).is_empty());
+        let trim = collect_trim_names(&names, &direct);
+        assert!(
+            trim.contains(&t0) && trim.contains(&t1) && trim.contains(&t2) && trim.contains(&t3)
         );
     }
 }
