@@ -14,7 +14,7 @@ use crate::{
 };
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 const NAMESPACE: &str = "oz";
@@ -32,29 +32,7 @@ fn constant(word: &str) -> bool {
 
 /// Every double-quoted literal in order, `""` unescaped.
 pub fn read_literals(body: &str) -> String {
-    let chars = body.chars().collect::<Vec<_>>();
-    let (mut out, mut i, n) = (String::new(), 0, chars.len());
-    while i < n {
-        if chars[i] != '"' {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        while i < n {
-            if chars[i] == '"' {
-                if i + 1 < n && chars[i + 1] == '"' {
-                    out.push('"');
-                    i += 2;
-                    continue;
-                }
-                i += 1;
-                break;
-            }
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
-    out
+    crate::help::literals(body)
 }
 
 pub fn help_rows(body: &str) -> Vec<(String, String)> {
@@ -195,8 +173,11 @@ fn module_text(src: &Path, module: &str) -> Result<String> {
     })
 }
 
-/// Prefix each library call with the namespace, longest names first.
-pub fn qualify(formula: &str, library: &BTreeSet<String>) -> String {
+fn is_ident_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | 'λ')
+}
+
+fn qualify_regex(formula: &str, library: &BTreeSet<String>) -> String {
     let mut names = library.iter().collect::<Vec<_>>();
     names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
     let mut out = formula.to_string();
@@ -204,6 +185,51 @@ pub fn qualify(formula: &str, library: &BTreeSet<String>) -> String {
         let pattern = format!(r"(?<![A-Za-z0-9_.λ]){}(?=\s*\()", fancy_regex::escape(bare));
         out = sub(&pattern, &out, &format!("{NAMESPACE}.{bare}"));
     }
+    out
+}
+
+/// Prefix each library call with the namespace, longest names first.
+pub fn qualify(formula: &str, library: &BTreeSet<String>) -> String {
+    if library.is_empty() {
+        return formula.to_string();
+    }
+    if !library
+        .iter()
+        .all(|n| !n.is_empty() && n.chars().all(is_ident_char))
+    {
+        return qualify_regex(formula, library);
+    }
+    let names: HashSet<&str> = library.iter().map(String::as_str).collect();
+    let mut out = String::new();
+    let mut i = 0;
+    let mut copied = 0;
+    while i < formula.len() {
+        let c = formula[i..].chars().next().expect("nonempty");
+        if !is_ident_char(c) {
+            i += c.len_utf8();
+            continue;
+        }
+        let start = i;
+        i += c.len_utf8();
+        while let Some(next) = formula[i..].chars().next().filter(|&ch| is_ident_char(ch)) {
+            i += next.len_utf8();
+        }
+        if formula[i..]
+            .trim_start_matches(py::is_space)
+            .starts_with('(')
+            && names.contains(&formula[start..i])
+        {
+            out.push_str(&formula[copied..start]);
+            out.push_str(NAMESPACE);
+            out.push('.');
+            out.push_str(&formula[start..i]);
+            copied = i;
+        }
+    }
+    if copied == 0 {
+        return formula.to_string();
+    }
+    out.push_str(&formula[copied..]);
     out
 }
 
@@ -578,5 +604,38 @@ mod retirement_contracts {
         assert_eq!(number("831.93"), Some((decimal(83193, -2), decimal(5, -3))));
         assert_eq!(number("25%"), Some((decimal(25, -2), decimal(5, -3))));
         assert_eq!(number("%"), None);
+    }
+
+    #[test]
+    fn qualify_matches_regex_across_all_library_functions() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src");
+        let library = library_names(&src).unwrap();
+        assert!(library.len() >= 200);
+        let joined =
+            |f: fn(&str) -> String| library.iter().map(|n| f(n)).collect::<Vec<_>>().join(" + ");
+        for input in [
+            joined(|n| format!("{n}(1)")),
+            joined(|n| format!("{n}\u{00a0} (1)")),
+            joined(|n| format!("oz.{n}(1)")),
+            joined(|n| format!("pre{n}(1)")),
+            joined(|n| format!("{n}suf(1)")),
+            joined(|n| format!("\"{n}(1)\"")),
+            joined(|n| format!("λ{n}(1)")),
+            joined(|n| n.to_string()),
+        ] {
+            assert_eq!(
+                qualify(&input, &library),
+                qualify_regex(&input, &library),
+                "{input}"
+            );
+        }
+        assert_eq!(qualify("SUM(1, 2)", &BTreeSet::new()), "SUM(1, 2)");
+        assert_eq!(qualify("SUM(1, 2)", &library), "SUM(1, 2)");
+        let dotted: BTreeSet<String> = ["A", "A.B", "B"].into_iter().map(String::from).collect();
+        let formula = "A(1) + A.B(2) + B(3) + X.B(4) + A.Bλ(5)";
+        assert_eq!(qualify(formula, &dotted), qualify_regex(formula, &dotted));
+        let special: BTreeSet<String> = ["Foo$Bar".into()].into();
+        let formula = "Foo$Bar(1) + XFoo$Bar(1)";
+        assert_eq!(qualify(formula, &special), qualify_regex(formula, &special));
     }
 }

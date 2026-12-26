@@ -388,28 +388,33 @@ fn volatile_formulas(
         .filter(|n| matches(r"^xl/worksheets/sheet\d+\.xml$", n) || n.starts_with("xl/tables/"))
     {
         let text = xml_text(docs, name);
-        let formulas = captures(r"(?s)<f[^>]*>(.*?)</f>", text)
-            .into_iter()
-            .chain(captures(
-                r"(?s)<calculatedColumnFormula[^>]*>(.*?)</calculatedColumnFormula>",
-                text,
-            ));
-        for formula in formulas {
-            for volatile in VOLATILE {
-                if formula[1].contains(volatile) {
-                    failures.push(format!("volatile {volatile} in a formula in {name}"));
+        if VOLATILE.iter().any(|v| text.contains(v)) {
+            let formulas = captures(r"(?s)<f[^>]*>(.*?)</f>", text)
+                .into_iter()
+                .chain(captures(
+                    r"(?s)<calculatedColumnFormula[^>]*>(.*?)</calculatedColumnFormula>",
+                    text,
+                ));
+            for formula in formulas {
+                for volatile in VOLATILE {
+                    if formula[1].contains(volatile) {
+                        failures.push(format!("volatile {volatile} in a formula in {name}"));
+                    }
                 }
             }
         }
         // A lazy match ends at the first </c>, exactly where Python's tempered loop stopped.
-        for cell in captures(r#"(?s)<c r="[A-Z]+\d+"[^>]*>.*?</c>"#, text) {
-            if (cell[0].contains("ca=\"1\"") || cell[0].contains("aca=\"1\""))
-                && !cell[0].contains("CELL(")
-            {
-                failures.push(format!(
-                    "always-calculate flag on a non-volatile cell in {name}"
-                ));
-                break;
+        if text.contains(r#"ca="1""#) || text.contains(r#"aca="1""#) {
+            for cell in re(r#"(?s)<c r="[A-Z]+\d+"[^>]*>.*?</c>"#).find_iter(text) {
+                let cell = cell.expect("regular expression execution").as_str();
+                if (cell.contains(r#"ca="1""#) || cell.contains(r#"aca="1""#))
+                    && !cell.contains("CELL(")
+                {
+                    failures.push(format!(
+                        "always-calculate flag on a non-volatile cell in {name}"
+                    ));
+                    break;
+                }
             }
         }
     }
@@ -568,5 +573,26 @@ mod workbook_contract_tests {
         );
         assert_eq!(failures.len(), 1);
         assert!(failures[0].starts_with("malformed XML in xl/worksheets/sheet1.xml"));
+    }
+
+    #[test]
+    fn volatile_formulas_skips_clean_sheets_and_flags_dirty_ones() {
+        let sheet = "xl/worksheets/sheet1.xml".to_string();
+        let clean = b"<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><f>1+2</f></c></row></sheetData></worksheet>";
+        let cell_fn = b"<worksheet><sheetData><row r=\"1\"><c r=\"A1\" ca=\"1\"><f>CELL(\"filename\")</f></c></row></sheetData></worksheet>";
+        let aca = b"<worksheet><sheetData><row r=\"1\"><c r=\"A1\" aca=\"1\"><f>1+2</f></c></row></sheetData></worksheet>";
+        let volatile = b"<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><f>TODAY()</f></c></row></sheetData></worksheet>";
+        for (xml, want) in [
+            (clean.as_slice(), 0),
+            (cell_fn.as_slice(), 0),
+            (aca.as_slice(), 1),
+            (volatile.as_slice(), 1),
+        ] {
+            let doc = Document::parse(std::str::from_utf8(xml).unwrap()).unwrap();
+            let docs = [(sheet.as_str(), doc)].into_iter().collect();
+            let mut failures = Vec::new();
+            volatile_formulas(std::slice::from_ref(&sheet), &docs, &mut failures);
+            assert_eq!(failures.len(), want, "{failures:?}");
+        }
     }
 }

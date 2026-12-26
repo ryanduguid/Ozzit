@@ -7,7 +7,7 @@
 //! time, through `INDIRECT` or `OFFSET`, cannot be followed, so a workbook whose
 //! cells use either is not checked for buried checks or unlinked rows.
 use crate::archive::Parts;
-use crate::audit::{MAX_COLUMN, MAX_ROW, Sheet, a1, attr, children, parse_a1, quoted};
+use crate::audit::{MAX_COLUMN, MAX_ROW, Sheet, a1, attr, children, parse_a1, quoted, walk_cells};
 use crate::common::{column_number, re, resolve_target, sub, sub_fn};
 use crate::workbook::xml_part;
 use roxmltree::{Document, Node};
@@ -437,23 +437,10 @@ fn parse_area(sheet: usize, text: &str) -> Option<Area> {
 fn grid(doc: &Document<'_>, sheet: usize, strings: &[String]) -> Grid {
     let mut grid = Grid::default();
     let mut shared = HashMap::new();
-    let mut row = 0;
-    for row_node in doc.descendants().filter(|n| n.tag_name().name() == "row") {
-        row = attr(row_node, "r")
-            .and_then(|r| r.parse().ok())
-            .unwrap_or(row + 1);
-        let mut column = 0;
-        for cell in children(row_node, "c") {
-            let at = attr(cell, "r")
-                .and_then(parse_a1)
-                .unwrap_or((row, column + 1));
-            column = at.1;
-            match children(cell, "f").next() {
-                Some(f) => add_formula(&mut grid, &mut shared, f, sheet, at),
-                None => add_value(&mut grid, cell, at, strings),
-            }
-        }
-    }
+    walk_cells(doc, |cell, at| match children(cell, "f").next() {
+        Some(f) => add_formula(&mut grid, &mut shared, f, sheet, at),
+        None => add_value(&mut grid, cell, at, strings),
+    });
     grid
 }
 
@@ -895,13 +882,7 @@ fn formula_reads(book: &Book) -> Vec<Read> {
     for (sheet, grid) in book.grids.iter().enumerate() {
         for (&at, f) in &grid.formulas {
             let reader = vec![book.formula_area(sheet, at)];
-            let mut areas: Vec<Area> = references(&f.text, f.origin, at, Some(sheet), &book.names)
-                .into_iter()
-                .map(|r| book.resolve(r))
-                .collect();
-            for token in name_tokens(&f.text) {
-                areas.extend(book.name_areas(&book.named, sheet, &token));
-            }
+            let mut areas = resolve_expr_areas(book, &f.text, f.origin, at, sheet, &book.named);
             // A structured reference without a table name reads its own table.
             let bare = split(&f.text)
                 .into_iter()
@@ -1305,13 +1286,7 @@ fn edges(book: &Book) -> BTreeMap<Place, Vec<Place>> {
                 &book.named,
                 &book.trim_names,
             );
-            let mut areas: Vec<Area> = references(&text, f.origin, at, Some(sheet), &book.names)
-                .into_iter()
-                .map(|r| book.resolve(r))
-                .collect();
-            for token in name_tokens(&text) {
-                areas.extend(book.name_areas(&book.plain_names, sheet, &token));
-            }
+            let areas = resolve_expr_areas(book, &text, f.origin, at, sheet, &book.plain_names);
             let mut to = BTreeSet::new();
             for area in areas {
                 read_cells(book, area, &mut to);
@@ -1687,13 +1662,14 @@ fn resolve_expr_areas(
     origin: (usize, usize),
     at: (usize, usize),
     sheet: usize,
+    names: &HashMap<Scoped, Vec<Area>>,
 ) -> Vec<Area> {
     let mut areas: Vec<Area> = references(expr, origin, at, Some(sheet), &book.names)
         .into_iter()
         .map(|r| book.resolve(r))
         .collect();
     for token in name_tokens(expr) {
-        areas.extend(book.name_areas(&book.named, sheet, &token));
+        areas.extend(book.name_areas(names, sheet, &token));
     }
     areas
 }
@@ -2036,7 +2012,8 @@ fn data_table_hazards(book: &Book) -> Vec<String> {
                         &book.named,
                         &book.trim_names,
                     );
-                    let deps = resolve_expr_areas(book, &filtered, f.origin, at, sheet);
+                    let deps =
+                        resolve_expr_areas(book, &filtered, f.origin, at, sheet, &book.named);
                     if let Some(hit) = inputs.iter().find(|inp| deps.iter().any(|d| d.meets(inp))) {
                         out.push(format!(
                             "Potential Data Table input/axis dependency hazard: {}!{} (axis header of Data Table {table_place}) references Data Table input {}",

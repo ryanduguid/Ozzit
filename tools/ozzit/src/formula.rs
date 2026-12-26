@@ -219,10 +219,61 @@ pub fn tight(formula: &str) -> String {
         })
         .collect()
 }
-pub fn qualify(formula: &str, module: &str, names: &BTreeSet<String>) -> String {
-    if names.is_empty() {
-        return formula.into();
+fn is_qualify_boundary(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '!')
+}
+
+fn is_qualify_ident_char(c: char) -> bool {
+    is_qualify_boundary(c) || c == 'λ'
+}
+
+fn qualify_chunk(chunk: &str, module: &str, names: &HashSet<&str>) -> String {
+    let mut out = String::new();
+    let mut i = 0;
+    let mut copied = 0;
+    while i < chunk.len() {
+        let c = chunk[i..].chars().next().expect("nonempty");
+        if !is_qualify_ident_char(c) {
+            i += c.len_utf8();
+            continue;
+        }
+        let start = i;
+        i += c.len_utf8();
+        while let Some(next) = chunk[i..]
+            .chars()
+            .next()
+            .filter(|&ch| is_qualify_ident_char(ch))
+        {
+            i += next.len_utf8();
+        }
+        if !chunk[i..].trim_start_matches(py::is_space).starts_with('(') {
+            continue;
+        }
+        let token = &chunk[start..i];
+        let matched = if names.contains(token) {
+            Some(start)
+        } else {
+            token.match_indices('λ').find_map(|(rel, ch)| {
+                let pos = start + rel + ch.len();
+                (pos < i && names.contains(&chunk[pos..i])).then_some(pos)
+            })
+        };
+        if let Some(pos) = matched {
+            out.push_str(&chunk[copied..pos]);
+            out.push_str(module);
+            out.push('.');
+            out.push_str(&chunk[pos..i]);
+            copied = i;
+        }
     }
+    if copied == 0 {
+        return chunk.into();
+    }
+    out.push_str(&chunk[copied..]);
+    out
+}
+
+fn qualify_regex(formula: &str, module: &str, names: &BTreeSet<String>) -> String {
     let mut names = names.iter().collect::<Vec<_>>();
     names.sort_by_key(|s| std::cmp::Reverse(s.chars().count()));
     let alternatives = names
@@ -241,6 +292,29 @@ pub fn qualify(formula: &str, module: &str, names: &BTreeSet<String>) -> String 
             }
         })
         .collect()
+}
+
+pub fn qualify(formula: &str, module: &str, names: &BTreeSet<String>) -> String {
+    if names.is_empty() {
+        return formula.into();
+    }
+    if names
+        .iter()
+        .all(|n| !n.is_empty() && n.chars().all(is_qualify_ident_char))
+    {
+        let lookup: HashSet<&str> = names.iter().map(String::as_str).collect();
+        return split_literals(formula)
+            .into_iter()
+            .map(|(literal, s)| {
+                if literal {
+                    s.into()
+                } else {
+                    qualify_chunk(s, module, &lookup)
+                }
+            })
+            .collect();
+    }
+    qualify_regex(formula, module, names)
 }
 pub fn dead_conversions(body: &str) -> BTreeSet<String> {
     let code = split_literals(body)
@@ -674,5 +748,50 @@ mod source_contract_tests {
     #[test]
     fn a_stray_closing_bracket_does_not_hide_a_read() {
         assert!(reads_any(") x", &["X".to_owned()].into(), "SUM"));
+    }
+
+    #[test]
+    fn qualify_matches_regex_across_all_library_functions() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src");
+        let library = crate::selftest::library_names(&src).unwrap();
+        assert!(library.len() >= 200);
+        let joined =
+            |f: fn(&str) -> String| library.iter().map(|n| f(n)).collect::<Vec<_>>().join(" + ");
+        for input in [
+            joined(|n| format!("{n}(1)")),
+            joined(|n| format!("{n}\u{00a0}\t(1)")),
+            joined(|n| format!("oz.{n}(1)")),
+            joined(|n| format!("Sheet1!{n}(1)")),
+            joined(|n| format!("pre{n}(1)")),
+            joined(|n| format!("{n}suf(1)")),
+            joined(|n| format!("\"{n}(1)\"")),
+            joined(|n| format!("λ{n}(1)")),
+            joined(|n| n.to_string()),
+        ] {
+            assert_eq!(
+                qualify(&input, "oz", &library),
+                qualify_regex(&input, "oz", &library),
+                "{input}"
+            );
+        }
+        assert_eq!(qualify("SUM(1)", "oz", &BTreeSet::new()), "SUM(1)");
+        assert_eq!(qualify("SUM(1)", "oz", &library), "SUM(1)");
+        let mixed: BTreeSet<String> = ["Fooλ", "Bar", "λA", "A"]
+            .into_iter()
+            .map(String::from)
+            .collect();
+        for input in ["FooλBar(x)", "λA(x)", "oz.Fooλ(x)", "Sheet1!Bar(x)"] {
+            assert_eq!(
+                qualify(input, "oz", &mixed),
+                qualify_regex(input, "oz", &mixed),
+                "{input}"
+            );
+        }
+        let special: BTreeSet<String> = ["A$B".into()].into();
+        let input = "A$B(1) + !A$B(2) + \"A$B(3)\"";
+        assert_eq!(
+            qualify(input, "oz", &special),
+            qualify_regex(input, "oz", &special)
+        );
     }
 }

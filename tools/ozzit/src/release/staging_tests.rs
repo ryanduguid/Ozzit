@@ -41,7 +41,7 @@ fn names(directory: &Path) -> Vec<String> {
 
 type Snapshot = BTreeMap<PathBuf, Option<Vec<u8>>>;
 
-fn snapshot(root: &Path) -> Snapshot {
+pub(crate) fn snapshot(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
     fn visit(root: &Path, path: &Path, entries: &mut Snapshot) {
         for entry in fs::read_dir(path).unwrap() {
             let path = entry.unwrap().path();
