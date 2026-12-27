@@ -53,7 +53,7 @@ fn the_page_lists_every_ratio_function_with_its_source_arithmetic() {
     let rows = common::captures(ROW, &read(DOCUMENT));
     let source = source_formulas(&read("src/Ratios.txt")).unwrap_or_else(|e| panic!("{e}"));
     // A floor, so a parser that finds nothing cannot pass by comparing two empty sets.
-    assert_eq!(source.len(), 47);
+    assert_eq!(source.len(), 48);
     // Counted before the rows become a mapping, so a duplicated row cannot hide.
     assert_eq!(rows.len(), source.len());
     let documented: BTreeMap<&str, String> = rows

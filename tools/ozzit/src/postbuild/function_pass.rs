@@ -69,7 +69,7 @@ macro_rules! added {
     };
 }
 
-const SPECS: [Spec; 33] = [
+const SPECS: [Spec; 34] = [
     Spec {
         stem: "working_capital_days",
         data: include_str!("../data/postbuild/working_capital_days.json"),
@@ -199,6 +199,7 @@ const SPECS: [Spec; 33] = [
         "main residence CGT exemption function",
         "main residence CGT"
     ),
+    added!("recovery_rate", "recovery rate function", "recovery rate"),
 ];
 
 struct Function {

@@ -455,3 +455,8 @@ fn psi_results_test_pass_reproduces_the_published_financial_module() {
 fn main_residence_cgt_pass_reproduces_the_published_financial_module() {
     reproduces_the_financial_module(&SPECS[32]);
 }
+
+#[test]
+fn recovery_rate_pass_reproduces_the_published_ratios_module() {
+    reproduces_the_module(&SPECS[33], "Ratios");
+}

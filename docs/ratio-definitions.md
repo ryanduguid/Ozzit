@@ -1,7 +1,7 @@
 ## Ratio definitions
 
-Each of the 47 ratio functions in `src/Ratios.txt` returns one figure from the
-figures supplied: 45 divide one figure by another, `oz.CashConversionCycleλ` adds
+Each of the 48 ratio functions in `src/Ratios.txt` returns one figure from the
+figures supplied. Of these, 46 divide one figure by another, `oz.CashConversionCycleλ` adds
 and subtracts day counts, and `oz.ATOTurnoverλ` chooses between two amounts. This
 page records the arithmetic each one performs, the balance or period each argument
 should carry, and where a definition differs from the one the name usually means. It
@@ -26,8 +26,8 @@ page no longer matches the source.
   or negative working capital, returns a ratio whose sign is flipped: read the sign
   before the size. The three days functions test only `Days`: 0 or less returns
   `#NUM!`, and a value that is not a number, numeric text included, returns `#VALUE!`.
-- **Units.** Margins, returns, the payout and retention ratios and dividend yield
-  come back as fractions (0.25 for 25%), so format them as percentages; `oz.DSIλ` and
+- **Units.** Margins, returns, recovery rate, the payout and retention ratios and
+  dividend yield come back as fractions (0.25 for 25%), so format them as percentages. `oz.DSIλ` and
   the four working-capital functions return days; `oz.EPSλ` and `oz.BVPSλ` return an
   amount per share; the four ATO benchmark ratios return fractions of turnover, which
   the ATO prints multiplied by 100, and `oz.ATOTurnoverλ` returns an amount; the rest
@@ -52,7 +52,7 @@ page no longer matches the source.
   GST while sales and purchases in the profit and loss usually exclude it, so put a
   balance and its flow on the same basis before passing them.
 
-### The 47 functions
+### The 48 functions
 
 | Function | Arithmetic in the source | Notes |
 | --- | --- | --- |
@@ -75,6 +75,7 @@ page no longer matches the source.
 | `oz.DSIλ` | `IF(Period <= 0, #NUM!, AverageInventory/CostOfGoodsSold * Period)` | `Period` is `Days`, 365 when omitted or blank, so pass the days the cost of goods sold covers. |
 | `oz.OperatingRatioλ` | `(OperatingExpenses+CostOfGoodsSold)/NetSales` | |
 | `oz.GrossMarginλ` | `GrossProfit/NetSales` | |
+| `oz.RecoveryRateλ` | `IF(ISBLANK(FeesBilled) + ISBLANK(StandardValue), #VALUE!, FeesBilled / StandardValue)` | For the same jobs and period, divide fees billed by the value of time recorded at standard charge rates. Exclude GST and disbursements from both amounts. A blank cell gives `#VALUE!`. Fees of $8,500 against $10,000 give 85%. |
 | `oz.EBITDAMarginλ` | `EBITDA/TotalRevenue` | |
 | `oz.OperatingMarginλ` | `OperatingEarnings/Revenue` | |
 | `oz.PretaxMarginλ` | `PretaxEarnings/Revenue` | |
