@@ -59,48 +59,70 @@ fn column_index(letters: &str) -> BigInt {
 }
 
 struct CachedCell {
+    order: usize,
     row: BigInt,
     column: BigInt,
     body: String,
 }
 
-// Index once per sheet. Keep duplicate cells in document order and only decode
-// values inside a populated help range, as the per-anchor scan did.
-fn sheet_cells(sheet: &str) -> Result<Vec<CachedCell>> {
+struct SheetCells {
+    cells: Vec<CachedCell>,
+    row_error: Option<String>,
+}
+
+// A bad row ends the scan, but an earlier value in the requested range can fail first.
+fn sheet_cells(sheet: &str) -> SheetCells {
     let mut cells = Vec::new();
-    for mut cell in captures(CELL, sheet) {
+    let mut row_error = None;
+    for (order, mut cell) in captures(CELL, sheet).into_iter().enumerate() {
+        let row = match py::parse_int(&cell[2], 10) {
+            Ok(row) => row,
+            Err(error) => {
+                row_error = Some(error);
+                break;
+            }
+        };
         cells.push(CachedCell {
-            row: py::parse_int(&cell[2], 10)?,
+            order,
+            row,
             column: column_index(&cell[1]),
             body: std::mem::take(&mut cell[4]),
         });
     }
-    cells.sort_by(|a, b| a.row.cmp(&b.row));
-    Ok(cells)
+    cells.sort_unstable_by(|a, b| a.row.cmp(&b.row));
+    SheetCells { cells, row_error }
 }
 
 fn cached_values(
-    sheet: &[CachedCell],
+    sheet: &SheetCells,
     top: &BigInt,
     left: &BigInt,
     rows: &BigInt,
     cols: &BigInt,
 ) -> Result<BTreeMap<(BigInt, BigInt), String>> {
     let mut cells = BTreeMap::new();
-    let start = sheet.partition_point(|cell| &cell.row < top);
+    let start = sheet.cells.partition_point(|cell| &cell.row < top);
     let bottom = top + rows;
     let right = left + cols;
-    for cell in sheet[start..].iter().take_while(|cell| cell.row < bottom) {
-        if left <= &cell.column && cell.column < right {
-            let value = captures(r"(?s)<v>(.*?)</v>", &cell.body);
-            cells.insert(
-                (cell.row.clone(), cell.column.clone()),
-                match value.first() {
-                    Some(m) => unescape(&m[1])?,
-                    None => String::new(),
-                },
-            );
-        }
+    let mut selected: Vec<_> = sheet.cells[start..]
+        .iter()
+        .take_while(|cell| cell.row < bottom)
+        .filter(|cell| left <= &cell.column && cell.column < right)
+        .collect();
+    // Preserve error precedence and last-value wins for duplicate coordinates.
+    selected.sort_unstable_by_key(|cell| cell.order);
+    for cell in selected {
+        let value = captures(r"(?s)<v>(.*?)</v>", &cell.body);
+        cells.insert(
+            (cell.row.clone(), cell.column.clone()),
+            match value.first() {
+                Some(m) => unescape(&m[1])?,
+                None => String::new(),
+            },
+        );
+    }
+    if let Some(error) = &sheet.row_error {
+        return Err(error.clone());
     }
     Ok(cells)
 }
@@ -186,10 +208,7 @@ pub fn check(parts: &Parts) -> Result<(Vec<String>, usize)> {
                 continue;
             }
             let table = help_table(body, name)?;
-            let cells = match &indexed {
-                Some(cells) => cells,
-                None => indexed.insert(sheet_cells(&sheet)?),
-            };
+            let cells = indexed.get_or_insert_with(|| sheet_cells(&sheet));
             // Compare sparse cached cells only over a matching help shape. This
             // retains every cell's validation without allocating a corrupt range.
             let cached = cached_values(cells, &top, &left, &rows, &cols)?;
@@ -255,7 +274,7 @@ mod help_spills_contract_tests {
             r#"<c r="A3"><v>&#{};</v></c><c r="B2"/><c r="A1"><v>x</v></c><c r="A1"><v>a &amp; b</v></c>"#,
             "1".repeat(4301)
         );
-        let cells = sheet_cells(&xml).unwrap();
+        let cells = sheet_cells(&xml);
         let range = |top, left, rows, cols| {
             cached_values(
                 &cells,
@@ -272,6 +291,30 @@ mod help_spills_contract_tests {
         assert!(range(1, 2, 3, 1).is_ok());
         assert!(range(2, 1, 0, 2).unwrap().is_empty());
         assert!(range(3, 1, 1, 1).is_err());
+    }
+
+    #[test]
+    fn the_first_bad_cell_in_document_order_sets_the_error() {
+        let xml = format!(
+            r#"<c r="A2"><v>&#{};</v></c><c r="A1"><v>&#{};</v></c><c r="A{}"/>"#,
+            "1".repeat(4301),
+            "2".repeat(4302),
+            "3".repeat(4303)
+        );
+        let cells = sheet_cells(&xml);
+        let error = |left, rows| {
+            cached_values(
+                &cells,
+                &1.into(),
+                &BigInt::from(left),
+                &BigInt::from(rows),
+                &1.into(),
+            )
+            .unwrap_err()
+        };
+        assert_eq!(error(1, 2), py::int_digits_error(4301));
+        assert_eq!(error(1, 1), py::int_digits_error(4302));
+        assert_eq!(error(2, 2), py::int_digits_error(4303));
     }
 
     #[test]
