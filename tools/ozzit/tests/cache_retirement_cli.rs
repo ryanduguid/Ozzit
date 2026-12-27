@@ -41,6 +41,22 @@ fn the_default_missing_workbook_is_a_physical_command_refusal() {
     );
 }
 
+#[test]
+fn a_second_workbook_is_refused_rather_than_ignored() {
+    for command in ["verify_cache", "refresh_cache"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ozzit"))
+            .args([command, "missing.xlsx", "second.xlsx"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(output.stdout, b"");
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap().trim_end(),
+            format!("FAIL: usage: ozzit {command} [workbook]")
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn an_unusable_temporary_directory_fails_before_excel_is_driven() {

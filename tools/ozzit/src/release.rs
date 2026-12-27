@@ -228,15 +228,7 @@ pub fn load_json_object(path: &Path) -> Result<Json> {
     let name = path
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into());
-    let text = py::read_text(path).map_err(|e| {
-        let reason = match e {
-            py::ReadError::Os(e) => {
-                py::oserror_str(&e, &path.display().to_string(), py::OsStyle::Errno)
-            }
-            py::ReadError::Decode(e) => e.to_string(),
-        };
-        format!("invalid JSON in {name}: {reason}")
-    })?;
+    let text = read_text(path).map_err(|e| format!("invalid JSON in {name}: {e}"))?;
     let loaded = pyjson::loads_unique_keys(&text).map_err(|e| match e {
         UniqueError::Decode(e) => format!("invalid JSON in {name}: {e}"),
         UniqueError::Duplicate(key) => format!("duplicate JSON member: {key}"),

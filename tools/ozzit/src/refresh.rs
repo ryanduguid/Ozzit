@@ -94,6 +94,9 @@ fn command_with(
     launch: impl FnOnce(&str, &[String], Duration) -> Result<Dump>,
     clean: impl FnOnce(&Path) -> Result<Vec<String>>,
 ) -> Output {
+    if args.len() > 1 {
+        return Output::stderr("FAIL: usage: ozzit refresh_cache [workbook]");
+    }
     let workbook = workbook_argument(args);
     if !workbook.fs().exists() {
         return Output::failure(format!("FAIL: no such workbook: {workbook}"));

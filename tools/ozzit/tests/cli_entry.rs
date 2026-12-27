@@ -23,14 +23,45 @@ fn version_names_the_crate_version() {
 
 #[test]
 fn help_lists_every_command_on_stdout() {
-    let output = ozzit::dispatch(&args(&["--help"]));
-    assert_eq!(output.code, 0);
-    assert!(output.err.is_empty());
-    let [usage] = output.out.as_slice() else {
-        panic!("one usage block expected: {:?}", output.out)
-    };
-    assert!(usage.starts_with("usage: ozzit <command> [arguments]\ncommands: check_gates, "));
-    assert!(usage.contains(", verify_afe, sync_afe_store, "));
+    for flag in ["--help", "-h"] {
+        let output = ozzit::dispatch(&args(&[flag]));
+        assert_eq!(output.code, 0);
+        assert!(output.err.is_empty());
+        let [usage] = output.out.as_slice() else {
+            panic!("one usage block expected: {:?}", output.out)
+        };
+        assert!(usage.starts_with("usage: ozzit <command> [arguments]\ncommands: check_gates, "));
+        assert!(usage.contains(", verify_afe, sync_afe_store, "));
+    }
+}
+
+#[test]
+fn an_argument_that_is_not_unicode_is_a_usage_error() {
+    #[cfg(unix)]
+    let argument: std::ffi::OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![b'a', 0xff]);
+    #[cfg(windows)]
+    let argument: std::ffi::OsString = std::os::windows::ffi::OsStringExt::from_wide(&[97, 0xd800]);
+    for (binary, expected) in [
+        (
+            env!("CARGO_BIN_EXE_ozzit"),
+            "FAIL: an argument is not valid Unicode: a\u{fffd}",
+        ),
+        (
+            env!("CARGO_BIN_EXE_build_practice_calculators"),
+            "usage: build_practice_calculators (--out <path> | <path> | --force)",
+        ),
+    ] {
+        let output = Command::new(binary)
+            .args([argument.as_os_str(), "second".as_ref()])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap().trim_end(),
+            expected
+        );
+    }
 }
 
 #[test]

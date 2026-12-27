@@ -165,7 +165,7 @@ Excel opens the workbook read-only in a hidden window, enters each formula on a 
 ```
 
 - **Hard-coded number:** a plain number between 2 formula cells of one pattern in a row or column.
-- **External link:** a linked workbook that does not exist, that Excel marked missing or that is remote. A Mac volume-colon path is checked as a Mac path.
+- **External link:** a linked workbook that does not exist, that Excel marked missing or that is remote. A web address or a file on a network server (`\\server\share`) is reported without being opened. A Mac volume-colon path is checked as a Mac path.
 - **Hidden sheet or name.**
 - **Unused name:** a defined name for a range or constant that no formula, formatting or validation rule, chart or other part uses. Built-in and hidden names, and names holding a formula that calls a function, `LAMBDA` included, are not reported.
 - **Buried check:** a row whose label, the nearest text to its left, contains the word 'check', whose formulas no formula outside that row reads, and which reads no other check. A roll-up that reads the check, on any sheet, clears it; a formatting rule over the check itself does not.

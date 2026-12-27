@@ -46,7 +46,7 @@ pub fn read_me(sheet_names: &[&'static str]) -> Sheet {
     );
     s.cell_text(
         "B10",
-        "This workbook does not reproduce the purchased BTS workbooks or their hidden rules.",
+        "This workbook does not reproduce purchased workbooks or their hidden rules.",
     );
     s.header(13, &["Calculator", "What it calculates"], 2);
     s.set_col_width_range(3, 3, 100);

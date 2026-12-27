@@ -4,10 +4,7 @@
 fn main() -> std::process::ExitCode {
     // The arguments only select an output path, which the builder checks before
     // writing; the program name (argument 0) is skipped and never trusted.
-    // nosemgrep: rust.lang.security.args.args
-    let args = std::env::args()
-        .skip(1)
-        .map(std::ffi::OsString::from)
-        .collect::<Vec<_>>();
+    // nosemgrep: rust.lang.security.args-os.args-os
+    let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     ozzit::practice_calculators::cli(&args)
 }
