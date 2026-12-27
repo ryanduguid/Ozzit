@@ -10368,9 +10368,9 @@ RecoveryRateλ = LAMBDA(
                             "FUNCTION:      →RecoveryRateλ(FeesBilled, StandardValue)¶" &
                             "DESCRIPTION:   →Fees billed as a proportion of the standard value of time recorded.¶" &
                             "NOTES!         →Use the same jobs and period for both amounts. Exclude GST and disbursements¶" &
-                            "               →from both. Format the result as a percentage. A result above 100% means¶" &
-                            "               →fees billed exceeded the standard value. A blank cell returns #VALUE! and¶" &
-                            "               →a standard value of 0 returns #DIV/0!.¶" &
+                            "               →from both. For a positive standard value, a rate above 100% means¶" &
+                            "               →fees exceed that value. Format as a percentage. Blank cells return¶" &
+                            "               →#VALUE! and a standard value of 0 returns #DIV/0!.¶" &
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/ratio-definitions.md¶" &
                             "VERSION:       →27 Dec 2026¶" &
                             "PARAMETERS:    →¶" &
