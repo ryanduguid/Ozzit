@@ -53,7 +53,7 @@ const OLD: [&str; 44] = [
     "Version 20 December 2026    -    201 functions    -    Microsoft 365 or Excel 2024 and later",
 ];
 const NEW: &str =
-    "Version 27 December 2026    -    202 functions    -    Microsoft 365 or Excel 2024 and later";
+    "Version 20 December 2026    -    202 functions    -    Microsoft 365 or Excel 2024 and later";
 
 pub fn run(workbook: &Path) -> Result<Vec<String>> {
     let mut parts = read_parts(workbook)?;
