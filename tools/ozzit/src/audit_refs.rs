@@ -13,7 +13,7 @@ use crate::audit::{
 use crate::common::{column_number, re, resolve_target, sub, sub_fn};
 use crate::workbook::xml_part;
 use roxmltree::{Document, Node};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// An optional sheet or sheet-range prefix, then a cell, a cell range, whole
 /// columns or whole rows, then an optional spill `#`. A reference inside a name
@@ -43,6 +43,77 @@ const EXTERNAL: &str = r"(?:'(?:[^']|'')*\[(?:[^']|'')*'|\[[^\]]*\][\p{L}\p{N}_.
 /// reference's column.
 const THIS_BOOK: &str =
     r"(?<![\p{L}\p{N}_.\\?\]])\[0\](?=(?:[\p{L}\p{N}_.]+(?::[\p{L}\p{N}_.]+)?)?!)";
+
+// Keep tall ranges in one list to bound the number of row entries per range.
+const MAX_ROW_BUCKET_SPAN: usize = 32;
+
+/// Spatial index over `Area` items on one sheet for fast intersection queries.
+#[derive(Default)]
+struct AreaIndex {
+    items: Vec<(Area, usize)>,
+    by_row: HashMap<usize, Vec<usize>>,
+    wide: Vec<usize>,
+}
+
+impl AreaIndex {
+    fn from_areas(areas: impl IntoIterator<Item = (Area, usize)>) -> Self {
+        let mut items: Vec<(Area, usize)> = areas.into_iter().collect();
+        items.sort_unstable_by_key(|(a, _)| a.top);
+        let mut by_row: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut wide = Vec::new();
+        for (i, (area, _)) in items.iter().enumerate() {
+            if area.bottom.saturating_sub(area.top) <= MAX_ROW_BUCKET_SPAN {
+                for r in area.top..=area.bottom {
+                    by_row.entry(r).or_default().push(i);
+                }
+            } else {
+                wide.push(i);
+            }
+        }
+        Self {
+            items,
+            by_row,
+            wide,
+        }
+    }
+
+    fn any_meeting(&self, query: &Area, mut pred: impl FnMut(usize) -> bool) -> bool {
+        if query.bottom.saturating_sub(query.top) <= MAX_ROW_BUCKET_SPAN {
+            for r in query.top..=query.bottom {
+                if let Some(indices) = self.by_row.get(&r) {
+                    for &i in indices {
+                        let (area, payload) = self.items[i];
+                        // Visit an overlap on its first shared row only.
+                        if r == area.top.max(query.top) && area.meets(query) && pred(payload) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            for &i in &self.wide {
+                let (area, payload) = self.items[i];
+                if area.meets(query) && pred(payload) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        let end = self.items.partition_point(|(a, _)| a.top <= query.bottom);
+        for &(area, payload) in &self.items[..end] {
+            if area.meets(query) && pred(payload) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn for_each_meeting(&self, query: &Area, mut visit: impl FnMut(usize)) {
+        self.any_meeting(query, |payload| {
+            visit(payload);
+            false
+        });
+    }
+}
 
 /// A name's sheet scope (`None` for the workbook) and its lower-case text.
 type Scoped = (Option<usize>, String);
@@ -123,6 +194,8 @@ struct Book {
     names: Vec<String>,
     grids: Vec<Grid>,
     reads: Vec<Read>,
+    read_indices: Vec<AreaIndex>,
+    spill_indices: Vec<AreaIndex>,
     /// (scope, lower-case name or table) → the areas it names, aliases
     /// followed; a workbook name or table has no scope.
     named: HashMap<Scoped, Vec<Area>>,
@@ -615,6 +688,8 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
         names: names.clone(),
         grids: Vec::new(),
         reads: Vec::new(),
+        read_indices: Vec::new(),
+        spill_indices: Vec::new(),
         named: HashMap::new(),
         plain_names: HashMap::new(),
         trim_names: BTreeSet::new(),
@@ -646,6 +721,7 @@ fn read_book(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Book {
     chart_reads(&mut out, parts);
     let reads = formula_reads(&out);
     out.reads.extend(reads);
+    out.build_indices();
     out
 }
 
@@ -731,18 +807,31 @@ fn plain_keys(direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
         .filter(|(_, d)| d.deps.is_some())
         .map(|(k, _)| k.clone())
         .collect();
-    loop {
-        let snapshot = plain.clone();
-        plain.retain(|k| {
-            direct[k]
-                .deps
-                .as_ref()
-                .is_some_and(|list| list.iter().all(|d| snapshot.contains(d)))
-        });
-        if plain.len() == snapshot.len() {
-            return plain;
+    let mut rev: HashMap<&Scoped, Vec<&Scoped>> = HashMap::new();
+    let mut bad = Vec::new();
+    for (k, d) in direct {
+        if let Some(list) = &d.deps {
+            for dep in list {
+                if plain.contains(dep) {
+                    rev.entry(dep).or_default().push(k);
+                } else {
+                    bad.push(k);
+                    break;
+                }
+            }
         }
     }
+    while let Some(node) = bad.pop() {
+        plain.remove(node);
+        if let Some(parents) = rev.remove(node) {
+            for parent in parents {
+                if plain.remove(parent) {
+                    bad.push(parent);
+                }
+            }
+        }
+    }
+    plain
 }
 
 fn follow_aliases(
@@ -751,19 +840,22 @@ fn follow_aliases(
     sheets: &[String],
 ) -> Vec<Area> {
     let mut all = Vec::new();
-    let mut seen = BTreeSet::new();
-    let mut queue = vec![start.clone()];
+    let mut seen: HashSet<&Scoped> = HashSet::new();
+    let mut queue = vec![start];
     // Follow aliases, a name whose definition names another, once each.
     while let Some(k) = queue.pop() {
-        if !seen.insert(k.clone()) {
+        if !seen.insert(k) {
             continue;
         }
         // The start is a key of `direct`, and the queue takes only its keys.
-        let entry = &direct[&k];
+        let entry = &direct[k];
         all.extend(&entry.areas);
         for t in &entry.tokens {
-            let target = name_key(sheets, |x| direct.contains_key(x), k.0, t);
-            queue.extend(target.filter(|x| direct.contains_key(x)));
+            if let Some((target, _)) = name_key(sheets, |x| direct.contains_key(x), k.0, t)
+                .and_then(|key| direct.get_key_value(&key))
+            {
+                queue.push(target);
+            }
         }
     }
     all
@@ -811,27 +903,33 @@ fn read_names(out: &mut Book, book: &Document<'_>) {
 }
 
 fn collect_trim_names(names: &[String], direct: &HashMap<Scoped, Defined>) -> BTreeSet<Scoped> {
-    let mut trim_names: BTreeSet<Scoped> = direct
-        .iter()
-        .filter(|(_, d)| d.has_trim)
-        .map(|(k, _)| k.clone())
-        .collect();
-    loop {
-        let before = trim_names.len();
-        for (key, d) in direct {
-            if !trim_names.contains(key)
-                && d.tokens.iter().any(|t| {
-                    name_key(names, |k| direct.contains_key(k), key.0, t)
-                        .is_some_and(|k| trim_names.contains(&k))
-                })
-            {
-                trim_names.insert(key.clone());
+    let mut rev: HashMap<Scoped, Vec<Scoped>> = HashMap::new();
+    let mut trim_names: BTreeSet<Scoped> = BTreeSet::new();
+    let mut queue: Vec<Scoped> = Vec::new();
+    for (key, d) in direct {
+        if d.has_trim {
+            trim_names.insert(key.clone());
+            queue.push(key.clone());
+        } else {
+            for t in &d.tokens {
+                if let Some(target) = name_key(names, |k| direct.contains_key(k), key.0, t)
+                    .filter(|k| direct.contains_key(k))
+                {
+                    rev.entry(target).or_default().push(key.clone());
+                }
             }
         }
-        if trim_names.len() == before {
-            return trim_names;
+    }
+    while let Some(node) = queue.pop() {
+        if let Some(parents) = rev.remove(&node) {
+            for parent in parents {
+                if trim_names.insert(parent.clone()) {
+                    queue.push(parent);
+                }
+            }
         }
     }
+    trim_names
 }
 
 /// The definition a name used on `sheet` (`None` in a name's own definition
@@ -906,6 +1004,24 @@ fn has_dynamic(formula: &str) -> bool {
 }
 
 impl Book {
+    fn build_indices(&mut self) {
+        let n = self.grids.len();
+        let mut by_sheet_reads: Vec<Vec<(Area, usize)>> = vec![Vec::new(); n];
+        for (idx, read) in self.reads.iter().enumerate() {
+            by_sheet_reads[read.area.sheet].push((read.area, idx));
+        }
+        self.read_indices = by_sheet_reads
+            .into_iter()
+            .map(AreaIndex::from_areas)
+            .collect();
+        self.spill_indices = self
+            .grids
+            .iter()
+            .map(|g| {
+                AreaIndex::from_areas(g.spills.iter().copied().enumerate().map(|(i, a)| (a, i)))
+            })
+            .collect();
+    }
     fn formula_area(&self, sheet: usize, at: (usize, usize)) -> Area {
         let spill = self.grids[sheet].formulas.get(&at).and_then(|f| f.spill);
         let (bottom, right) = spill.unwrap_or(at);
@@ -928,9 +1044,9 @@ impl Book {
     }
     /// Whether anything outside `group` reads part of `area`.
     fn is_read(&self, area: &Area, group: &Area) -> bool {
-        self.reads
-            .iter()
-            .any(|read| read.area.meets(area) && !read.reader.iter().any(|r| r.meets(group)))
+        self.read_indices[area.sheet].any_meeting(area, |idx| {
+            !self.reads[idx].reader.iter().any(|r| r.meets(group))
+        })
     }
     /// The areas `map` gives a name or table used on `sheet`.
     fn name_areas<'a>(
@@ -1057,6 +1173,29 @@ fn unused_names(parts: &Parts, book: &Document<'_>, sheets: &[Sheet]) -> Vec<Str
     out
 }
 
+fn check_rollups(book: &Book, checks: &[Area]) -> Vec<bool> {
+    let mut checks_by_sheet: Vec<Vec<(Area, usize)>> = vec![Vec::new(); book.grids.len()];
+    for (idx, &area) in checks.iter().enumerate() {
+        checks_by_sheet[area.sheet].push((area, idx));
+    }
+    let check_indices: Vec<AreaIndex> = checks_by_sheet
+        .into_iter()
+        .map(AreaIndex::from_areas)
+        .collect();
+    let mut rolls_up = vec![false; checks.len()];
+    for r in &book.reads {
+        let target = &check_indices[r.area.sheet];
+        for reader in &r.reader {
+            check_indices[reader.sheet].for_each_meeting(reader, |ci| {
+                if !rolls_up[ci] && target.any_meeting(&r.area, |other| other != ci) {
+                    rolls_up[ci] = true;
+                }
+            });
+        }
+    }
+    rolls_up
+}
+
 /// Rows labelled as a check whose formulas nothing outside the row reads, and
 /// which read no other check: a check that no roll-up or summary shows.
 fn buried_checks(book: &Book) -> Vec<String> {
@@ -1071,20 +1210,21 @@ fn buried_checks(book: &Book) -> Vec<String> {
             }
         }
     }
+    if rows.is_empty() {
+        return Vec::new();
+    }
     let checks: Vec<Area> = rows
         .iter()
         .map(|(&(sheet, row), cells)| line(sheet, row, cells[0].1, row, cells[cells.len() - 1].1))
         .collect();
+    let rolls_up = check_rollups(book, &checks);
     let mut out = Vec::new();
-    for ((&(sheet, _), cells), group) in rows.iter().zip(&checks) {
-        let read = cells
-            .iter()
-            .any(|&at| book.is_read(&book.formula_area(sheet, at), group));
-        let rolls_up = book.reads.iter().any(|r| {
-            r.reader.iter().any(|x| x.meets(group))
-                && checks.iter().any(|c| c != group && r.area.meets(c))
-        });
-        if read || rolls_up {
+    for (((&(sheet, _), cells), group), is_rollup) in rows.iter().zip(&checks).zip(rolls_up) {
+        if is_rollup
+            || cells
+                .iter()
+                .any(|&at| book.is_read(&book.formula_area(sheet, at), group))
+        {
             continue;
         }
         let label = book.label(sheet, cells[0]).cloned().unwrap_or_default();
@@ -1176,12 +1316,12 @@ fn gaps(book: &Book) -> Gaps {
                 let gap = if vertical { (step, at.1) } else { (at.0, step) };
                 // Reads from the gap's own row do not link it.
                 let own = line(sheet, gap.0, 1, gap.0, MAX_COLUMN);
-                let in_spill = grid
-                    .spills
-                    .iter()
-                    .any(|s| s.holds(sheet, gap) && (s.top, s.left) != gap);
-                let holds = grid.numbers.contains_key(&gap) || grid.formulas.contains_key(&gap);
                 let cell = line(sheet, gap.0, gap.1, gap.0, gap.1);
+                let in_spill = book.spill_indices[sheet].any_meeting(&cell, |si| {
+                    let s = grid.spills[si];
+                    (s.top, s.left) != gap
+                });
+                let holds = grid.numbers.contains_key(&gap) || grid.formulas.contains_key(&gap);
                 if holds && !in_spill && !book.is_read(&cell, &own) {
                     let along = if vertical { gap.1 } else { gap.0 };
                     found
@@ -1302,9 +1442,10 @@ fn read_cells(book: &Book, area: Area, to: &mut BTreeSet<Place>) {
             to.insert((s, cell.0, cell.1));
         }
     }
-    for spill in g.spills.iter().filter(|x| x.meets(&area)) {
+    book.spill_indices[s].for_each_meeting(&area, |si| {
+        let spill = g.spills[si];
         to.insert((s, spill.top, spill.left));
-    }
+    });
 }
 
 fn circular(book: &Book) -> Vec<String> {
@@ -2269,16 +2410,20 @@ mod tests {
     }
 
     fn book(grids: Vec<Grid>) -> Book {
-        Book {
+        let mut b = Book {
             names: sheets(),
             grids,
             reads: Vec::new(),
+            read_indices: Vec::new(),
+            spill_indices: Vec::new(),
             named: HashMap::new(),
             plain_names: HashMap::new(),
             trim_names: BTreeSet::new(),
             tables: Vec::new(),
             dynamic: None,
-        }
+        };
+        b.build_indices();
+        b
     }
 
     #[test]
@@ -2478,6 +2623,8 @@ mod tests {
             trim_names: BTreeSet::new(),
             tables: Vec::new(),
             reads: Vec::new(),
+            read_indices: Vec::new(),
+            spill_indices: Vec::new(),
             dynamic: None,
         };
         assert_eq!(
@@ -2592,6 +2739,70 @@ mod tests {
         assert_eq!(
             r(r#"_xlfn.REGEXREPLACE(A2,"B2","C3")"#),
             vec![a(2, 1, 2, 1)]
+        );
+    }
+
+    #[test]
+    fn area_index_handles_tall_ranges_and_visits_each_overlap_once() {
+        let index = AreaIndex::from_areas([(line(0, 1, 1, 100, 1), 0), (line(0, 5, 1, 5, 1), 1)]);
+        assert!(index.any_meeting(&line(0, 50, 1, 50, 1), |i| i == 0));
+        assert!(!index.any_meeting(&line(0, 50, 1, 50, 1), |i| i == 99));
+        assert!(!index.any_meeting(&line(0, 50, 2, 50, 2), |_| true));
+        assert!(index.any_meeting(&line(0, 1, 1, 80, 1), |i| i == 1));
+        assert!(!index.any_meeting(&line(0, 200, 1, 250, 1), |_| true));
+        assert!(!index.any_meeting(&line(0, 1, 2, 80, 2), |_| true));
+        let mut hits = Vec::new();
+        index.for_each_meeting(&line(0, 1, 1, 80, 1), |i| hits.push(i));
+        hits.sort_unstable();
+        assert_eq!(hits, vec![0, 1]);
+        let mut miss_hits = Vec::new();
+        index.for_each_meeting(&line(0, 1, 2, 80, 2), |i| miss_hits.push(i));
+        assert!(miss_hits.is_empty());
+        let mut narrow_hits = Vec::new();
+        index.for_each_meeting(&line(0, 50, 1, 50, 1), |i| narrow_hits.push(i));
+        assert_eq!(narrow_hits, vec![0]);
+        let mut narrow_miss = Vec::new();
+        index.for_each_meeting(&line(0, 50, 2, 50, 2), |i| narrow_miss.push(i));
+        assert!(narrow_miss.is_empty());
+
+        let index = AreaIndex::from_areas([(line(0, 2, 1, 4, 2), 7)]);
+        let mut once = Vec::new();
+        index.for_each_meeting(&line(0, 3, 2, 5, 3), |i| once.push(i));
+        assert_eq!(once, [7]);
+    }
+
+    #[test]
+    fn plain_keys_and_trim_names_propagate_through_chains() {
+        let def = |toks: &[&str], deps: Option<&[&str]>, has_trim| Defined {
+            areas: vec![],
+            tokens: toks.iter().map(|&t| (None, t.into())).collect(),
+            deps: deps.map(|ds| ds.iter().map(|&d| (None, d.into())).collect()),
+            has_trim,
+        };
+        let names = sheets();
+        let (t0, t1, t2, t3) = (
+            (None, "t0".into()),
+            (None, "t1".into()),
+            (None, "t2".into()),
+            (None, "t3".into()),
+        );
+        let direct = HashMap::from([
+            (
+                (None, "d".into()),
+                def(&["a", "b"], Some(&["a", "b"]), false),
+            ),
+            ((None, "a".into()), def(&["c"], Some(&["c"]), false)),
+            ((None, "b".into()), def(&["c"], Some(&["c"]), false)),
+            ((None, "c".into()), def(&[], None, false)),
+            (t0.clone(), def(&["t1", "t2"], None, false)),
+            (t1.clone(), def(&["t3"], None, false)),
+            (t2.clone(), def(&["t3"], None, false)),
+            (t3.clone(), def(&[], None, true)),
+        ]);
+        assert!(plain_keys(&direct).is_empty());
+        let trim = collect_trim_names(&names, &direct);
+        assert!(
+            trim.contains(&t0) && trim.contains(&t1) && trim.contains(&t2) && trim.contains(&t3)
         );
     }
 }
