@@ -57,27 +57,72 @@ fn column_index(letters: &str) -> BigInt {
         .bytes()
         .fold(BigInt::zero(), |n, c| n * 26 + u32::from(c) - 64)
 }
+
+struct CachedCell {
+    order: usize,
+    row: BigInt,
+    column: BigInt,
+    body: String,
+}
+
+struct SheetCells {
+    cells: Vec<CachedCell>,
+    row_error: Option<String>,
+}
+
+// A bad row ends the scan, but an earlier value in the requested range can fail first.
+fn sheet_cells(sheet: &str) -> SheetCells {
+    let mut cells = Vec::new();
+    let mut row_error = None;
+    for (order, mut cell) in captures(CELL, sheet).into_iter().enumerate() {
+        let row = match py::parse_int(&cell[2], 10) {
+            Ok(row) => row,
+            Err(error) => {
+                row_error = Some(error);
+                break;
+            }
+        };
+        cells.push(CachedCell {
+            order,
+            row,
+            column: column_index(&cell[1]),
+            body: std::mem::take(&mut cell[4]),
+        });
+    }
+    cells.sort_unstable_by(|a, b| a.row.cmp(&b.row));
+    SheetCells { cells, row_error }
+}
+
 fn cached_values(
-    sheet: &str,
+    sheet: &SheetCells,
     top: &BigInt,
     left: &BigInt,
     rows: &BigInt,
     cols: &BigInt,
 ) -> Result<BTreeMap<(BigInt, BigInt), String>> {
     let mut cells = BTreeMap::new();
-    for cell in captures(CELL, sheet) {
-        let column = column_index(&cell[1]);
-        let row = py::parse_int(&cell[2], 10)?;
-        if top <= &row && row < top + rows && left <= &column && column < left + cols {
-            let value = captures(r"(?s)<v>(.*?)</v>", &cell[4]);
-            cells.insert(
-                (row, column),
-                match value.first() {
-                    Some(m) => unescape(&m[1])?,
-                    None => String::new(),
-                },
-            );
-        }
+    let start = sheet.cells.partition_point(|cell| &cell.row < top);
+    let bottom = top + rows;
+    let right = left + cols;
+    let mut selected: Vec<_> = sheet.cells[start..]
+        .iter()
+        .take_while(|cell| cell.row < bottom)
+        .filter(|cell| left <= &cell.column && cell.column < right)
+        .collect();
+    // Preserve error precedence and last-value wins for duplicate coordinates.
+    selected.sort_unstable_by_key(|cell| cell.order);
+    for cell in selected {
+        let value = captures(r"(?s)<v>(.*?)</v>", &cell.body);
+        cells.insert(
+            (cell.row.clone(), cell.column.clone()),
+            match value.first() {
+                Some(m) => unescape(&m[1])?,
+                None => String::new(),
+            },
+        );
+    }
+    if let Some(error) = &sheet.row_error {
+        return Err(error.clone());
     }
     Ok(cells)
 }
@@ -146,6 +191,7 @@ pub fn check(parts: &Parts) -> Result<(Vec<String>, usize)> {
     sheets.sort();
     for part in sheets {
         let sheet = text(parts, part)?;
+        let mut indexed = None;
         for anchor in captures(ANCHOR, &sheet) {
             anchors += 1;
             let left = column_index(&anchor[1]);
@@ -162,9 +208,10 @@ pub fn check(parts: &Parts) -> Result<(Vec<String>, usize)> {
                 continue;
             }
             let table = help_table(body, name)?;
+            let cells = indexed.get_or_insert_with(|| sheet_cells(&sheet));
             // Compare sparse cached cells only over a matching help shape. This
             // retains every cell's validation without allocating a corrupt range.
-            let cached = cached_values(&sheet, &top, &left, &rows, &cols)?;
+            let cached = cached_values(cells, &top, &left, &rows, &cols)?;
             let Some(detail) = stale_detail(&table, &cached, &top, &left, &rows, &cols)? else {
                 continue;
             };
@@ -219,5 +266,63 @@ mod help_spills_contract_tests {
         for (letters, number) in [("A", 1), ("Z", 26), ("AA", 27), ("ZZ", 702)] {
             assert_eq!(column_index(letters), BigInt::from(number));
         }
+    }
+
+    #[test]
+    fn index_preserves_sparse_ranges_and_duplicate_cells() {
+        let xml = format!(
+            r#"<c r="A3"><v>&#{};</v></c><c r="B2"/><c r="A1"><v>x</v></c><c r="A1"><v>a &amp; b</v></c>"#,
+            "1".repeat(4301)
+        );
+        let cells = sheet_cells(&xml);
+        let range = |top, left, rows, cols| {
+            cached_values(
+                &cells,
+                &BigInt::from(top),
+                &BigInt::from(left),
+                &BigInt::from(rows),
+                &BigInt::from(cols),
+            )
+        };
+        let cached = range(1, 1, 2, 2).unwrap();
+        assert_eq!(cached.len(), 2);
+        assert_eq!(cached[&(1.into(), 1.into())], "a & b");
+        assert_eq!(cached[&(2.into(), 2.into())], "");
+        assert!(range(1, 2, 3, 1).is_ok());
+        assert!(range(2, 1, 0, 2).unwrap().is_empty());
+        assert!(range(3, 1, 1, 1).is_err());
+    }
+
+    #[test]
+    fn the_first_bad_cell_in_document_order_sets_the_error() {
+        let xml = format!(
+            r#"<c r="A2"><v>&#{};</v></c><c r="A1"><v>&#{};</v></c><c r="A{}"/>"#,
+            "1".repeat(4301),
+            "2".repeat(4302),
+            "3".repeat(4303)
+        );
+        let cells = sheet_cells(&xml);
+        let error = |left, rows| {
+            cached_values(
+                &cells,
+                &1.into(),
+                &BigInt::from(left),
+                &BigInt::from(rows),
+                &1.into(),
+            )
+            .unwrap_err()
+        };
+        assert_eq!(error(1, 2), py::int_digits_error(4301));
+        assert_eq!(error(1, 1), py::int_digits_error(4302));
+        assert_eq!(error(2, 2), py::int_digits_error(4303));
+    }
+
+    #[test]
+    fn two_anchors_on_one_sheet_use_their_own_ranges() {
+        let two = Parts::from([
+            (BOOK.into(), r#"<workbook><definedNames><definedName name="oz.Aλ">_xlfn.LAMBDA(TEXTSPLIT("a → b","→","¶"))</definedName></definedNames></workbook>"#.as_bytes().to_vec()),
+            ("xl/worksheets/sheet1.xml".into(), r#"<worksheet><sheetData><row r="1"><c r="A1"><f t="array" ref="A1:B1">oz.Aλ()</f><v>a</v></c><c r="B1"><v>b</v></c></row><row r="2"><c r="A2"><f t="array" ref="A2:B2">oz.Aλ()</f><v>a</v></c><c r="B2"><v>b</v></c></row></sheetData></worksheet>"#.as_bytes().to_vec()),
+        ]);
+        assert_eq!(check(&two).unwrap(), (vec![], 2));
     }
 }

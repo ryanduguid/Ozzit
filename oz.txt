@@ -4971,7 +4971,7 @@ TimelineOffsetλ = LAMBDA(
         Date,           @IF( ISTEXT( Date), DATEVALUE( Date), Date),
     /*  Premise:        Create a short timeline that is in sync with the model's timeline that spans 
                         from the timeline start to the date in question plus one period on either side.
-                        No we can use MATCH() to find which timeline period    */
+                        Now we can use MATCH() to find which timeline period    */
     //  Determine timeline's interval (length of periods). A one-date timeline has no
     //  second date to measure, so it is read as monthly.
         Period1,        INDEX( Timeline, 1),
