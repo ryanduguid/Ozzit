@@ -1,0 +1,18 @@
+{
+ "functions": [
+  [
+   "Ratios",
+   "RecoveryRateλ",
+   "Fees billed as a proportion of the standard value of time recorded",
+   "/*  FUNCTION NAME:  RecoveryRateλ\n    DESCRIPTION:*//**Fees billed divided by the standard value of time recorded for the same jobs and period*/\n\nRecoveryRateλ = LAMBDA(\n//  Parameter Declaration\n    [FeesBilled],\n    [StandardValue],\n    LET(\n    //  Help\n        Help,           TRIM(TEXTSPLIT(\n                            \"FUNCTION:      →RecoveryRateλ(FeesBilled, StandardValue)¶\" &\n                            \"DESCRIPTION:   →Fees billed as a proportion of the standard value of time recorded.¶\" &\n                            \"NOTES!         →Use the same jobs and period for both amounts. Exclude GST and disbursements¶\" &\n                            \"               →from both. For a positive standard value, a rate above 100% means¶\" &\n                            \"               →fees exceed that value. Format as a percentage. Blank cells return¶\" &\n                            \"               →#VALUE! and a standard value of 0 returns #DIV/0!.¶\" &\n                            \"WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/ratio-definitions.md¶\" &\n                            \"VERSION:       →27 Dec 2026¶\" &\n                            \"PARAMETERS:    →¶\" &\n                            \"FeesBilled     →(Required) Fees billed for the work.¶\" &\n                            \"StandardValue  →(Required) Value of the time recorded at standard charge rates.¶\" &\n                            \"EXAMPLES:      →¶\" &\n                            \"→Formula (oz is assumed to be the module's name)¶\" &\n                            \"→=oz.RecoveryRateλ(8500, 10000)¶\" &\n                            \"→Result¶\" &\n                            \"→0.85¶\" &\n                            \"→=oz.RecoveryRateλ(11000, 10000)¶\" &\n                            \"→Result¶\" &\n                            \"→1.1\",\n                            \"→\", \"¶\"\n                        )),\n    //  Check inputs - Omitted required arguments\n        Help?,          OR(ISOMITTED(FeesBilled), ISOMITTED(StandardValue)),\n    //  Procedure\n        Result,         IF(ISBLANK(FeesBilled) + ISBLANK(StandardValue), #VALUE!, FeesBilled / StandardValue),\n    //  Return Result or Help\n        CHOOSE( Help? + 1, Result, Help)\n    )\n);"
+  ]
+ ],
+ "about": {
+  "Ratios": [
+   "\"GrossMarginλ               →Shows how much profit a company makes after paying off its Cost of Goods Sold¶\"",
+   null,
+   27,
+   "/*  FUNCTION NAME:  ATOTurnoverλ\n"
+  ]
+ }
+}

@@ -7,6 +7,9 @@ release; until then v3.16.0 behaves as it did.
 
 ### Added
 
+- `oz.RecoveryRateλ(FeesBilled, StandardValue)` divides fees billed by the
+  standard value of time recorded for the same jobs and period. Exclude GST
+  and disbursements from both amounts. A zero standard value gives `#DIV/0!`.
 - `oz.MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])`
   computes the main residence CGT exemption and partial day/floor-area apportionment under
   ITAA 1997 Subdivision 118-B (`ss 118-110, 118-135, 118-145, 118-185, 118-190` and

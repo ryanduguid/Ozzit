@@ -172,6 +172,7 @@ oz.RealRateλ,Financial,,"RealRateλ(NominalRate, InflationRate)","Exact Fisher 
 oz.RealValueλ,Financial,,"RealValueλ(Amounts, IndexSeries, [BaseIndex])","Deflates a row of nominal amounts to constant-dollar real terms using a matching CPI or index series and optional base index, unrounded"
 oz.ReceivableDaysλ,Ratios,,"ReceivableDaysλ(Receivables, Sales, [Days])","Receivable days, or days sales outstanding (DSO): Receivables / Sales x Days"
 oz.ReceivablesTurnoverRatioλ,Ratios,nabla.r.ReceivablesTurnoverRatioλ,"ReceivablesTurnoverRatioλ( NetCreditSales, AverageAccountsReceivable)",Indicates effectiveness in collecting outstanding balances from clients and managing line of credit process (Net Credit Sales/Average Accounts Receivable)
+oz.RecoveryRateλ,Ratios,,"RecoveryRateλ(FeesBilled, StandardValue)",Fees billed divided by the standard value of time recorded for the same jobs and period
 oz.RedundancyTaxFreeλ,Financial,,"RedundancyTaxFreeλ(Payment, YearsOfService, IncomeYear, [TaxFreeUsed])","Tax-free part of a genuine redundancy or early retirement scheme payment, ITAA 1997 s 83-170: the payment, or if less the base amount plus the service amount x whole years of service, unrounded"
 oz.RetentionRatioλ,Ratios,nabla.r.RetentionRatioλ,"RetentionRatioλ( RetainedEarnings, NetIncome )",Retention Ratio is the proportion of earnings kept back in the business as retained earnings (Retained Earnings/Net Income).
 oz.Reversalλ,Financial,nabla.f.Reversalλ,"Reversalλ( [OpeningValue], RowToReverse)",Create a row that reverses input values in the next period.

@@ -3341,6 +3341,15 @@ Near 'CashConversionCycle: suppliers paid last'     "$cc(10, 5, 30)"            
 Near 'CashConversionCycle: an error propagates'     "--ISERROR($cc(NA(), 30, 25))"             '1'
 Near 'CashConversionCycle: composes the parts'      "$cc(oz.DSI$L(54.9, 490), $rd(125000, 1200000), $pd(64000, 780000))" '48.9670133438' '0.0000001'
 
+$recovery = "oz.RecoveryRate$L"
+Near 'RecoveryRate: fees below standard value' "$recovery(8500,10000)" '0.85'
+Near 'RecoveryRate: fees above standard value' "$recovery(11000,10000)" '1.1'
+Near 'RecoveryRate: zero billed' "$recovery(0,10000)" '0'
+Near 'RecoveryRate: zero standard value' "ERROR.TYPE($recovery(800,0))" '2'
+Near 'RecoveryRate: blank fees' "ERROR.TYPE($recovery(Z1,10000))" '3'
+Near 'RecoveryRate: blank standard value' "ERROR.TYPE($recovery(800,Z1))" '3'
+Near 'RecoveryRate: source error propagates' "ERROR.TYPE($recovery(NA(),10000))" '7'
+
 # --- ATO benchmark ratios and the dated rate lookup. Turnover falls back to total
 # business income when other sales are nil, blank or under half of it, and exactly half
 # is not under half. Blank optional amounts count as 0. RateAtDate refuses an incomplete,
