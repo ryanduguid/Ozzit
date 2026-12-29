@@ -431,6 +431,7 @@ foreach ($r in @(@('2028, 100', $ncgYear),
                  @('2026, 100, "yes"', $ncgFlag))) {
     Same "NetCapitalGain refuses ($($r[0]))" "LET(x, $ncg($($r[0])), $one)" $r[1]
 }
+Near 'NetCapitalGain: help excludes substituted accounting period including 1 July 2027' "--ISNUMBER(SEARCH(`"Not for a substituted accounting period that includes 1 July 2027.`",TEXTJOIN(`" `",TRUE,$ncg())))" '1'
 
 # --- Income tax on taxable income (Income Tax Rates Act 1986 Schedule 7 Parts I and II,
 # compilation 66; the ATO's resident and foreign resident rate tables, read 22 November 2026).
@@ -1718,7 +1719,7 @@ Near 'MainResidenceCGT: 20% part income use triggers s 118-190 and s 118-192 res
 Near 'MainResidenceCGT: part income use starting during chosen absence refused (s 118-190(3)) with #NUM!' "ERROR.TYPE($mr(DATE(2018,1,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2020,1,1),DATE(2024,12,31),FALSE,TRUE),0.25,DATE(2021,1,1),DATE(2023,12,31)))" '6'
 Near 'MainResidenceCGT: pre-20 Aug 1996 first income use does not trigger s 118-192' "LET(r,$mr(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1995,1,1),DATE(2005,12,31),TRUE,TRUE)),ABS(INDEX(r,2,2)-13330)+ABS(INDEX(r,4,2)-1825)+(INDEX(r,6,2)<>`"Not applicable`"))" '0'
 Near 'MainResidenceCGT: exact 20 Aug 1996 first income use refused with #NUM!' "ERROR.TYPE($mr(DATE(1990,1,1),DATE(2026,6,30),900000,,,HSTACK(DATE(1996,8,20),DATE(2005,12,31),TRUE,TRUE)))" '6'
-Near 'MainResidenceCGT: help table on omitted argument' "--ISNUMBER(SEARCH(`"118-192`",TEXTJOIN(`" `",TRUE,$mr())))" '1'
+Near 'MainResidenceCGT: help table on omitted argument' "--LET(h,TEXTJOIN(`" `",TRUE,$mr()),AND(ISNUMBER(SEARCH(`"118-192`",h)),ISNUMBER(SEARCH(`"Not for a home held on 30 June 2027`",h)),ISNUMBER(SEARCH(`"ss 112-155 and 112-160`",h))))" '1'
 Near 'MainResidenceCGT: propagates input error' "--ISNA($mr(NA(), DATE(2026,6,30), 400000))" '1'
 Near 'MainResidenceCGT: refuses bad absence flag with #VALUE!' "ERROR.TYPE($mr(DATE(2018,7,1),DATE(2026,6,30),400000,,,HSTACK(DATE(2021,7,1),DATE(2026,6,30),`"Yes`",TRUE)))" '3'
 Near 'MainResidenceCGT: refuses negative gain with #NUM!' "ERROR.TYPE($mr(DATE(2018,7,1),DATE(2026,6,30),-1))" '6'
