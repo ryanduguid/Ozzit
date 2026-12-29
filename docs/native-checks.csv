@@ -135,7 +135,7 @@ oz.MinColsλ,1,1,0,2
 oz.MinRowsUλ,1,1,0,0
 oz.MinRowsλ,1,1,0,2
 oz.Movementλ,1,2,3,2
-oz.NetCapitalGainλ,1,1,4,0
+oz.NetCapitalGainλ,1,1,5,0
 oz.NetProfitMarginλ,1,1,0,1
 oz.NominalRateλ,1,1,5,0
 oz.NovatedLeaseλ,1,1,14,0

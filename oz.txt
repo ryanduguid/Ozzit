@@ -1836,26 +1836,22 @@ MainResidenceCGTλ = LAMBDA(
     LET(
     //  Help
         Help,   TRIM(TEXTSPLIT(
-                    "FUNCTION:→MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])¶" &
-                    "DESCRIPTION:→Main residence CGT exemption and apportionment (ITAA 1997 Subdiv 118-B).¶" &
-                    "NOTES!→ss 118-110, 118-135, 118-145 (6-yr rented / unlimited unrented), 118-185, 118-190, 118-192 (after 20 Aug 1996; pass reset-cost Gain). Refuses (#NUM!) ATO ex 72/80 boundary, 20 Aug 1996 and s 118-190(3). Excludes >2 ha, non-residents, spouse/estate rules, losses and discount.¶" &
+                    "FUNCTION:→MainResidenceCGTλ(Acquired, Sold, Gain, [MovedIn], [Practicable], [Absences], [PartPct], [PartFrom], [PartTo])¶DESCRIPTION:→Main residence CGT exemption (ITAA 1997 Subdiv 118-B).¶" &
+                    "NOTES!→ss 118-110,118-135,118-145 (6-yr rented/unlimited unrented),118-185,118-190,118-192 (post-20 Aug 1996; reset-cost Gain). Refuses (#NUM!) ex 72/80 boundary, 20 Aug 1996, s 118-190(3). Excludes >2 ha, non-residents, " &
+                    "spouse/estate, losses, discount. Not for a home held on 30 June 2027 where the CGT event, usually the sale contract, happens on or after 1 July 2027: ITAA 1997 ss 112-155 and 112-160 split the gain.¶" &
                     "WEBPAGE:→https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                     "VERSION:→22 Dec 2026¶" &
                     "PARAMETERS:→¶" &
                     "Acquired→(Required) Purchase settlement date.¶" &
-                    "Sold→(Required) Sale settlement date (>= Acquired, <= 36,600 d).¶" &
-                    "Gain→(Required) Gross gain AUD (0 to <10^12).¶" &
+                    "Sold→(Required) Sale settlement date (>=Acquired, <=36,600d).¶" &
+                    "Gain→(Required) Gross gain AUD (0..<10^12).¶" &
                     "MovedIn→(Optional) Move-in date (default Acquired).¶" &
                     "Practicable→(Optional) As soon as practicable (default TRUE).¶" &
                     "Absences→(Optional) 4-col {From,To,Rented,Choose}.¶" &
-                    "PartPct→(Optional) Income floor share (0-1, default 0).¶" &
-                    "PartFrom→(Optional) Part-use start (if PartPct > 0).¶" &
-                    "PartTo→(Optional) Part-use end (if PartPct > 0).¶" &
-                    "EXAMPLES:→¶" &
-                    "→Formula (oz is the module name)¶" &
-                    "→=TAKE(oz.MainResidenceCGTλ(DATE(2018,7,1), DATE(2026,6,30), 400000, , , HSTACK(DATE(2021,7,1), DATE(2026,6,30), TRUE, TRUE)), -1, -1)¶" &
-                    "→Result¶" &
-                    "→400000",
+                    "PartPct→(Optional) Floor share (0-1, default 0).¶" &
+                    "PartFrom→(Optional) Part-use start (PartPct>0).¶" &
+                    "PartTo→(Optional) Part-use end (PartPct>0).¶" &
+                    "EXAMPLES:→¶→Formula (oz = module)¶→=TAKE(oz.MainResidenceCGTλ(DATE(2018,7,1), DATE(2026,6,30), 400000, , , HSTACK(DATE(2021,7,1), DATE(2026,6,30), TRUE, TRUE)), -1, -1)¶→Result¶→400000",
                     "→", "¶"
                 )),
     //  Check inputs
@@ -8068,7 +8064,7 @@ NetCapitalGainλ = LAMBDA(
                             "WEBPAGE:       →https://github.com/ryanduguid/Ozzit/blob/main/docs/australian-modelling.md¶" &
                             "VERSION:       →22 Nov 2026¶" &
                             "PARAMETERS:    →¶" &
-                            "IncomeYear     →(Required) The year the income year ends: 2026 for 2025-26 or 2027 for 2026-27.¶" &
+                            "IncomeYear     →(Required) The year the income year ends: 2026 for 2025-26 or 2027 for 2026-27. Not for a substituted accounting period that includes 1 July 2027.¶" &
                             "Gains          →(Required) The year's capital gains in whole cents, each 0 or more. A blank is nil.¶" &
                             "Discountable   →(Optional: Default = FALSE) Cell for cell with Gains, TRUE or 1 for a discount capital gain.¶" &
                             "Losses         →(Optional: Default = 0) The year's capital losses.¶" &
