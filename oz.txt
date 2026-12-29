@@ -2707,6 +2707,7 @@ SuperCatchUpλ = LAMBDA(
                             "IncomeYear     →(Required) Target financial year ending 30 June: 2020 (2019-20) to 2027 (2026-27).¶" &
                             "PriorTSB       →(Required) Total superannuation balance at 30 June of the preceding year, 0 to under 10,000,000,000,000.¶" &
                             "Contributions  →(Required) Total current-year concessional contributions across all funds, 0 to under 10,000,000,000,000.¶" &
+                            "               →From 1 January 2027, for 2026-27 leave out only the July 2026 amount¶               →disregarded by s 291-25 of the Income Tax (Transitional Provisions) Act 1997.¶" &
                             "UnusedCaps     →(Required) 2-column array [OriginYear, RemainingUnused] of remaining unapplied unused cap amounts by originating year ending 30 June (2019 to IncomeYear - 1; each amount 0 to that year's general cap).¶" &
                             "EXAMPLES:      →¶" &
                             "→Formula (oz is assumed to be the module's name; ATO QC19749 Sam 2024-25 example)¶" &

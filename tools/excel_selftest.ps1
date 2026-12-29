@@ -1534,7 +1534,7 @@ Same 'SuperCatchUp: 2026-27 contributions exceeding total cap compute exact exce
 Same 'SuperCatchUp: already-consumed historical balance does not resurrect cap' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2027, 300000, 40000, {2022,5000;2023,0;2024,0;2025,0;2026,0}), 8, 2), 2, 1))" '32500,5000,37500,5000,0,2500'
 Same 'SuperCatchUp: 2019-20 (earliest target year) with 1-row 2018-19 unused cap' "TEXTJOIN(`",`",FALSE,DROP(TAKE($sc(2020, 100000, 35000, {2019,15000}), 8, 2), 2, 1))" '25000,15000,40000,10000,5000,0'
 Same 'SuperCatchUp: 2019-20 1-row breakdown reconciles Unused = Consumed + Expired + Carry forward' "TEXTJOIN(`",`",FALSE,CHOOSEROWS($sc(2020, 100000, 35000, {2019,15000}), 10))" '2019,Eligible,15000,10000,0,5000'
-Near 'SuperCatchUp: help table on omitted argument' "--ISNUMBER(SEARCH(`"291-20`",TEXTJOIN(`" `",TRUE,$sc())))" '1'
+Near 'SuperCatchUp: help table on omitted argument' "--LET(h,TEXTJOIN(`" `",TRUE,$sc()),AND(ISNUMBER(SEARCH(`"291-20`",h)),ISNUMBER(SEARCH(`"From 1 January 2027, for 2026-27 leave out only the July 2026 amount disregarded by s 291-25`",h))))" '1'
 Near 'SuperCatchUp: error in PriorTSB propagates #N/A' "--ISNA($sc(2027, NA(), 30000, {2026,5000}))" '1'
 Near 'SuperCatchUp: error inside UnusedCaps propagates #N/A' "--ISNA($sc(2027, 100000, 30000, HSTACK(2026, NA())))" '1'
 Near 'SuperCatchUp refuses negative PriorTSB with #NUM!' "ERROR.TYPE($sc(2027, -0.01, 30000, {2026,5000}))" '6'
