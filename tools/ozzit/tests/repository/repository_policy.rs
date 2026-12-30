@@ -559,6 +559,70 @@ fn require(condition: bool, message: &str) -> Result<(), String> {
     }
 }
 
+/// The workbook keeps its cut date even when the release is published later.
+fn publication_date(changelog: &str, heading: &[String], readme: &str) -> Result<String, String> {
+    let date =
+        |text: &str| jiff::civil::Date::strptime("%d %B %Y", text).map_err(|e| e.to_string());
+    let cut = date(&heading[2])?;
+    let first = changelog
+        .lines()
+        .skip_while(|line| !line.starts_with(&heading[0]))
+        .skip(1)
+        .find(|line| !line.trim().is_empty());
+    let note = first.and_then(|line| line.strip_prefix("Published on "));
+    let written = note
+        .map(|s| {
+            s.split_once('.')
+                .map(|(day, _)| day)
+                .ok_or("missing publication date")
+        })
+        .transpose()?;
+    let published = written
+        .map(date)
+        .transpose()
+        .map_err(|_| "invalid publication date")?
+        .unwrap_or(cut);
+    require(published >= cut, "publication before the workbook cut")?;
+
+    readme_matches(readme, heading, written)?;
+    Ok(published.to_string())
+}
+
+/// Check the release and download dates only in paragraphs for this exact tag.
+fn readme_matches(readme: &str, heading: &[String], written: Option<&str>) -> Result<(), String> {
+    let release = format!("releases/tag/v{}", heading[1]);
+    let entries: Vec<_> = py::universal_newlines(readme)
+        .split("\n\n")
+        .map(spaced)
+        .filter(|p| p.split([' ', ')']).any(|word| word.ends_with(&release)))
+        .collect();
+    require(!entries.is_empty(), "README release link")?;
+    let cut_date = format!("dated {}", heading[2]);
+    require(
+        entries.iter().any(|p| p.contains(&cut_date)),
+        "README release date",
+    )?;
+    let mut dates = entries
+        .iter()
+        .flat_map(|p| p.split("publication on ").skip(1))
+        .filter_map(|tail| tail.split('.').next());
+    require(
+        dates.next() == written && dates.next().is_none(),
+        "README publication date",
+    )?;
+    let mut downloads = entries
+        .iter()
+        .flat_map(|p| p.split(", published ").skip(1))
+        .filter_map(|tail| tail.split([',', '.']).next());
+    let expected = format!("{} from the cut {cut_date}", written.unwrap_or(&heading[2]));
+    let download = downloads.next();
+    require(
+        (download == Some(expected.as_str()) || (written.is_none() && download.is_none()))
+            && downloads.next().is_none(),
+        "README download date",
+    )
+}
+
 /// Whether the citation, changelog, README and the tags at the commit agree on the release.
 fn citation_matches_history(
     changelog: &str,
@@ -577,8 +641,7 @@ fn citation_matches_history(
 
     let heading = search(r"(?m)^## v(\d+\.\d+\.\d+), (\d{1,2} \w+ \d{4}),", changelog)
         .ok_or("CHANGELOG.md has no dated release heading")?;
-    let (version, written) = (&heading[1], &heading[2]);
-    let released = jiff::civil::Date::strptime("%d %B %Y", written).expect("a changelog date");
+    let released = publication_date(changelog, &heading, readme)?;
 
     let candidate = search(
         r"(?m)^## Unreleased: v(\d+\.\d+\.\d+) candidate$",
@@ -605,42 +668,21 @@ fn citation_matches_history(
             string(&metadata, "license-url") == Some(LICENSE_URL),
             "licence URL",
         )?;
+        let unreleased = format!("v{} candidate is unreleased", candidate[1]);
+        require(readme.contains(&unreleased), "README candidate")?;
+        require(readme.contains("under MIT"), "README historical licence")?;
     } else {
         require(
-            string(&metadata, "version") == Some(version),
+            string(&metadata, "version") == Some(&heading[1]),
             "release version",
         )?;
         require(
-            string(&metadata, "date-released") == Some(&released.to_string()),
+            string(&metadata, "date-released") == Some(&released),
             "release date",
         )?;
     }
 
-    let candidate = candidate.map(|groups| groups[1].clone());
-    readme_matches(readme, version, written, candidate.as_deref())?;
-    release_tags_match(version, candidate.is_some(), tags)
-}
-
-fn readme_matches(
-    readme: &str,
-    version: &str,
-    written: &str,
-    candidate: Option<&str>,
-) -> Result<(), String> {
-    require(
-        readme.contains(&format!("releases/tag/v{version}")),
-        "README release link",
-    )?;
-    require(
-        readme.contains(&format!("dated {written}")),
-        "README release date",
-    )?;
-    if let Some(candidate) = candidate {
-        let unreleased = format!("v{candidate} candidate is unreleased");
-        require(readme.contains(&unreleased), "README candidate")?;
-        require(readme.contains("under MIT"), "README historical licence")?;
-    }
-    Ok(())
+    release_tags_match(&heading[1], candidate.is_some(), tags)
 }
 
 /// At a release commit the tag is the last word on which release this is.
@@ -695,6 +737,58 @@ fn citation_policy_checks_published_metadata_and_candidate_tags() {
     let readme = format!("{readme}v1.3.0 candidate is unreleased; historical version under MIT\n");
     citation_matches_history(&changelog, &citation, &readme, &[]).unwrap();
     assert!(citation_matches_history(&changelog, &citation, &readme, &["v1.3.0"]).is_err());
+}
+
+#[test]
+fn citation_uses_only_the_latest_publication_date() {
+    let heading = "## v1.2.3, 9 May 2024, synthetic release\n";
+    let history = "## v1.2.2, 1 May 2024, earlier release\n\nPublished on 2 May 2024.\n";
+    let readme = concat!(
+        "releases/tag/v1.2.3)**, published\n  12 May 2024 from the cut dated 9 May 2024, with fixes.\n\n",
+        "Citation records publication on 12 May 2024. (releases/tag/v1.2.3)",
+    );
+    let citation = "version: 1.2.3\ndate-released: 2024-05-12\n";
+    let cut = citation.replace("05-12", "05-09");
+    let current = format!("{heading}\nPublished on 12 May 2024. More text.\n{history}");
+    let check = |log: &str, cff: &str, doc: &str| citation_matches_history(log, cff, doc, &[]);
+
+    check(&current, citation, readme).unwrap();
+    assert!(check(&current, &cut, readme).is_err());
+    let older = format!("{heading}\n{history}");
+    let plain = "releases/tag/v1.2.3 dated 9 May 2024";
+    assert!(check(&current, citation, plain).is_err());
+    assert!(check(&older, &cut, readme).is_err());
+    check(&older, &cut, plain).unwrap();
+    let legacy = "releases/tag/v1.2.3)**, published 9 May 2024 from the cut dated 9 May 2024.";
+    check(&older, &cut, legacy).unwrap();
+    let other = readme.replace("v1.2.3", "v1.2.30");
+    check(&current, citation, &format!("{readme}\n\n{other}")).unwrap();
+    for (doc, expected) in [
+        (other, "README release link"),
+        (
+            readme.replacen("12 May", "11 May", 1),
+            "README download date",
+        ),
+        (
+            format!("{readme} Conflicting publication on 11 May 2024."),
+            "README publication date",
+        ),
+    ] {
+        assert_eq!(check(&current, citation, &doc).unwrap_err(), expected);
+    }
+    let unfinished = format!("{heading}Published on 12 May 2024");
+    assert_eq!(
+        check(&unfinished, citation, readme).unwrap_err(),
+        "missing publication date",
+    );
+    for (bad, expected) in [
+        ("8 May 2024", "publication before the workbook cut"),
+        ("32 May 2024", "invalid publication date"),
+    ] {
+        let entry = current.replace("12 May 2024", bad);
+        let doc = readme.replace("12 May 2024", bad);
+        assert_eq!(check(&entry, citation, &doc).unwrap_err(), expected);
+    }
 }
 
 #[test]
