@@ -3,13 +3,26 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset=".github/assets/banner-phone-light.svg">
     <source media="(max-width: 600px)" srcset=".github/assets/banner-phone.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
-    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 199 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
+    <img src=".github/assets/banner.svg" width="100%" alt="Ozzit. 202 native Excel LAMBDAs. No add-ins, no macros. Pixel art of a lambda in a circle beside the Ozzit wordmark in slab-serif block letters.">
   </picture>
 </p>
 
 <div align="center">
 
-[![verify](https://github.com/ryanduguid/Ozzit/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/ryanduguid/Ozzit/actions/workflows/verify.yml) [![Codecov](https://codecov.io/gh/ryanduguid/Ozzit/graph/badge.svg)](https://codecov.io/gh/ryanduguid/Ozzit) [![Mutation score (AFE decoding)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fryanduguid%2FOzzit%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md) [![CodeQL](https://github.com/ryanduguid/Ozzit/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ryanduguid/Ozzit/actions/workflows/codeql.yml) [![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=ryanduguid_Ozzit&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ryanduguid_Ozzit) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/ffd3c7d7645541179caea8a353bd3f86)](https://app.codacy.com/gh/ryanduguid/Ozzit/dashboard)<br> [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/Ozzit.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/Ozzit) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15420/badge)](https://www.bestpractices.dev/projects/15420) [![SLSA build provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/Ozzit/attestations) [![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/Ozzit/releases/latest) [![dependency status](https://deps.rs/repo/github/ryanduguid/Ozzit/status.svg?path=tools/ozzit)](https://deps.rs/repo/github/ryanduguid/Ozzit?path=tools/ozzit)<br> [![release](https://badgen.net/github/release/ryanduguid/Ozzit/stable?label=release&color=66023C&labelColor=000000)](https://github.com/ryanduguid/Ozzit/releases/latest) ![Excel: 365 or 2024+](.github/assets/badges/excel.svg) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
+[![verify](https://github.com/ryanduguid/Ozzit/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/ryanduguid/Ozzit/actions/workflows/verify.yml)
+[![Codecov](https://codecov.io/gh/ryanduguid/Ozzit/graph/badge.svg)](https://codecov.io/gh/ryanduguid/Ozzit)
+[![Mutation score (AFE decoding)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fryanduguid%2FOzzit%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md)<br>
+[![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=ryanduguid_Ozzit&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ryanduguid_Ozzit)
+[![Codacy code quality](https://app.codacy.com/project/badge/Grade/ffd3c7d7645541179caea8a353bd3f86)](https://app.codacy.com/gh/ryanduguid/Ozzit/dashboard)
+[![CodeQL](https://github.com/ryanduguid/Ozzit/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ryanduguid/Ozzit/actions/workflows/codeql.yml)
+[![dependency status](https://deps.rs/repo/github/ryanduguid/Ozzit/status.svg?path=tools/ozzit)](https://deps.rs/repo/github/ryanduguid/Ozzit?path=tools/ozzit)<br>
+[![SLSA build provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/Ozzit/attestations)
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/Ozzit.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/Ozzit)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15420/badge)](https://www.bestpractices.dev/projects/15420)
+[![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/Ozzit/releases/latest)<br>
+[![release](https://badgen.net/github/release/ryanduguid/Ozzit/stable?label=release&color=66023C&labelColor=000000)](https://github.com/ryanduguid/Ozzit/releases/latest)
+![Excel: 365 or 2024+](.github/assets/badges/excel.svg)
+[![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
 [Start with a task](#start-with-a-task) · [FAQ](#faq) · [Use the workbook](docs/workbook-use.md) · [Function guide](docs/function-guide.md) · [Function index](functions.csv) · [Changes](CHANGELOG.md) · [Licence](LICENSE)
 
@@ -17,13 +30,18 @@
 
 Ozzit is one Excel workbook of native LAMBDA functions under the `oz.` prefix, for
 accountants and analysts modelling in Excel, with Australian GST and financial-year
-helpers: 199 functions and 7 named help tables in release v3.16.0.
+helpers: 202 functions and 7 named help tables in release v3.17.0.
 
-Ozzit is not a bookkeeping tool and never touches a ledger. The functions cover amortisation, depreciation, ratios including the ATO's small business
-benchmarks, a checked dated rate lookup and AASB 16 lessee schedules. They need no add-in,
-macro, VBA or external dependency, so a copied function travels inside your own file and a
-reviewer can read the arithmetic. The file carries a hidden reference to the Advanced Formula
-Environment task pane used to author the functions; the functions do not depend on it.
+- **What it covers:** amortisation, depreciation, ratios including the ATO's small business
+  benchmarks, a checked dated rate lookup and AASB 16 lessee schedules.
+- **Nothing to install in Excel:** the functions need no add-in, macro, VBA or external
+  dependency, so a copied function travels inside your own file.
+- **Open to review:** each function is a native Excel `LAMBDA`, so a reviewer can read the
+  arithmetic.
+
+Ozzit is not a bookkeeping tool and never touches a ledger. The file carries a hidden
+reference to the Advanced Formula Environment task pane used to author the functions; the
+functions do not depend on it.
 
 **Needs Microsoft 365 or Excel 2024 or later**, which support `LAMBDA` and dynamic
 arrays. LibreOffice, Google Sheets and earlier Excel versions cannot evaluate the
@@ -42,22 +60,14 @@ The [cross-platform recalculation check](docs/workbook-use.md#check-recalculatio
 
 **[Latest release](https://github.com/ryanduguid/Ozzit/releases/latest)** on GitHub, or install via [Homebrew](https://github.com/ryanduguid/homebrew-tap) (`brew install ryanduguid/tap/ozzit`, which installs the `ozzit` CLI and places `ozzit.xlsx`, `oz.txt` and `functions.csv` under `$(brew --prefix)/share/ozzit`).
 
-- **[v3.16.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0)**, published
-  20 December 2026 from the cut dated 20 December 2026, with 199 functions.
-  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.16.0/ozzit.xlsx)
-  (707,364 bytes, SHA-256 `34d2d345cdae06d5b9fcbc96f30c7dac949636835ca823d172efbe248a95d8c7`).
+- **[v3.17.0](https://github.com/ryanduguid/Ozzit/releases/tag/v3.17.0)**, published
+  30 December 2026 from the cut dated 20 December 2026, with 202 functions.
+  [Download ozzit.xlsx](https://github.com/ryanduguid/Ozzit/releases/download/v3.17.0/ozzit.xlsx)
+  (725,356 bytes, SHA-256 `53abceb93efc4c2f6c706396b52296356675aa91c88b80ee63c5b51f2a620ada`).
 
 Earlier releases and their digests are on the [releases page](https://github.com/ryanduguid/Ozzit/releases).
 
-**Fixed in v3.5.0, still present in v3.4.2.** One blank cell in a column of GST rates gives every row
-10%, zero-rated rows included; one blank opening in `oz.Movementλ` sets every row's
-opening to 0; and negative CFADS raises the balance in `oz.DebtSculptFixedλ` and
-`oz.DebtSculptVariableλ`. One blank cell likewise gives every row the default in a
-column of PeriodsPerYear for `oz.PeriodRateλ` and `oz.AnnualRateλ`, of Unit for
-`oz.DateDifλ` and of Repeats for `oz.IsOccurrenceDateλ`, whose LastOccurrence column
-reads no text date once another row holds a date or a blank. In v3.4.2, fill every such
-cell and enter last occurrences as dates, or move to v3.5.0. Further changes and the DB/DDB compatibility limitations are recorded
-under [v3.5.0 in the changelog](CHANGELOG.md).
+If you still use v3.4.2, read [what v3.5.0 fixed](#if-you-still-use-v342) first.
 
 The example below is synthetic, and the reviewer decides the GST treatment.
 
@@ -90,9 +100,20 @@ check above used a different workbook file.
 
 </details>
 
+## When Ozzit fits
+
+Ozzit fits when you build models in Excel and want formulas a reviewer can read, with
+Australian tax, GST and lease functions beside the general finance ones. Choose something
+else when:
+
+- you use LibreOffice, Google Sheets or a version of Excel before 2024, which cannot
+  evaluate the functions
+- you rely on Excel for Mac or the web, where Ozzit has not been tested
+- you need bookkeeping, lodgment or a tool that decides a tax treatment for you.
+
 ## Start with a task
 
-An Ozzit user does not need all 199 functions. Start with the task you need to complete.
+An Ozzit user does not need all 202 functions. Start with the task you need to complete.
 For an individual's tax, start with `oz.IndividualTaxTotalλ` (from v3.14.0). It returns
 income tax at the general rates, the 2% Medicare levy, the Medicare levy surcharge and
 any compulsory study and training loan repayment, each on its own row, then the total
@@ -154,7 +175,7 @@ you can check by hand; the lease guide explains the 4 lessee functions.
 | Division 296 tax on superannuation earnings, 2026-27 | `=oz.Division296Taxλ(TotalSuperEarnings, TotalSuperBalance, IncomeYear)` at 15% above a $3 million balance and a further 10% above $10 million, ITAA 1997 Subdivision 296-B | [Thresholds and what is left out](docs/australian-modelling.md#division-296-tax) |
 | Division 7A loan schedule | `=oz.Div7AScheduleλ(LoanAmount, LoanYear, Term, [Repayments], [LodgmentDay], [Rates])`: each income year's minimum yearly repayment, interest, principal, shortfall and closing balance under ITAA 1936 s 109E, with interest on the daily balance as the ATO's Division 7A calculator works it | [Basis of each figure and what is left out](docs/australian-modelling.md#division-7a-loan-schedule) |
 | Professional firm profit allocation risk | `=oz.ProfitAllocationλ(Returned, Entitlement, TaxPaid, [Benchmark], [Remuneration])`: PCG 2021/4's risk assessment factor scores, aggregate and risk zone; the gateways stay the practitioner's | [Factors, zones and what is left out](docs/australian-modelling.md#professional-firm-profit-allocation) |
-| Personal services income results test (on `main`) | `=oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)`: ITAA 1997 s 87-18 75% results test by contract; keeps rows with blank or `'Unknown'` facts unknown rather than coercing them to `FALSE` | [Limbs, unknown facts and what is left out](docs/australian-modelling.md#personal-services-income-results-test) |
+| Personal services income results test | `=oz.PSIResultsTestλ(Amounts, ProducesResult, SuppliesTools, LiableForDefects)`: ITAA 1997 s 87-18 75% results test by contract; keeps rows with blank or `'Unknown'` facts unknown rather than coercing them to `FALSE` | [Limbs, unknown facts and what is left out](docs/australian-modelling.md#personal-services-income-results-test) |
 | Division 296 tax projected by income year | `=oz.Division296Projectionλ(TotalSuperEarnings, OpeningBalance, ClosingBalance, IncomeYear, [DecemberCPI], [BaseCPI])`: 2026-27's enacted thresholds, later years indexed from the CPI you give | [Indexation and exact rounding](docs/australian-modelling.md#division-296-projection) |
 | Lump sum payment in arrears tax offset, 2012-13 to 2026-27 | `=oz.LumpSumArrearsOffsetλ(TaxableIncome, IncomeYear, AccrualYears, Arrears, AccrualIncomes)` under ITAA 1936 ss 159ZR to 159ZRD, at each year's resident rates | [Test, rates and what is left out](docs/australian-modelling.md#lump-sum-payment-in-arrears-tax-offset) |
 | Income test measures, 2024-25 to 2026-27 | `=oz.IncomeTestλ(Measure, Components, IncomeYear)`: income for surcharge purposes, Division 293 income, rebate income, repayment income, adjusted taxable income, co-contribution total income or spouse income for the spouse contribution offset | [Definitions, components and sources](docs/australian-modelling.md#income-test-measures) |
@@ -196,8 +217,8 @@ only from a gist URL, reads the gist's single file, and does not allow tab or
 carriage return characters in a module; `oz.txt` has neither, and the module tests
 refuse either.
 
-1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.16.0/oz.txt`;
-   that file is that release's library as one module, and its 206 names match that
+1. Download `https://raw.githubusercontent.com/ryanduguid/Ozzit/v3.17.0/oz.txt`;
+   that file is that release's library as one module, and its 209 names match that
    release's workbook.
 2. Signed in to GitHub, create a gist at <https://gist.github.com/> holding that
    file alone, unchanged. A secret gist works too, and anyone with its URL can read it.
@@ -240,6 +261,18 @@ and `oz.txt` from the same release tag, or open its `ozzit.xlsx`, for the skill 
 read. Steps as Anthropic's [Claude for Excel](https://claude.com/docs/office-agents/excel)
 and [Skills](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
 pages gave them on 12 November 2026; this route has not been tested end to end.
+
+## If you still use v3.4.2
+
+**Fixed in v3.5.0, still present in v3.4.2.** One blank cell in a column of GST rates gives every row
+10%, zero-rated rows included; one blank opening in `oz.Movementλ` sets every row's
+opening to 0; and negative CFADS raises the balance in `oz.DebtSculptFixedλ` and
+`oz.DebtSculptVariableλ`. One blank cell likewise gives every row the default in a
+column of PeriodsPerYear for `oz.PeriodRateλ` and `oz.AnnualRateλ`, of Unit for
+`oz.DateDifλ` and of Repeats for `oz.IsOccurrenceDateλ`, whose LastOccurrence column
+reads no text date once another row holds a date or a blank. In v3.4.2, fill every such
+cell and enter last occurrences as dates, or move to v3.5.0. Further changes and the DB/DDB compatibility limitations are recorded
+under [v3.5.0 in the changelog](CHANGELOG.md).
 
 ## FAQ
 
@@ -389,11 +422,22 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.15.
 supersedes the unpublished signed tag `v3.15.0`. [The v3.15.1 and v3.15.0 changes](CHANGELOG.md) describe what it adds and changes.
 
 **v3.16.0**, cut dated 20 December 2026, is under the Apache License, Version 2.0.
-Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.16.0` on commit
-`5add0ca7e28515ef0dfb67a2711e24ce273baa49`; GitHub reports its
-[release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0) immutable. [The v3.16.0 changes](CHANGELOG.md) describe what it adds and changes.
+Its [citation metadata](https://github.com/ryanduguid/Ozzit/blob/1a83532c0e171e28db87c2d6cb0a0f4378e5d017/CITATION.cff) names the cut.
+Cite the signed tag `v3.16.0` on commit `5add0ca7e28515ef0dfb67a2711e24ce273baa49`.
+GitHub reports the [release](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0) as immutable.
+See the [v3.16.0 changes](CHANGELOG.md).
 
-Tracked `ozzit.xlsx` SHA-256: `53abceb93efc4c2f6c706396b52296356675aa91c88b80ee63c5b51f2a620ada` (725,356 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests. It validates each start month in `oz.FinancialYearλ` and labels [tax comparisons](docs/australian-modelling.md#individual-tax-total) before offsets and levy reductions. It adds `oz.RecoveryRateλ` (fees billed divided by the standard value of time recorded), `oz.PSIResultsTestλ` (ITAA 1997 s 87-18 personal services income results test) and `oz.MainResidenceCGTλ` (ITAA 1997 Subdivision 118-B main residence CGT exemption and apportionment), vectorises `oz.ScheduleRatesByItemsλ` (integer-ranked composite keys and binary `XMATCH`) and `oz.CGTParcelsλ` (sorted-endpoint FIFO merge, 7,190 characters, down from 7,226), switches `oz.Amortiseλ` and `oz.Depreciateλ` to balanced binary-tree `VSTACK` stacking, groups blank `Debtors` cells under `(Unnamed)` in `oz.AgeDebtorsλ` and guards optional `Benchmark` and `Remuneration` error cells in `oz.ProfitAllocationλ` on top of the v3.16.0 release asset (SHA-256 `34d2d345cdae06d5b9fcbc96f30c7dac949636835ca823d172efbe248a95d8c7`, 707,364 bytes). On 30 December 2026, Excel 16.0 build 20729 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,265 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
+**v3.17.0** is under the Apache License, Version 2.0. Its [citation metadata](CITATION.cff)
+records publication on 30 December 2026. Cite the signed tag `v3.17.0` on commit
+`865f563fc53325780e1db6bdd44739fb25aab217`. GitHub reports the
+[release](https://github.com/ryanduguid/Ozzit/releases/tag/v3.17.0) as immutable.
+See the [v3.17.0 changes](CHANGELOG.md).
+
+The published workbook matches the tracked `ozzit.xlsx` with SHA-256 `53abceb93efc4c2f6c706396b52296356675aa91c88b80ee63c5b51f2a620ada` (725,356 bytes), pinned in [release/workbook-base.json](release/workbook-base.json) and checked by the tool tests.
+
+It validates each start month in `oz.FinancialYearλ` and labels [tax comparisons](docs/australian-modelling.md#individual-tax-total) before offsets and levy reductions. It adds `oz.RecoveryRateλ` (fees billed divided by the standard value of time recorded), `oz.PSIResultsTestλ` (ITAA 1997 s 87-18 personal services income results test) and `oz.MainResidenceCGTλ` (ITAA 1997 Subdivision 118-B main residence CGT exemption and apportionment), vectorises `oz.ScheduleRatesByItemsλ` (integer-ranked composite keys and binary `XMATCH`) and `oz.CGTParcelsλ` (sorted-endpoint FIFO merge, 7,190 characters, down from 7,226), switches `oz.Amortiseλ` and `oz.Depreciateλ` to balanced binary-tree `VSTACK` stacking, groups blank `Debtors` cells under `(Unnamed)` in `oz.AgeDebtorsλ` and guards optional `Benchmark` and `Remuneration` error cells in `oz.ProfitAllocationλ`.
+
+On 30 December 2026, Excel 16.0 build 20729 recalculated 1,129 formulas in the tracked workbook with 0 in error, ran 4,265 self-test assertions with 0 failures and found 19,485 cached values equal to what their formulas produce. The workbook was byte-identical before and after both native gates.
 
 - [Repository checks](AGENTS.md) and [release and native verification](RELEASING.md)
 - [Changes](CHANGELOG.md) and [citation](CITATION.cff)

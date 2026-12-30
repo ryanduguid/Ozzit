@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v3.17.0, 20 December 2026, fee recovery, main residence CGT and the PSI results test
 
-Changes on `main` since the v3.16.0 cut. They reach the published workbook in the next
-release; until then v3.16.0 behaves as it did.
+Published on 30 December 2026. The workbook retains the cover date of 20 December 2026
+and now has 202 functions and 7 named help tables (209 named formulas).
 
 ### Added
 
