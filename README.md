@@ -421,6 +421,12 @@ Its [citation metadata](CITATION.cff) names the cut. Cite the signed tag `v3.15.
 [release page](https://github.com/ryanduguid/Ozzit/releases/tag/v3.15.1) immutable. It
 supersedes the unpublished signed tag `v3.15.0`. [The v3.15.1 and v3.15.0 changes](CHANGELOG.md) describe what it adds and changes.
 
+**v3.16.0**, cut dated 20 December 2026, is under the Apache License, Version 2.0.
+Its [citation metadata](https://github.com/ryanduguid/Ozzit/blob/1a83532c0e171e28db87c2d6cb0a0f4378e5d017/CITATION.cff) names the cut.
+Cite the signed tag `v3.16.0` on commit `5add0ca7e28515ef0dfb67a2711e24ce273baa49`.
+GitHub reports the [release](https://github.com/ryanduguid/Ozzit/releases/tag/v3.16.0) as immutable.
+See the [v3.16.0 changes](CHANGELOG.md).
+
 **v3.17.0** is under the Apache License, Version 2.0. Its [citation metadata](CITATION.cff)
 records publication on 30 December 2026. Cite the signed tag `v3.17.0` on commit
 `865f563fc53325780e1db6bdd44739fb25aab217`. GitHub reports the
